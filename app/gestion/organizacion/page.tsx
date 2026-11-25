@@ -13,7 +13,6 @@ export default function OrganizacionPage() {
   const sedesEmpresa = sedes.filter((sede) => sede.empresaId === empresaActual);
   return <main>
     <div className="nero-titulo"><div><p className="nero-sobretitulo">Organización</p><h1>Estructura de {empresa.nombreComercial || empresa.razonSocial}</h1><p>Consulta cómo se relacionan las sedes, los procesos y los puestos.</p></div><Link className="nero-boton" href="/gestion/organizacion/sedes">Gestionar sedes</Link></div>
-    <section className="nero-tarjeta nero-seccion"><h2>{empresa.razonSocial}</h2><p className="nero-texto-secundario">Cada sede agrupa sus procesos y puestos. Los usuarios se asignan a los puestos desde Personas.</p><Link className="nero-enlace" href="/gestion/organizacion/configuracion">Editar datos de la organización</Link></section>
     <RecorridoOrganizacion />
     <div className="nero-pila">{sedesEmpresa.map((sede) => {
       const procesosSede = procesos.filter((item) => item.empresaId === empresaActual && item.sedeId === sede.id);
