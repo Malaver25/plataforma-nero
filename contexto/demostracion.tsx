@@ -16,6 +16,7 @@ type DatosDemo = {
   guardarSede: (datos: Borrador<Sede>) => ResultadoGuardado;
   guardarProceso: (datos: Borrador<Proceso>) => ResultadoGuardado;
   guardarPuesto: (datos: Borrador<Puesto>) => ResultadoGuardado;
+  eliminarPuesto: (id: string) => ResultadoGuardado;
   asignarPuesto: (usuarioId: string, puestoId: string) => ResultadoGuardado;
   agregarEmpresa: (datos: NuevaEmpresa) => ResultadoGuardado;
   actualizarEmpresa: (datos: CambiosEmpresa) => ResultadoGuardado;
@@ -85,6 +86,18 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
     const registro: Puesto = { ...datos, nombre: normalizar(datos.nombre), permisos, procesoIds: [...new Set(datos.procesoIds)], id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
     setPuestos((actuales) => datos.id ? actuales.map((item) => item.id === datos.id ? registro : item) : [...actuales, registro]);
     return { id: registro.id };
+  }
+
+  function eliminarPuesto(id: string): ResultadoGuardado {
+    if (!puestos.some((puesto) => puesto.id === id && puesto.empresaId === empresaActual)) {
+      return { error: "El puesto no existe en la empresa actual." };
+    }
+    // Usuario.puestoId es la única referencia directa a un puesto en el modelo demo.
+    if (usuarios.some((usuario) => usuario.puestoId === id)) {
+      return { error: "El puesto tiene usuarios asignados. Reasígnalos o quítales el puesto antes de eliminarlo." };
+    }
+    setPuestos((actuales) => actuales.filter((puesto) => puesto.id !== id || puesto.empresaId !== empresaActual));
+    return { id };
   }
 
   function asignarPuesto(usuarioId: string, puestoId: string): ResultadoGuardado {
@@ -185,7 +198,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ContextoDemo.Provider value={{ empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
+    <ContextoDemo.Provider value={{ empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
       {children}
     </ContextoDemo.Provider>
   );

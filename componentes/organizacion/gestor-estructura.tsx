@@ -40,7 +40,7 @@ export default function GestorEstructura({ tipo }: { tipo: Tipo }) {
 }
 
 function EditorEstructura({ tipo }: { tipo: Tipo }) {
-  const { empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto } = useDemo();
+  const { empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto } = useDemo();
   const { registros: registrosModulos } = useModulosDemo();
   const sedesEmpresa = sedes.filter((item) => item.empresaId === empresaActual);
   const procesosEmpresa = procesos.filter((item) => item.empresaId === empresaActual);
@@ -50,6 +50,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [detallePuestoId, setDetallePuestoId] = useState<string | null>(null);
   const [errorPdf, setErrorPdf] = useState("");
+  const [errorEliminarPuesto, setErrorEliminarPuesto] = useState("");
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [filtroPermisos, setFiltroPermisos] = useState("");
@@ -99,6 +100,18 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     } catch {
       setErrorPdf("No se pudo descargar el PDF. Intenta nuevamente.");
     }
+  }
+
+  function confirmarEliminarPuesto(id: string, nombre: string) {
+    if (!window.confirm(`¿Quieres eliminar el puesto «${nombre}»?`)) return;
+
+    const resultado = eliminarPuesto(id);
+    setMensaje("");
+    setErrorEliminarPuesto(resultado.error ? `No se pudo eliminar «${nombre}». ${resultado.error}` : "");
+    if (resultado.error) return;
+
+    setMensaje(`Se eliminó el puesto «${nombre}» en la demostración.`);
+    encabezado.current?.focus();
   }
 
   function abrir(id?: string) {
@@ -226,6 +239,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
       <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar {tipo === "sedes" ? "sede" : tipo === "procesos" ? "proceso" : "puesto"}</button><button className="nero-boton nero-secundario" type="button" onClick={() => { setFormulario(null); encabezado.current?.focus(); }}>Cancelar</button></div>
     </form> : <section className="nero-tarjeta" aria-label={`Listado de ${texto.titulo.toLowerCase()}`}>
       {tipo === "puestos" && errorPdf && <p className="nero-error" role="alert">{errorPdf}</p>}
+      {tipo === "puestos" && errorEliminarPuesto && <p className="nero-error" role="alert">{errorEliminarPuesto}</p>}
       <div className="nero-filtros"><div><label htmlFor="buscar-registro">Buscar por nombre</label><input id="buscar-registro" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder={`Buscar ${tipo}`} /></div><span className="nero-texto-secundario">{visibles.length} registros</span></div>
       {tipo !== "sedes" && !sedesEmpresa.length && <p className="nero-demo">Primero debes <Link className="nero-enlace" href="/gestion/organizacion/sedes">registrar una sede</Link>.</p>}
       <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acción</th></tr></thead><tbody>
@@ -241,6 +255,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
               encabezado.current?.focus();
             }}>Detalles</button>}
             {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Descargar PDF de ${registro.nombre}`} onClick={() => descargarPuesto(registro.id)}>Descargar PDF</button>}
+            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Eliminar ${registro.nombre}`} onClick={() => confirmarEliminarPuesto(registro.id, registro.nombre)}>Eliminar</button>}
           </td>
         </tr>)}
       </tbody></table></div>
