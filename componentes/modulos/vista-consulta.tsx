@@ -24,6 +24,14 @@ export default function VistaConsulta({ clave }: { clave: string }) {
   const { registros } = useModulosDemo();
   const hoy = useFechaActual();
   const [corte, setCorte] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
+  const [clasificacion, setClasificacion] = useState("");
+  const [filtrosAplicados, setFiltrosAplicados] = useState({ busqueda: "", tipo: "", fechaDesde: "", fechaHasta: "", clasificacion: "" });
+  const [errorFiltros, setErrorFiltros] = useState("");
+  const [busquedaRealizada, setBusquedaRealizada] = useState(false);
   const usuario = usuarios.find((item) => item.id === usuarioActual && item.empresaId === empresaActual);
   const puesto = puestos.find((item) => item.id === usuario?.puestoId && item.empresaId === empresaActual);
   const puestosEmpresa = puestos.filter((item) => item.empresaId === empresaActual);
@@ -36,10 +44,21 @@ export default function VistaConsulta({ clave }: { clave: string }) {
 
   if (clave === "personas/mis-documentos") {
     columnas = ["Documento", "Acción", "Estado"];
-    filas = registros.filter((item) => item.clave === "personas/documentacion" && !item.archivado && item.valores.persona === usuarioActual)
+    const documentos = registros.filter((item) => item.clave === "personas/documentacion" && item.empresaId === empresaActual && !item.archivado && item.valores.persona === usuarioActual);
+    const coincidencias = documentos.filter((item) => {
+      const texto = filtrosAplicados.busqueda.trim().toLocaleLowerCase();
+      const coincideTexto = !texto || [item.nombre, item.estado, ...Object.values(item.valores)].some((valor) => valor.toLocaleLowerCase().includes(texto));
+      const coincideTipo = !filtrosAplicados.tipo || item.valores.tipo === filtrosAplicados.tipo;
+      const coincideFechaDesde = !filtrosAplicados.fechaDesde || (item.valores.fechaFin && item.valores.fechaFin >= filtrosAplicados.fechaDesde);
+      const coincideFechaHasta = !filtrosAplicados.fechaHasta || (item.valores.fechaFin && item.valores.fechaFin <= filtrosAplicados.fechaHasta);
+      const coincideClasificacion = !filtrosAplicados.clasificacion || item.valores.clasificacionDocumento === filtrosAplicados.clasificacion;
+      return coincideTexto && coincideTipo && coincideFechaDesde && coincideFechaHasta && coincideClasificacion;
+    });
+    filas = coincidencias
       .map((item) => [item.nombre, item.valores.accion || "", item.estado]);
     descripcion = "Documentos de personal asignados al usuario seleccionado en la demostración.";
     destino = "/gestion/personas/documentacion";
+    vacio = busquedaRealizada ? "No hay documentos que coincidan con la búsqueda." : "No hay documentos asignados a este usuario.";
   } else if (clave === "personas/verificacion-accesos") {
     columnas = ["Nombre", "Correo", "Estado"];
     filas = usuarios.filter((item) => item.empresaId === empresaActual && item.estado === "Pendiente")
@@ -90,6 +109,24 @@ export default function VistaConsulta({ clave }: { clave: string }) {
 
   return <section className="nero-tarjeta">
     {clave.endsWith("/pendientes") && <div className="nero-campo"><label htmlFor="pendientes-corte">Fecha de corte</label><input id="pendientes-corte" type="date" value={corte || hoy} onChange={e => setCorte(e.target.value)} /></div>}
+    {clave === "personas/mis-documentos" && <form className="nero-seccion" onSubmit={(event) => {
+      event.preventDefault();
+      if (fechaDesde && fechaHasta && fechaDesde > fechaHasta) { setErrorFiltros("La fecha inicial no puede ser posterior a la fecha final."); return; }
+      setErrorFiltros("");
+      setFiltrosAplicados({ busqueda, tipo, fechaDesde, fechaHasta, clasificacion });
+      setBusquedaRealizada(true);
+    }}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="nero-campo"><label htmlFor="mis-documentos-busqueda">Búsqueda Libre</label><input id="mis-documentos-busqueda" type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} /></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-tipo">Tipo</label><select id="mis-documentos-tipo" value={tipo} onChange={event => setTipo(event.target.value)} disabled><option value="">Sin datos disponibles</option></select><small>No hay tipos definidos para estos documentos en el proyecto.</small></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-desde">A partir de</label><input id="mis-documentos-desde" type="date" value={fechaDesde} onChange={event => setFechaDesde(event.target.value)} /></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-hasta">Hasta</label><input id="mis-documentos-hasta" type="date" value={fechaHasta} onChange={event => setFechaHasta(event.target.value)} /></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-clasificacion">Clasificación Documento</label><select id="mis-documentos-clasificacion" value={clasificacion} onChange={event => setClasificacion(event.target.value)} disabled><option value="">Sin datos disponibles</option></select><small>No hay clasificaciones definidas para estos documentos en el proyecto.</small></div>
+      </div>
+      {errorFiltros && <p role="alert" className="nero-error">{errorFiltros}</p>}
+      <div className="nero-acciones"><button className="nero-boton" type="submit">Buscar</button></div>
+      <p className="nero-texto-secundario">El rango de fechas se aplica al vencimiento registrado en cada documento.</p>
+    </form>}
     <p className="nero-demo">{descripcion}</p>
     <Tabla columnas={columnas} filas={filas} vacio={vacio} />
     {destino && <div className="nero-acciones"><Link href={destino} className="nero-boton nero-secundario">{textoEnlace}</Link></div>}

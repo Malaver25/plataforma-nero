@@ -28,7 +28,11 @@ export function ampliarModulos(modulos: Modulo[]): Modulo[] {
   buscar("comunicaciones/internas").campos = buscar("comunicaciones/internas").campos!.filter(c => c.id !== "destinatario");
   buscar("comunicaciones/internas").estados = ["Borrador", "Enviada en demo", "Archivada"];
   campos("personas/formacion", [{ ...referencia("participantes", "Participantes", "usuarios"), multiple: true }, area("temario", "Temario"), texto("lugar", "Lugar o aula virtual"), opciones("eficacia", "Evaluación de eficacia", ["Pendiente", "Eficaz", "No eficaz"])]);
-  campos("personas/planes-documentales", [fecha("fechaInicio", "Primera solicitud"), fecha("fechaFin", "Fin del plan"), referencia("documento", "Documento de referencia", "documentos/controlados")]);
+  const planesDocumentales = buscar("personas/planes-documentales");
+  planesDocumentales.campos = [
+    ...planesDocumentales.campos!.filter(c => !["fechaInicio", "fechaFin", "documento"].includes(c.id)),
+    area("caracteristicas", "Características"),
+  ];
   campos("infinity/procesos", [referencia("tercerValidador", "Tercer validador", "usuarios"), casilla("edicion", "Permitir editar respuestas")]);
   campos("infinity/packs", [{ ...referencia("procesos", "Procesos incluidos", "infinity/procesos"), multiple: true }]);
   buscar("infinity/solicitudes").estados = ["Borrador", "Pendiente de validación", "Segunda validación", "Tercera validación", "Aprobada", "Rechazada"];

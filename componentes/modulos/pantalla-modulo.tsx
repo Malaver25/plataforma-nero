@@ -78,7 +78,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
     </div>
     {mensaje && <p className="nero-exito" role="status">{mensaje}</p>}
     {seccion.modo === "especial" && <VistaEspecial modulo={modulo.id} seccion={seccion.id} />}
-    {esListado && vista === "lista" && <div className="nero-acciones nero-seccion">{modulo.secciones.filter(s => s.modo === "especial").map(s => <Link key={s.id} className="nero-boton nero-secundario" href={`/gestion/${modulo.id}/${s.id}`}>{s.titulo}</Link>)}</div>}
+    {modulo.id !== "personas" && esListado && vista === "lista" && <div className="nero-acciones nero-seccion">{modulo.secciones.filter(s => s.modo === "especial").map(s => <Link key={s.id} className="nero-boton nero-secundario" href={`/gestion/${modulo.id}/${s.id}`}>{s.titulo}</Link>)}</div>}
     {seccion.modo === "consulta" && <VistaConsulta clave={clave} />}
     {seccion.modo === "informacion" && <div className="nero-pila">{seccion.contenido?.map((bloque) => <section className="nero-tarjeta" key={bloque.titulo}><h2>{bloque.titulo}</h2><p className="nero-texto-secundario">{bloque.texto}</p></section>)}</div>}
     {seccion.modo === "configuracion" && <Configuracion clave={clave} seccion={seccion} />}
@@ -129,6 +129,7 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
   const { guardar, configuraciones } = useModulosDemo();
   const { empresaActual } = useDemo();
   const parametros = useSearchParams();
+  const esPlanDocumental = clave === "personas/planes-documentales";
   const valoresIniciales = registro?.valores || { ...(configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {}), ...Object.fromEntries((seccion.campos || []).filter(c => parametros.has(c.id)).map(c => [c.id, parametros.get(c.id)!])) };
   const [nombre, setNombre] = useState(registro?.nombre || "");
   const [estado, setEstado] = useState(registro?.estado || seccion.estados?.[0] || "");
@@ -151,18 +152,18 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
     <h2>{registro ? "Editar " : "Crear "}{seccion.singular}</h2>
     <p className="nero-texto-secundario">* Campos obligatorios. {transiciones[clave] ? "Las etapas se completan desde las acciones del detalle." : "Los estados se registran manualmente en esta demostración."}</p>
     <div className="nero-form-grid">
-      <div className="nero-campo"><label htmlFor="nombre-modulo">Nombre o título *</label><input id="nombre-modulo" value={nombre} onChange={(event) => setNombre(event.target.value)} required maxLength={160} autoFocus /></div>
+      <div className="nero-campo"><label htmlFor="nombre-modulo">{esPlanDocumental ? "Denominación de plan de gestión" : "Nombre o título"} *</label><input id="nombre-modulo" value={nombre} onChange={(event) => setNombre(event.target.value)} required maxLength={160} autoFocus /></div>
       <div className="nero-campo"><label htmlFor="estado-registro">Estado *</label><select id="estado-registro" disabled={!!transiciones[clave]} value={estado} onChange={(event) => setEstado(event.target.value)} required>{seccion.estados?.map((item) => <option key={item}>{item}</option>)}</select></div>
     </div>
     <CamposFormulario campos={seccion.campos || []} valores={valores} cambiar={cambiar} />
     {["comunicaciones/cuestionarios", "infinity/procesos"].includes(clave) && <Disenador valores={valores} cambiar={cambiar} />}
     {clave === "riesgos/registro" && <ResultadoRiesgo valores={valores} />}
-    <div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {
+    {!esPlanDocumental && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {
       const seleccion = Array.from(event.target.files || []);
       if (seleccion.length + archivos.length > 5 || seleccion.some((archivo) => archivo.size > 10 * 1024 * 1024)) { setError("Adjunta hasta 5 archivos de un máximo de 10 MB cada uno."); event.target.value = ""; return; }
       setArchivos((actual) => [...actual, ...seleccion]); setError(""); event.target.value = "";
     }} /><small id="ayuda-adjuntos">Hasta 5 archivos, 10 MB cada uno. Permanecen en memoria durante esta sesión; no se suben a un servidor.</small></div>
-    <ul className="nero-archivos">{archivos.map((archivo, indice) => <li key={indice}><span>{archivo.name}</span><button className="nero-enlace" type="button" onClick={() => setArchivos((actuales) => actuales.filter((_, posicion) => posicion !== indice))} aria-label={"Quitar " + archivo.name}>Quitar</button></li>)}</ul>
+    <ul className="nero-archivos">{archivos.map((archivo, indice) => <li key={indice}><span>{archivo.name}</span><button className="nero-enlace" type="button" onClick={() => setArchivos((actuales) => actuales.filter((_, posicion) => posicion !== indice))} aria-label={"Quitar " + archivo.name}>Quitar</button></li>)}</ul></>}
     {error && <p role="alert" className="nero-error">{error}</p>}
     <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar registro</button><button className="nero-boton nero-secundario" type="button" onClick={cancelar}>Cancelar</button></div>
   </form>;
