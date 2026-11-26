@@ -6,6 +6,7 @@ import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo } from "@/contexto/modulos-demo";
 import { funcionesPuesto, nivelesAcceso, permisosVacios, tiposProceso, type PermisosPuesto, type Proceso, type Puesto } from "@/datos-demo/organizacion";
 import type { SeccionPuesto } from "./pdf-puesto";
+import ImportarPuestos from "./importar-puestos";
 
 type Tipo = "sedes" | "procesos" | "puestos";
 const camposBinariosPuesto = [
@@ -50,6 +51,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const [busqueda, setBusqueda] = useState("");
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [detallePuestoId, setDetallePuestoId] = useState<string | null>(null);
+  const [vistaImportar, setVistaImportar] = useState(false);
   const [errorPdf, setErrorPdf] = useState("");
   const [errorEliminarPuesto, setErrorEliminarPuesto] = useState("");
   const [error, setError] = useState("");
@@ -166,7 +168,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   }
 
   return <main>
-    <div className="nero-titulo"><div><p className="nero-sobretitulo">{tipo === "puestos" ? "Personas" : "Organización"}</p><h1 ref={encabezado} tabIndex={-1}>{texto.titulo}</h1><p>{texto.descripcion}</p></div>{!formulario && !puestoSeleccionado && (tipo === "sedes" || sedesEmpresa.length > 0) && <button className="nero-boton" onClick={() => abrir()}>{texto.nuevo}</button>}</div>
+    <div className="nero-titulo"><div><p className="nero-sobretitulo">{tipo === "puestos" ? "Personas" : "Organización"}</p><h1 ref={encabezado} tabIndex={-1}>{texto.titulo}</h1><p>{texto.descripcion}</p></div>{!vistaImportar && !formulario && !puestoSeleccionado && (tipo === "sedes" || sedesEmpresa.length > 0) && <button className="nero-boton" onClick={() => abrir()}>{texto.nuevo}</button>}</div>
     {mensaje && <p role="status" className="nero-exito">{mensaje}</p>}
     {puestoSeleccionado ? (
       <section className="nero-tarjeta nero-seccion" aria-labelledby="titulo-detalle-puesto">
@@ -246,7 +248,22 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
       </div>
       {error && <p className="nero-error" role="alert">{error}</p>}
       <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar {tipo === "sedes" ? "sede" : tipo === "procesos" ? "proceso" : "puesto"}</button><button className="nero-boton nero-secundario" type="button" onClick={() => { setFormulario(null); encabezado.current?.focus(); }}>Cancelar</button></div>
-    </form> : <section className="nero-tarjeta" aria-label={`Listado de ${texto.titulo.toLowerCase()}`}>
+    </form> : vistaImportar && organizacion ? (
+      <ImportarPuestos empresa={organizacion} cerrar={() => {
+        setVistaImportar(false);
+        encabezado.current?.focus();
+      }} completado={(cantidad) => {
+        setVistaImportar(false);
+        setBusqueda("");
+        setMensaje(cantidad === 1 ? "Se importó 1 puesto en la demostración." : `Se importaron ${cantidad} puestos en la demostración.`);
+        encabezado.current?.focus();
+      }} />
+    ) : <section className="nero-tarjeta" aria-label={`Listado de ${texto.titulo.toLowerCase()}`}>
+      {organizacion && <button className="nero-boton nero-secundario mb-4" type="button" onClick={() => {
+        setMensaje("");
+        setVistaImportar(true);
+        encabezado.current?.focus();
+      }}>Importar puestos</button>}
       {tipo === "puestos" && errorPdf && <p className="nero-error" role="alert">{errorPdf}</p>}
       {tipo === "puestos" && errorEliminarPuesto && <p className="nero-error" role="alert">{errorEliminarPuesto}</p>}
       <div className="nero-filtros"><div><label htmlFor="buscar-registro">Buscar por nombre</label><input id="buscar-registro" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder={`Buscar ${tipo}`} /></div><span className="nero-texto-secundario">{visibles.length} registros</span></div>

@@ -16,6 +16,7 @@ type DatosDemo = {
   guardarSede: (datos: Borrador<Sede>) => ResultadoGuardado;
   guardarProceso: (datos: Borrador<Proceso>) => ResultadoGuardado;
   guardarPuesto: (datos: Borrador<Puesto>) => ResultadoGuardado;
+  importarPuestos: (filas: { fila: number; datos: Omit<Borrador<Puesto>, "id"> }[]) => { errores: string[] };
   eliminarPuesto: (id: string) => ResultadoGuardado;
   asignarPuesto: (usuarioId: string, puestoId: string) => ResultadoGuardado;
   agregarEmpresa: (datos: NuevaEmpresa) => ResultadoGuardado;
@@ -75,17 +76,43 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
     return { id: registro.id };
   }
 
-  function guardarPuesto(datos: Borrador<Puesto>): ResultadoGuardado {
+  function validarPuesto(datos: Borrador<Puesto>) {
     const error = validarRegistro(datos, puestos);
-    if (error) return { error };
-    if (!sedes.some((sede) => sede.id === datos.sedeId && sede.empresaId === empresaActual)) return { error: "Selecciona una sede de esta empresa." };
-    if (datos.procesoIds.some((id) => !procesos.some((proceso) => proceso.id === id && proceso.empresaId === empresaActual && proceso.sedeId === datos.sedeId))) return { error: "Los procesos deben pertenecer a la sede seleccionada." };
-    if (funcionesPuesto.some(({ id }) => datos.permisos[id] && !nivelesAcceso.includes(datos.permisos[id]))) return { error: "Revisa los niveles de acceso." };
-    if (datos.riesgo && !["Sin evaluar", "Bajo", "Medio", "Alto"].includes(datos.riesgo)) return { error: "Selecciona un nivel de riesgo válido." };
+    if (error) return error;
+    if (!sedes.some((sede) => sede.id === datos.sedeId && sede.empresaId === empresaActual)) return "Selecciona una sede de esta empresa.";
+    if (datos.procesoIds.some((id) => !procesos.some((proceso) => proceso.id === id && proceso.empresaId === empresaActual && proceso.sedeId === datos.sedeId))) return "Los procesos deben pertenecer a la sede seleccionada.";
+    if (funcionesPuesto.some(({ id }) => datos.permisos[id] && !nivelesAcceso.includes(datos.permisos[id]))) return "Revisa los niveles de acceso.";
+    if (datos.riesgo && !["Sin evaluar", "Bajo", "Medio", "Alto"].includes(datos.riesgo)) return "Selecciona un nivel de riesgo válido.";
+  }
+
+  function prepararPuesto(datos: Borrador<Puesto>): Puesto {
     const permisos = Object.fromEntries(funcionesPuesto.map(({ id }) => [id, datos.permisos[id] || "Sin acceso"]));
-    const registro: Puesto = { ...datos, nombre: normalizar(datos.nombre), permisos, procesoIds: [...new Set(datos.procesoIds)], id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
+    return { ...datos, nombre: normalizar(datos.nombre), permisos, procesoIds: [...new Set(datos.procesoIds)], id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
+  }
+
+  function guardarPuesto(datos: Borrador<Puesto>): ResultadoGuardado {
+    const error = validarPuesto(datos);
+    if (error) return { error };
+    const registro = prepararPuesto(datos);
     setPuestos((actuales) => datos.id ? actuales.map((item) => item.id === datos.id ? registro : item) : [...actuales, registro]);
     return { id: registro.id };
+  }
+
+  function importarPuestos(filas: { fila: number; datos: Omit<Borrador<Puesto>, "id"> }[]) {
+    if (!filas.length) return { errores: ["El archivo no contiene puestos."] };
+    const nombres = new Set<string>();
+    const errores: string[] = [];
+    for (const { fila, datos } of filas) {
+      const nombre = normalizar(datos.nombre).toLocaleLowerCase();
+      const error = validarPuesto(datos);
+      if (error) errores.push(`Puestos, fila ${fila}: ${error}`);
+      if (nombres.has(nombre)) errores.push(`Puestos, fila ${fila}: El nombre está duplicado en el lote.`);
+      nombres.add(nombre);
+    }
+    if (errores.length) return { errores };
+    const nuevos = filas.map(({ datos }) => prepararPuesto({ ...datos, id: undefined }));
+    setPuestos((actuales) => [...actuales, ...nuevos]);
+    return { errores };
   }
 
   function eliminarPuesto(id: string): ResultadoGuardado {
@@ -198,7 +225,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ContextoDemo.Provider value={{ empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
+    <ContextoDemo.Provider value={{ empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, importarPuestos, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
       {children}
     </ContextoDemo.Provider>
   );
