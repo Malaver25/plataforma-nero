@@ -4,9 +4,15 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo } from "@/contexto/modulos-demo";
-import { funcionesPuesto, nivelesAcceso, permisosVacios, tiposProceso, type PermisosPuesto, type Proceso } from "@/datos-demo/organizacion";
+import { funcionesPuesto, nivelesAcceso, permisosVacios, tiposProceso, type PermisosPuesto, type Proceso, type Puesto } from "@/datos-demo/organizacion";
+import type { SeccionPuesto } from "./pdf-puesto";
 
 type Tipo = "sedes" | "procesos" | "puestos";
+const camposBinariosPuesto = [
+  { campo: "requiereValidacionPeriodica", etiqueta: "¿Requiere validación periódica?" },
+  { campo: "caracteristicasVisibles", etiqueta: "Características visibles para el puesto" },
+] as const;
+
 type Formulario = {
   id?: string;
   nombre: string;
@@ -21,7 +27,7 @@ type Formulario = {
   requisitos?: string;
   riesgo?: string;
   revision?: string;
-};
+} & Pick<Puesto, "requiereValidacionPeriodica" | "descripcionPuesto" | "otrosDetalles" | "caracteristicasVisibles">;
 const textos = {
   sedes: { titulo: "Sedes", nuevo: "Nueva sede", editar: "Editar sede", descripcion: "Registra los centros de trabajo de tu organización." },
   procesos: { titulo: "Procesos", nuevo: "Nuevo proceso", editar: "Editar proceso", descripcion: "Define las actividades y la sede donde se desarrollan." },
@@ -42,18 +48,75 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const registros = tipo === "sedes" ? sedesEmpresa : tipo === "procesos" ? procesosEmpresa : puestosEmpresa;
   const [busqueda, setBusqueda] = useState("");
   const [formulario, setFormulario] = useState<Formulario | null>(null);
+  const [detallePuestoId, setDetallePuestoId] = useState<string | null>(null);
+  const [errorPdf, setErrorPdf] = useState("");
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [filtroPermisos, setFiltroPermisos] = useState("");
   const encabezado = useRef<HTMLHeadingElement>(null);
   const texto = textos[tipo];
   const visibles = registros.filter((item) => item.nombre.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()));
+  const puestoSeleccionado = tipo === "puestos" ? puestosEmpresa.find((puesto) => puesto.id === detallePuestoId) : undefined;
+
+  function seccionesPuesto(puesto: Puesto): SeccionPuesto[] {
+    return [
+      { titulo: "Identificación", campos: [
+        ["Nombre del puesto", puesto.nombre],
+        ["Sede", sedesEmpresa.find((sede) => sede.id === puesto.sedeId)?.nombre || ""],
+        ["Procesos en los que participa", procesosEmpresa.filter((proceso) => puesto.procesoIds.includes(proceso.id)).map((proceso) => proceso.nombre).join("\n")],
+      ] },
+      { titulo: "Descripción y características", campos: [
+        ["Descripción del puesto", puesto.descripcionPuesto || ""],
+        ["Otros detalles y características del puesto", puesto.otrosDetalles || ""],
+        ...camposBinariosPuesto.map(({ campo, etiqueta }): [string, string] => {
+          const valor = puesto[campo];
+          return [etiqueta, valor === undefined ? "" : valor ? "Sí" : "No"];
+        }),
+      ] },
+      { titulo: "Funciones y seguimiento", campos: [
+        ["Funciones y responsabilidades", puesto.responsabilidades],
+        ["Requisitos y competencias", puesto.requisitos || ""],
+        ["Riesgo del puesto", puesto.riesgo || ""],
+        ["Próxima revisión", puesto.revision || ""],
+      ] },
+    ].map(({ titulo, campos }): SeccionPuesto => ({
+      titulo,
+      campos: campos.map(([etiqueta, valor]) => [etiqueta, valor.trim() ? valor : "Sin registrar"]),
+    }));
+  }
+
+  async function descargarPuesto(id: string) {
+    const puesto = puestosEmpresa.find((item) => item.id === id);
+    if (!puesto) return;
+    setErrorPdf("");
+    try {
+      const { descargarPdfPuesto } = await import("./pdf-puesto");
+      const permisos = funcionesPuesto.map(({ id, nombre }) => `${nombre}: ${puesto.permisos[id] || "Sin acceso"}`);
+      descargarPdfPuesto(puesto.nombre, [
+        ...seccionesPuesto(puesto),
+        { titulo: "Permisos", campos: [["Niveles de acceso propuestos", permisos.join("\n")]] },
+      ]);
+    } catch {
+      setErrorPdf("No se pudo descargar el PDF. Intenta nuevamente.");
+    }
+  }
 
   function abrir(id?: string) {
     const sede = tipo === "sedes" ? sedesEmpresa.find((item) => item.id === id) : undefined;
     const proceso = tipo === "procesos" ? procesosEmpresa.find((item) => item.id === id) : undefined;
     const puesto = tipo === "puestos" ? puestosEmpresa.find((item) => item.id === id) : undefined;
-    setFormulario({ id, nombre: sede?.nombre || proceso?.nombre || puesto?.nombre || "", sedeId: proceso?.sedeId || puesto?.sedeId || "", direccion: sede?.direccion || "", descripcion: proceso?.descripcion || "", responsabilidades: puesto?.responsabilidades || "", tipo: proceso?.tipo || "Operativo", procesoIds: puesto?.procesoIds || [], permisos: { ...permisosVacios, ...puesto?.permisos }, padreId: proceso?.padreId || "", requisitos: puesto?.requisitos || "", riesgo: puesto?.riesgo || "Sin evaluar", revision: puesto?.revision || "" });
+    setFormulario({
+      id, nombre: sede?.nombre || proceso?.nombre || puesto?.nombre || "",
+      sedeId: proceso?.sedeId || puesto?.sedeId || "", direccion: sede?.direccion || "",
+      descripcion: proceso?.descripcion || "", responsabilidades: puesto?.responsabilidades || "",
+      tipo: proceso?.tipo || "Operativo", procesoIds: puesto?.procesoIds || [],
+      permisos: { ...permisosVacios, ...puesto?.permisos }, padreId: proceso?.padreId || "",
+      requisitos: puesto?.requisitos || "", riesgo: puesto?.riesgo || "Sin evaluar", revision: puesto?.revision || "",
+      requiereValidacionPeriodica: puesto?.requiereValidacionPeriodica ?? false,
+      descripcionPuesto: puesto?.descripcionPuesto ?? "",
+      otrosDetalles: puesto?.otrosDetalles ?? "",
+      caracteristicasVisibles: puesto?.caracteristicasVisibles ?? false,
+    });
     setError("");
     setMensaje("");
   }
@@ -73,7 +136,14 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     }
     const resultado = tipo === "sedes" ? guardarSede({ id, nombre, direccion })
       : tipo === "procesos" ? guardarProceso({ id, nombre, sedeId, tipo: formulario.tipo, descripcion, padreId: formulario.padreId })
-      : guardarPuesto({ id, nombre, sedeId, responsabilidades, procesoIds, permisos, requisitos: formulario.requisitos, riesgo: formulario.riesgo, revision: formulario.revision });
+      : guardarPuesto({
+        id, nombre, sedeId, responsabilidades, procesoIds, permisos,
+        requisitos: formulario.requisitos, riesgo: formulario.riesgo, revision: formulario.revision,
+        requiereValidacionPeriodica: formulario.requiereValidacionPeriodica,
+        descripcionPuesto: formulario.descripcionPuesto,
+        otrosDetalles: formulario.otrosDetalles,
+        caracteristicasVisibles: formulario.caracteristicasVisibles,
+      });
     if (resultado.error) { setError(resultado.error); return; }
     setFormulario(null);
     setBusqueda("");
@@ -82,12 +152,38 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   }
 
   return <main>
-    <div className="nero-titulo"><div><p className="nero-sobretitulo">{tipo === "puestos" ? "Personas" : "Organización"}</p><h1 ref={encabezado} tabIndex={-1}>{texto.titulo}</h1><p>{texto.descripcion}</p></div>{!formulario && (tipo === "sedes" || sedesEmpresa.length > 0) && <button className="nero-boton" onClick={() => abrir()}>{texto.nuevo}</button>}</div>
+    <div className="nero-titulo"><div><p className="nero-sobretitulo">{tipo === "puestos" ? "Personas" : "Organización"}</p><h1 ref={encabezado} tabIndex={-1}>{texto.titulo}</h1><p>{texto.descripcion}</p></div>{!formulario && !puestoSeleccionado && (tipo === "sedes" || sedesEmpresa.length > 0) && <button className="nero-boton" onClick={() => abrir()}>{texto.nuevo}</button>}</div>
     {mensaje && <p role="status" className="nero-exito">{mensaje}</p>}
-    {formulario ? <form className="nero-tarjeta nero-seccion" onSubmit={guardar}>
+    {puestoSeleccionado ? (
+      <section className="nero-tarjeta nero-seccion" aria-labelledby="titulo-detalle-puesto">
+        <div className="nero-seccion-cabecera">
+          <h2 id="titulo-detalle-puesto">Detalles del puesto</h2>
+          <button className="nero-boton nero-secundario" type="button" onClick={() => {
+            setDetallePuestoId(null);
+            encabezado.current?.focus();
+          }}>Volver</button>
+        </div>
+        <dl className="nero-detalle-grid">
+          {seccionesPuesto(puestoSeleccionado).flatMap(({ campos }) => campos).map(([etiqueta, valor]) => (
+            <div key={etiqueta}><dt>{etiqueta}</dt><dd>{valor}</dd></div>
+          ))}
+        </dl>
+        <h3 id="titulo-permisos-puesto">Niveles de acceso propuestos</h3>
+        <div className="nero-tabla">
+          <table aria-labelledby="titulo-permisos-puesto">
+            <thead><tr><th scope="col">Apartado</th><th scope="col">Nivel de acceso</th></tr></thead>
+            <tbody>
+              {funcionesPuesto.map(({ id, nombre }) => (
+                <tr key={id}><td>{nombre}</td><td>{puestoSeleccionado.permisos[id] || "Sin acceso"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : formulario ? <form className="nero-tarjeta nero-seccion" onSubmit={guardar}>
       <h2>{formulario.id ? texto.editar : texto.nuevo}</h2>
       <div className="nero-form-grid">
-        <div className="nero-campo"><label htmlFor="nombre-registro">Nombre *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
+        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
         {tipo === "sedes" ? <div className="nero-campo"><label htmlFor="direccion-sede">Dirección</label><input id="direccion-sede" value={formulario.direccion} onChange={(event) => cambiar("direccion", event.target.value)} maxLength={250} /></div>
           : <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
         {tipo === "procesos" && <>
@@ -96,6 +192,21 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
           <div className="nero-campo nero-ancho-completo"><label htmlFor="descripcion-proceso">Descripción</label><textarea id="descripcion-proceso" value={formulario.descripcion} onChange={(event) => cambiar("descripcion", event.target.value)} rows={3} maxLength={2000} /></div>
         </>}
         {tipo === "puestos" && <>
+          {camposBinariosPuesto.map(({ campo, etiqueta }) => (
+            <fieldset className="nero-opciones" key={campo}>
+              <legend>{etiqueta}</legend>
+              <label><input type="radio" name={campo} value="si" checked={formulario[campo] === true} onChange={() => cambiar(campo, true)} />Sí</label>
+              <label><input type="radio" name={campo} value="no" checked={formulario[campo] === false} onChange={() => cambiar(campo, false)} />No</label>
+            </fieldset>
+          ))}
+          <div className="nero-campo">
+            <label htmlFor="descripcion-puesto">Descripción del puesto</label>
+            <textarea id="descripcion-puesto" rows={3} value={formulario.descripcionPuesto} onChange={(event) => cambiar("descripcionPuesto", event.target.value)} />
+          </div>
+          <div className="nero-campo">
+            <label htmlFor="otros-detalles-puesto">Otros detalles y características del puesto</label>
+            <textarea id="otros-detalles-puesto" rows={3} value={formulario.otrosDetalles} onChange={(event) => cambiar("otrosDetalles", event.target.value)} />
+          </div>
           <div className="nero-campo"><label htmlFor="puesto-requisitos">Requisitos y competencias</label><textarea id="puesto-requisitos" value={formulario.requisitos} onChange={e => cambiar("requisitos", e.target.value)} /></div>
           <div className="nero-campo"><label htmlFor="puesto-riesgo">Riesgo del puesto</label><select id="puesto-riesgo" value={formulario.riesgo} onChange={e => cambiar("riesgo", e.target.value)}>{["Sin evaluar", "Bajo", "Medio", "Alto"].map(r => <option key={r}>{r}</option>)}</select></div>
           <div className="nero-campo"><label htmlFor="puesto-revision">Próxima revisión</label><input id="puesto-revision" type="date" value={formulario.revision} onChange={e => cambiar("revision", e.target.value)} /></div>
@@ -114,6 +225,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
       {error && <p className="nero-error" role="alert">{error}</p>}
       <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar {tipo === "sedes" ? "sede" : tipo === "procesos" ? "proceso" : "puesto"}</button><button className="nero-boton nero-secundario" type="button" onClick={() => { setFormulario(null); encabezado.current?.focus(); }}>Cancelar</button></div>
     </form> : <section className="nero-tarjeta" aria-label={`Listado de ${texto.titulo.toLowerCase()}`}>
+      {tipo === "puestos" && errorPdf && <p className="nero-error" role="alert">{errorPdf}</p>}
       <div className="nero-filtros"><div><label htmlFor="buscar-registro">Buscar por nombre</label><input id="buscar-registro" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder={`Buscar ${tipo}`} /></div><span className="nero-texto-secundario">{visibles.length} registros</span></div>
       {tipo !== "sedes" && !sedesEmpresa.length && <p className="nero-demo">Primero debes <Link className="nero-enlace" href="/gestion/organizacion/sedes">registrar una sede</Link>.</p>}
       <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acción</th></tr></thead><tbody>
@@ -121,7 +233,15 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
           <td><strong>{registro.nombre}</strong>{"responsabilidades" in registro && <small>{registro.responsabilidades || "Sin responsabilidades registradas"}</small>}</td>
           <td>{"direccion" in registro ? registro.direccion || "Sin dirección" : sedesEmpresa.find((sede) => sede.id === registro.sedeId)?.nombre}</td>
           <td>{tipo === "sedes" ? procesosEmpresa.filter((proceso) => proceso.sedeId === registro.id).length : "tipo" in registro ? registro.tipo : usuarios.filter((usuario) => usuario.empresaId === empresaActual && usuario.puestoId === registro.id).length}</td>
-          <td><button className="nero-enlace" onClick={() => abrir(registro.id)} aria-label={`Editar ${registro.nombre}`}>Editar</button></td>
+          <td>
+            <button className="nero-enlace" onClick={() => abrir(registro.id)} aria-label={`Editar ${registro.nombre}`}>Editar</button>
+            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Detalles de ${registro.nombre}`} onClick={() => {
+              setMensaje("");
+              setDetallePuestoId(registro.id);
+              encabezado.current?.focus();
+            }}>Detalles</button>}
+            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Descargar PDF de ${registro.nombre}`} onClick={() => descargarPuesto(registro.id)}>Descargar PDF</button>}
+          </td>
         </tr>)}
       </tbody></table></div>
       {!visibles.length && <div className="nero-vacio"><p>{busqueda ? "No se encontraron coincidencias." : `Todavía no hay ${tipo} registrados.`}</p>{busqueda && <button className="nero-enlace" onClick={() => setBusqueda("")}>Limpiar búsqueda</button>}</div>}

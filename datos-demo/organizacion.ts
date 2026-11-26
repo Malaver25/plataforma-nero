@@ -32,6 +32,10 @@ export type Puesto = {
   requisitos?: string;
   riesgo?: string;
   revision?: string;
+  requiereValidacionPeriodica?: boolean;
+  descripcionPuesto?: string;
+  otrosDetalles?: string;
+  caracteristicasVisibles?: boolean;
 };
 
 export type Borrador<T extends { id: string; empresaId: string }> = Omit<T, "id" | "empresaId"> & { id?: string };
