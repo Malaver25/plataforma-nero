@@ -40,8 +40,9 @@ export default function GestorEstructura({ tipo }: { tipo: Tipo }) {
 }
 
 function EditorEstructura({ tipo }: { tipo: Tipo }) {
-  const { empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto } = useDemo();
+  const { empresas, empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto } = useDemo();
   const { registros: registrosModulos } = useModulosDemo();
+  const organizacion = tipo === "puestos" ? empresas.find((empresa) => empresa.id === empresaActual) : undefined;
   const sedesEmpresa = sedes.filter((item) => item.empresaId === empresaActual);
   const procesosEmpresa = procesos.filter((item) => item.empresaId === empresaActual);
   const puestosEmpresa = puestos.filter((item) => item.empresaId === empresaActual);
@@ -197,6 +198,14 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
       <h2>{formulario.id ? texto.editar : texto.nuevo}</h2>
       <div className="nero-form-grid">
         <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
+        {organizacion && (
+          <div className="nero-campo">
+            <label htmlFor="organizacion-puesto">Organización</label>
+            <select id="organizacion-puesto" value={organizacion.id} disabled>
+              <option value={organizacion.id}>{organizacion.nombreComercial || organizacion.razonSocial}</option>
+            </select>
+          </div>
+        )}
         {tipo === "sedes" ? <div className="nero-campo"><label htmlFor="direccion-sede">Dirección</label><input id="direccion-sede" value={formulario.direccion} onChange={(event) => cambiar("direccion", event.target.value)} maxLength={250} /></div>
           : <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
         {tipo === "procesos" && <>
