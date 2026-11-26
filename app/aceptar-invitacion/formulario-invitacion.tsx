@@ -40,7 +40,7 @@ export default function FormularioInvitacion() {
 
   return (
     <section className="nero-tarjeta">
-      <div className="nero-marca"><span aria-hidden="true">N</span> NERO</div>
+      <div className="nero-marca"><span aria-hidden="true">A</span> AYTANA</div>
       <h1>Tu empresa te espera</h1>
       <p>{invitado.nombre}, configura tu acceso a <strong>{empresa.nombreComercial || empresa.razonSocial}</strong>.</p>
       <p className="nero-demo">Invitación de demostración. Usa una contraseña ficticia; no se guardará.</p>

@@ -1,5 +1,6 @@
 {
-  "name": "nero-gestion",
+  "name": "aytana-gestion",
+  "description": "AYTANA, sistema de gestión organizacional.",
   "version": "0.1.0",
   "private": true,
   "scripts": {

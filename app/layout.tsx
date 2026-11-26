@@ -15,8 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NERO Gestión | Sistema de gestión organizacional",
-  description: "Organización, personas y seguimiento de la gestión empresarial.",
+  applicationName: "AYTANA",
+  title: "AYTANA | Sistema de gestión organizacional",
+  description: "AYTANA reúne la organización, las personas y el seguimiento de la gestión empresarial.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

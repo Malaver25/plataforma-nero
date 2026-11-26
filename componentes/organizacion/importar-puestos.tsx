@@ -24,7 +24,7 @@ export default function ImportarPuestos({ empresa, cerrar, completado }: {
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
       const enlace = document.createElement("a");
       enlace.href = url;
-      enlace.download = "plantilla-puestos.xlsx";
+      enlace.download = "aytana-plantilla-puestos.xlsx";
       enlace.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {

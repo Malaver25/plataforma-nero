@@ -68,7 +68,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
     const campos = seccion.campos || [];
     const celda = (valor: string) => '"' + (/^\s*[=+\-@]/.test(valor) ? "'" + valor : valor).replaceAll('"', '""') + '"';
     const filas = [["Nombre", "Estado", ...campos.map((campo) => campo.etiqueta)], ...filtrados.map((item) => [item.nombre, item.estado, ...campos.map((campo) => mostrar(campo, item))])];
-    descargar(new Blob(["\uFEFF" + filas.map((fila) => fila.map(celda).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }), modulo.id + "-" + seccion.id + ".csv");
+    descargar(new Blob(["\uFEFF" + filas.map((fila) => fila.map(celda).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }), "aytana-" + modulo.id + "-" + seccion.id + ".csv");
     setMensaje("Se exportaron " + filtrados.length + " registros de la vista filtrada.");
   }
 

@@ -1,6 +1,6 @@
-# NERO Gestión
+# AYTANA
 
-Prototipo de frontend para un sistema de gestión organizacional. Identidad visual: amarillo, blanco y azul oscuro.
+AYTANA es un prototipo de frontend para la gestión organizacional. El paquete se llama `aytana-gestion`. Identidad visual: amarillo, blanco y azul oscuro.
 
 ## Ejecutar
 
@@ -78,7 +78,7 @@ Las validaciones del proveedor comprueban formato y duplicados de correo/RUC de 
 - modulos/flujos.ts: reglas puras de recurrencias, riesgo, inventario y transiciones.
 - componentes/modulos/vista-especial.tsx: selecciona bibliotecas, calendarios, matrices, portales y formularios especializados.
 - app/globals.css: Tailwind CSS 4, tokens de marca y estilos reutilizables hechos con `@apply` (sin hojas CSS separadas).
-- Los componentes mantienen clases semánticas `nero-*` para evitar repetir grandes cadenas de utilidades y facilitar su mantenimiento.
+- Los componentes usan clases semánticas `nero-*` y variables de color `--color-nero-*`. Estos nombres son identificadores internos de Tailwind y CSS.
 
 Los componentes compartidos evitan copiar el mismo listado y formulario en decenas de archivos. Para cambiar los campos de una pestaña, empieza por su definición en modulos; para cambiar su comportamiento común, revisa componentes/modulos.
 

@@ -32,6 +32,7 @@ function encabezado(hoja: Worksheet, titulos: string[]) {
 
 export function crearPlantillaPuestos({ empresa, sedes, procesos }: ContextoExcelPuestos) {
   const libro = new Workbook();
+  libro.creator = "AYTANA";
   const puestos = libro.addWorksheet("Puestos");
   encabezado(puestos, columnasPuestos);
   puestos.columns.forEach(columna => { columna.numFmt = "@"; });

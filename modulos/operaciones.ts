@@ -60,8 +60,8 @@ export const operaciones: Modulo[] = [
     ]),
     consulta("espacio", "Espacio consumido", "Tamaño de los archivos adjuntos durante esta sesión. No equivale al almacenamiento del servidor."),
     informacion("versiones", "Control de versiones", [{ titulo: "Frontend · primera versión", texto: "Navegación por módulos, estructura organizacional, formularios de prueba, filtros, detalle, archivos temporales y configuración local en memoria." }]),
-    informacion("acuerdo", "Acuerdo de servicio", [{ titulo: "Acuerdo de servicio pendiente", texto: "La pantalla de referencia contiene las condiciones de uso de SOFIDYA. NERO necesitará un acuerdo de servicio propio, aprobado por la empresa. No se reproduce ni se presenta como vigente el contrato de otro proveedor." }]),
-    informacion("tutoriales", "Videotutoriales", [{ titulo: "Biblioteca de ayuda", texto: "Sección preparada para publicar tutoriales propios de NERO. No se han definido ni subido videos de capacitación." }]),
+    informacion("acuerdo", "Acuerdo de servicio", [{ titulo: "Acuerdo de servicio pendiente", texto: "La pantalla de referencia contiene las condiciones de uso de SOFIDYA. AYTANA necesitará un acuerdo de servicio propio, aprobado por la empresa. No se reproduce ni se presenta como vigente el contrato de otro proveedor." }]),
+    informacion("tutoriales", "Videotutoriales", [{ titulo: "Biblioteca de ayuda", texto: "Sección preparada para publicar tutoriales propios de AYTANA. No se han definido ni subido videos de capacitación." }]),
     informacion("contrasena", "Modificar contraseña", [{ titulo: "Cambio de contraseña no disponible en la demo", texto: "La autenticación todavía no está implementada. No introduzcas contraseñas reales. El formulario de cambio se incorporará cuando existan usuarios autenticados y recuperación segura." }]),
   ] },
 ];

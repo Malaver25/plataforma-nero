@@ -25,8 +25,8 @@ export default function MenuLateral({ area }: { area: "plataforma" | "empresa" }
 
   return (
     <aside className="nero-lateral" data-abierto={abierto}>
-      <Link href={area === "plataforma" ? "/plataforma" : "/gestion"} className="nero-marca" aria-label="NERO Gestión, inicio">
-        <span aria-hidden="true">N</span><span className="nero-marca-texto">NERO<small>Gestión organizacional</small></span>
+      <Link href={area === "plataforma" ? "/plataforma" : "/gestion"} className="nero-marca" aria-label="AYTANA, inicio">
+        <span aria-hidden="true">A</span><span className="nero-marca-texto">AYTANA<small>Gestión organizacional</small></span>
       </Link>
       <button className="nero-menu-toggle" type="button" aria-expanded={abierto} aria-controls="navegacion-principal" onClick={() => setAbierto(!abierto)}>{abierto ? "Ocultar menú" : "Mostrar menú"}</button>
       <nav id="navegacion-principal" aria-label="Menú principal">

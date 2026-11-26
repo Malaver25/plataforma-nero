@@ -13,7 +13,7 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
   const limite = alto - 58;
   let y = margen;
 
-  pdf.setProperties({ title: `Ficha de puesto - ${nombre}` });
+  pdf.setProperties({ title: `AYTANA | Ficha de puesto - ${nombre}`, creator: "AYTANA" });
 
   function reservar(espacio: number) {
     if (y + espacio <= limite) return;
@@ -33,7 +33,7 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
     }
   }
 
-  escribir("NERO | Ficha de puesto", 12, true);
+  escribir("AYTANA | Ficha de puesto", 12, true);
   y += 6;
   escribir(nombre, 22, true);
   y += 14;
@@ -65,5 +65,5 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
   }
 
   const nombreArchivo = nombre.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-  pdf.save(`puesto-${nombreArchivo || "documento"}.pdf`);
+  pdf.save(`aytana-puesto-${nombreArchivo || "documento"}.pdf`);
 }
