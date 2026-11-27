@@ -16,11 +16,18 @@ function cargar(nombre) {
   vm.runInNewContext(js, { exports, require: (ruta) => cargar(ruta) }, { filename: archivo });
   return exports;
 }
-const { modulos, rutaSeccion } = cargar("catalogo");
+const { modulos, rutaSeccion, seccionesPrincipales, configuracionesEspecializadas } = cargar("catalogo");
 const claves = new Set();
 const rutas = [];
 for (const modulo of modulos) {
   assert(modulo.secciones.length, "Módulo vacío: " + modulo.id);
+  const principales = seccionesPrincipales(modulo);
+  assert.equal(principales.filter(s => s.id === "configuracion").length, 1, "Configuración única: " + modulo.id);
+  assert.equal(principales.at(-1).id, "configuracion", "Configuración al final: " + modulo.id);
+  assert.equal(principales.at(-1).titulo, "Configuración", "Título de configuración: " + modulo.id);
+  for (const ajuste of configuracionesEspecializadas(modulo)) {
+    assert(!principales.includes(ajuste), "Ajuste especializado como pestaña principal: " + modulo.id + "/" + ajuste.id);
+  }
   for (const seccion of modulo.secciones) {
     const clave = modulo.id + "/" + seccion.id;
     assert(!claves.has(clave), "Pestaña duplicada: " + clave);

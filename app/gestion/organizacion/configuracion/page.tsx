@@ -2,6 +2,7 @@
 
 import { useDemo } from "@/contexto/demostracion";
 import FormularioEmpresa from "./formulario-empresa";
+import { ApartadosConfiguracion } from "@/componentes/modulos/pantalla-modulo";
 
 export default function ConfiguracionPage() {
   const { empresas, empresaActual } = useDemo();
@@ -12,6 +13,7 @@ export default function ConfiguracionPage() {
         <div><p className="nero-sobretitulo">{empresa.nombreComercial || empresa.razonSocial}</p><h1>Configuración de empresa</h1><p>Completa la identidad, los datos de contacto y las preferencias de tu empresa.</p></div>
       </div>
       <FormularioEmpresa key={empresa.id} empresa={empresa} />
+      <ApartadosConfiguracion moduloId="organizacion" />
     </main>
   );
 }

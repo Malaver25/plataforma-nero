@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { modulos, type Campo, type Modulo, type Seccion } from "@/modulos/catalogo";
+import { modulos, configuracionesEspecializadas, rutaSeccion, type Campo, type Modulo, type Seccion } from "@/modulos/catalogo";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Registro, type Valores } from "@/contexto/modulos-demo";
 import CamposFormulario, { leerValores } from "./campos-formulario";
@@ -73,6 +73,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   }
 
   return <main>
+    {seccion.modo === "configuracion" && seccion.id !== "configuracion" && <Link className="nero-enlace" href={rutaSeccion(modulo.id, "configuracion")}>Volver a Configuración</Link>}
     <div className="nero-titulo"><div><p className="nero-sobretitulo">{modulo.titulo}</p><h1 ref={titulo} tabIndex={-1}>{seccion.titulo}</h1><p>{seccion.descripcion || modulo.descripcion}</p></div>
       {esListado && vista === "lista" && <button className="nero-boton" onClick={() => { setSeleccionado(null); setVista("formulario"); setMensaje(""); }}>Crear {seccion.singular}</button>}
     </div>
@@ -82,6 +83,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
     {seccion.modo === "consulta" && <VistaConsulta clave={clave} />}
     {seccion.modo === "informacion" && <div className="nero-pila">{seccion.contenido?.map((bloque) => <section className="nero-tarjeta" key={bloque.titulo}><h2>{bloque.titulo}</h2><p className="nero-texto-secundario">{bloque.texto}</p></section>)}</div>}
     {seccion.modo === "configuracion" && <Configuracion clave={clave} seccion={seccion} />}
+    {seccion.id === "configuracion" && <ApartadosConfiguracion moduloId={modulo.id} />}
     {seccion.modo === "estadisticas" && <Estadisticas modulo={modulo} />}
     {modulo.id === "indicadores" && seccion.modo === "estadisticas" && <Resultados modulo="indicadores" />}
     {seccion.modo === "lectura" && <section className="nero-tarjeta"><h2>Actividad de esta sesión</h2><ul className="nero-historial">{registros.filter((item) => item.clave.startsWith(modulo.id + "/")).flatMap((item) => item.historial.map((evento, indice) => <li key={item.id + indice}><strong>{item.nombre}</strong><span>{evento.accion}</span><small>{fechaVisible(evento.fecha)}</small></li>))}</ul>{!registros.some((item) => item.clave.startsWith(modulo.id + "/") && item.historial.length) && <p className="nero-vacio">Todavía no hay cambios registrados en este módulo.</p>}</section>}
@@ -173,7 +175,16 @@ function ResultadoRiesgo({ valores }: { valores: Valores }) {
   return p >= 1 && p <= 5 && i >= 1 && i <= 5 ? <p className="nero-demo">Valor inicial orientativo: <strong>{p * i} / 25</strong> · Probabilidad × impacto. No incluye eficacia de controles ni riesgo residual.</p> : null;
 }
 
-function Configuracion({ clave, seccion }: { clave: string; seccion: Seccion }) {
+export function ApartadosConfiguracion({ moduloId }: { moduloId: string }) {
+  const { empresaActual } = useDemo();
+  const modulo = modulos.find(m => m.id === moduloId)!;
+  return <div className="nero-pila nero-seccion">
+    {configuracionesEspecializadas(modulo).map(seccion => <Configuracion key={empresaActual + ":" + moduloId + "/" + seccion.id} clave={moduloId + "/" + seccion.id} seccion={seccion} integrado />)}
+    {moduloId === "personas" && <section className="nero-tarjeta"><h2>Niveles de riesgo</h2><p className="nero-texto-secundario">Apartado previsto para una próxima etapa. Su formulario todavía no está implementado. La preferencia actual de riesgo del puesto se conserva en Configuración de puestos.</p></section>}
+  </div>;
+}
+
+function Configuracion({ clave, seccion, integrado = false }: { clave: string; seccion: Seccion; integrado?: boolean }) {
   const { empresaActual } = useDemo();
   const { configuraciones, configurar } = useModulosDemo();
   const guardados = configuraciones[empresaActual + ":" + clave] || {};
@@ -181,7 +192,8 @@ function Configuracion({ clave, seccion }: { clave: string; seccion: Seccion }) 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   return <form className="nero-tarjeta" onSubmit={(event) => { event.preventDefault(); const capturados = leerValores(event.currentTarget, seccion.campos || []); setValores(capturados); const problema = configurar(clave, capturados); setError(problema || ""); setMensaje(problema ? "" : "Preferencias guardadas en la demostración. No activan servicios externos."); }}>
-    <h2>Preferencias del módulo</h2>
+    <h2>{integrado ? seccion.titulo : "Preferencias del módulo"}</h2>
+    {integrado && <p className="nero-texto-secundario">{seccion.descripcion}</p>}
     <CamposFormulario campos={seccion.campos || []} valores={valores} cambiar={(id, valor) => { setValores((actual) => ({ ...actual, [id]: valor })); setMensaje(""); setError(""); }} />
     {error && <p className="nero-error" role="alert">{error}</p>}{mensaje && <p className="nero-exito" role="status">{mensaje}</p>}
     <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar preferencias</button><button className="nero-boton nero-secundario" type="button" onClick={() => { setValores({ ...guardados }); setError(""); setMensaje("Se descartaron los cambios sin guardar."); }}>Descartar cambios</button></div>
