@@ -14,6 +14,7 @@ import { Disenador } from "./formularios-dinamicos";
 import { stock, transiciones } from "@/modulos/flujos";
 import { Resultados } from "./seguimiento";
 import DetalleOperativo from "./detalle-operativo";
+import DestinatariosDocumento from "./destinatarios-documento";
 
 function descargar(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo);
@@ -132,6 +133,7 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
   const { empresaActual } = useDemo();
   const parametros = useSearchParams();
   const esPlanDocumental = clave === "personas/planes-documentales";
+  const esDocumentoPersonal = clave === "personas/documentacion";
   const valoresIniciales = registro?.valores || { ...(configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {}), ...Object.fromEntries((seccion.campos || []).filter(c => parametros.has(c.id)).map(c => [c.id, parametros.get(c.id)!])) };
   const [nombre, setNombre] = useState(registro?.nombre || "");
   const [estado, setEstado] = useState(registro?.estado || seccion.estados?.[0] || "");
@@ -157,7 +159,9 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
       <div className="nero-campo"><label htmlFor="nombre-modulo">{esPlanDocumental ? "Denominación de plan de gestión" : "Nombre o título"} *</label><input id="nombre-modulo" value={nombre} onChange={(event) => setNombre(event.target.value)} required maxLength={160} autoFocus /></div>
       <div className="nero-campo"><label htmlFor="estado-registro">Estado *</label><select id="estado-registro" disabled={!!transiciones[clave]} value={estado} onChange={(event) => setEstado(event.target.value)} required>{seccion.estados?.map((item) => <option key={item}>{item}</option>)}</select></div>
     </div>
-    <CamposFormulario campos={seccion.campos || []} valores={valores} cambiar={cambiar} />
+    {esDocumentoPersonal && <DestinatariosDocumento valor={valores.persona || ""} cambiar={valor => cambiar("persona", valor)} />}
+    <CamposFormulario campos={(seccion.campos || []).filter(campo => !esDocumentoPersonal || campo.id !== "persona")} valores={valores} cambiar={cambiar} />
+    {esPlanDocumental && <p className="nero-texto-secundario">Tipo admite texto libre en la demostración; las categorías de referencia están pendientes de definición.</p>}
     {["comunicaciones/cuestionarios", "infinity/procesos"].includes(clave) && <Disenador valores={valores} cambiar={cambiar} />}
     {clave === "riesgos/registro" && <ResultadoRiesgo valores={valores} />}
     {!esPlanDocumental && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {

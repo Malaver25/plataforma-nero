@@ -4,6 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { useDemo } from "./demostracion";
 import { buscarSeccion, modulos, type Campo } from "@/modulos/catalogo";
 import { stock, transiciones, validarTransicion } from "@/modulos/flujos";
+import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 
 export type Valores = Record<string, string>;
 export type Registro = {
@@ -81,6 +82,11 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
     if (datos.id && !actual) return { error: "El registro no pertenece a esta empresa." };
+    if (clave === "personas/documentacion") {
+      const destinatarios = destinatariosDocumento(datos.valores);
+      if (!destinatarios.length) return { error: "Selecciona al menos un destinatario." };
+      datos = { ...datos, valores: { ...datos.valores, persona: destinatarios.join("|") } };
+    }
     if (transiciones[clave] && datos.estado !== (actual?.estado || seccion.estados?.[0])) return { error: "Utiliza las acciones del detalle para avanzar en este flujo." };
     if (clave === "documentos/controlados" && actual && actual.estado !== "Borrador") return { error: "Devuelve el documento a borrador o crea una nueva versión antes de editarlo." };
     if (datos.valores.padre) {

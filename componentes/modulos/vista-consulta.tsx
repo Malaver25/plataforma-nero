@@ -7,6 +7,7 @@ import { funcionesPuesto } from "@/datos-demo/organizacion";
 import { medicionesPendientes } from "@/modulos/flujos";
 import { useState } from "react";
 import { useFechaActual } from "./fecha-actual";
+import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 
 function Tabla({ columnas, filas, vacio }: { columnas: string[]; filas: string[][]; vacio: string }) {
   return <div className="nero-tabla">
@@ -44,7 +45,7 @@ export default function VistaConsulta({ clave }: { clave: string }) {
 
   if (clave === "personas/mis-documentos") {
     columnas = ["Documento", "Acción", "Estado"];
-    const documentos = registros.filter((item) => item.clave === "personas/documentacion" && item.empresaId === empresaActual && !item.archivado && item.valores.persona === usuarioActual);
+    const documentos = registros.filter((item) => item.clave === "personas/documentacion" && item.empresaId === empresaActual && !item.archivado && destinatariosDocumento(item.valores).includes(usuarioActual));
     const coincidencias = documentos.filter((item) => {
       const texto = filtrosAplicados.busqueda.trim().toLocaleLowerCase();
       const coincideTexto = !texto || [item.nombre, item.estado, ...Object.values(item.valores)].some((valor) => valor.toLocaleLowerCase().includes(texto));

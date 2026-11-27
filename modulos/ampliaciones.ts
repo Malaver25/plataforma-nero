@@ -30,6 +30,7 @@ export function ampliarModulos(modulos: Modulo[]): Modulo[] {
   campos("personas/formacion", [{ ...referencia("participantes", "Participantes", "usuarios"), multiple: true }, area("temario", "Temario"), texto("lugar", "Lugar o aula virtual"), opciones("eficacia", "Evaluación de eficacia", ["Pendiente", "Eficaz", "No eficaz"])]);
   const planesDocumentales = buscar("personas/planes-documentales");
   planesDocumentales.campos = [
+    texto("tipo", "Tipo"),
     ...planesDocumentales.campos!.filter(c => !["fechaInicio", "fechaFin", "documento"].includes(c.id)),
     area("caracteristicas", "Características"),
   ];

@@ -13,7 +13,7 @@ export const gestionInterna: Modulo[] = [
   ] },
   { id: "personas", titulo: "Personas", descripcion: "Puestos, equipo, documentos y formación.", secciones: [
     { id: "usuarios", titulo: "Usuarios", propia: true }, { id: "puestos", titulo: "Puestos y permisos", propia: true },
-    listado("documentacion", "Documentación", "documento de personal", [referencia("persona", "Persona", "usuarios", true), opciones("accion", "Acción", ["Solicitar", "Entregar", "Guardar"]), ...documento, casilla("lectura", "Requiere confirmación de lectura")]),
+    listado("documentacion", "Documentación", "documento de personal", [{ ...referencia("persona", "Destinatarios", "usuarios", true), multiple: true }, opciones("accion", "Acción", ["Solicitar", "Entregar", "Guardar"]), ...documento, casilla("lectura", "Requiere confirmación de lectura")]),
     listado("planes-documentales", "Planes documentales", "plan documental", [frecuencia, responsable, referencia("destinatario", "Destinatario", "usuarios"), descripcion]),
     consulta("mis-documentos", "Mis documentos", "Documentos de personal vinculados al usuario de demostración actual."),
     listado("evaluaciones", "Evaluaciones", "evaluación", [referencia("persona", "Persona evaluada", "usuarios", true), ...evaluacion]),

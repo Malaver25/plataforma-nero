@@ -96,8 +96,35 @@ assert.equal(hijos.length, 2);
 assert.equal(hijos.find(r => r.clave === 'proyectos/tareas').valores.hito, hijos.find(r => r.clave === 'proyectos/hitos').id);
 assert.equal(hijos.find(r => r.clave === 'proyectos/tareas').valores.avance, '0');
 assert.equal(hijos[0].valores.fechaInicio, '2026-02-05');
+const { destinatariosDocumento } = cargar(path.join(raiz, 'modulos/documentacion-personas.ts'));
+const antiguoPersonal = crear('personas/documentacion', { persona: 'autor', accion: 'Entregar' }, 'Pendiente', 'Documento anterior');
+assert.equal(destinatariosDocumento(antiguoPersonal.valores).join('|'), 'autor', 'Lee el formato anterior');
+const multiplePersonal = crear('personas/documentacion', { persona: 'revisor|autor|revisor' }, 'Pendiente', 'Documento compartido');
+assert.equal(multiplePersonal.valores.persona, 'revisor|autor', 'Guarda todos los destinatarios sin duplicados');
+assert(destinatariosDocumento(multiplePersonal.valores).includes('autor'), 'El usuario actual puede ser el segundo destinatario');
+assert(!destinatariosDocumento(multiplePersonal.valores).includes('aprobador'), 'No asigna documentos a usuarios ajenos a la selección');
+assert.equal(actualizar(antiguoPersonal, { valores: { ...antiguoPersonal.valores, persona: 'autor|aprobador' } }).error, undefined);
+const editadoPersonal = ctx.registros.find(r => r.id === antiguoPersonal.id);
+assert.equal(editadoPersonal.valores.persona, 'autor|aprobador', 'Conserva el destinatario anterior al editar');
+assert.equal(editadoPersonal.versiones.at(-1).valores.persona, 'autor', 'Conserva la versión anterior');
+assert.equal(actualizar(editadoPersonal, { valores: { ...editadoPersonal.valores, persona: 'aprobador' } }).error, undefined);
+assert.equal(ctx.registros.find(r => r.id === antiguoPersonal.id).valores.persona, 'aprobador', 'Permite quitar destinatarios');
+assert.ok(ctx.guardar('personas/documentacion', { nombre: 'Vacío', estado: 'Pendiente', valores: { persona: '' }, archivos: [] }).error);
+demo.usuarios.push({ id: 'externo', nombre: 'Otra empresa', empresaId: 'otra' }); render();
+for (const persona of ['externo', 'autor|externo']) {
+  assert.ok(ctx.guardar('personas/documentacion', { nombre: 'Cruce', estado: 'Pendiente', valores: { persona }, archivos: [] }).error, 'Rechaza destinatarios de otra empresa');
+}
+const planDocumental = crear('personas/planes-documentales', { tipo: 'Tipo libre de prueba', caracteristicas: 'Detalle del plan' }, 'Pendiente', 'Plan de gestión');
+assert.equal(planDocumental.valores.tipo, 'Tipo libre de prueba');
+assert.equal(actualizar(planDocumental, { valores: { ...planDocumental.valores, tipo: 'Tipo editado' } }).error, undefined);
+assert.equal(ctx.registros.find(r => r.id === planDocumental.id).valores.tipo, 'Tipo editado');
+const { buscarSeccion } = cargar(path.join(raiz, 'modulos/catalogo.ts'));
+assert(!buscarSeccion('personas/planes-documentales').campos.some(c => ['fechaInicio', 'fechaFin', 'documento'].includes(c.id)), 'No reintroduce campos eliminados del plan');
+console.log('OK: destinatarios únicos y múltiples, compatibilidad, edición, versiones, validación por empresa y Tipo de plan documental.');
+
 demo.empresaActual = 'otra'; render();
 assert.equal(ctx.registros.length, 0, 'La vista de otra empresa no recibe registros de Norte');
 assert.ok(ctx.guardar(doc.clave, { ...doc, nombre: 'Intento entre empresas' }).error);
+assert.ok(ctx.guardar(multiplePersonal.clave, { ...multiplePersonal, valores: { persona: 'externo' } }).error, 'No permite editar documentos de otra empresa');
 assert.ok(ctx.actuar(doc.id, 'En revisión', 'Intento', 'autor'));
 console.log('OK: recurrencias, periodos, riesgos, cierre, jerarquía, revisión, versiones, stock, plantillas y separación de empresas en demo.');

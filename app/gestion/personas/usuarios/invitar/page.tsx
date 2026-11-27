@@ -28,7 +28,7 @@ export default function InvitarUsuarioPage() {
       <Link className="nero-enlace" href="/gestion/personas/usuarios">← Volver a usuarios</Link>
       <div className="nero-titulo"><div><h1>Invitar usuario</h1><p>El nuevo usuario pertenecerá a {empresa.nombreComercial || empresa.razonSocial}.</p></div></div>
       {invitacion ? (
-        <section className="nero-tarjeta nero-form-estrecho">
+        <section className="nero-tarjeta nero-form-estrecho mx-auto w-full">
           <h2>Invitación de prueba creada</h2>
           <p role="status">{invitacion.correo} figura como pendiente en el equipo. No se ha enviado ningún correo.</p>
           <div className="nero-acciones">
@@ -38,7 +38,7 @@ export default function InvitarUsuarioPage() {
           </div>
         </section>
       ) : (
-        <form className="nero-tarjeta nero-form-estrecho" onSubmit={invitar} onChange={() => setError("")}>
+        <form className="nero-tarjeta nero-form-estrecho mx-auto w-full" onSubmit={invitar} onChange={() => setError("")}>
           <div className="nero-campo"><label htmlFor="nombre">Nombre completo *</label><input id="nombre" name="nombre" placeholder="Nombre y apellidos" required /></div>
           <div className="nero-campo"><label htmlFor="correo">Correo electrónico *</label><input id="correo" name="correo" type="email" placeholder="usuario@empresa.com" required /></div>
           <div className="nero-campo">
