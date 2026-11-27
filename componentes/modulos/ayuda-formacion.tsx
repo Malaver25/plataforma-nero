@@ -1,14 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
 import { useDemo } from "@/contexto/demostracion";
 
 function VideoLocal({ archivo, terminado }: { archivo: File; terminado: () => void }) {
-  const [url, setUrl] = useState("");
-  useEffect(() => { const temporal = URL.createObjectURL(archivo); setUrl(temporal); return () => URL.revokeObjectURL(temporal); }, [archivo]);
-  return url ? <video className="nero-video" src={url} controls onEnded={terminado}><track kind="captions" />Tu navegador no permite reproducir este video.</video> : <p>Cargando recurso…</p>;
+  const conectarVideo = useCallback((video: HTMLVideoElement | null) => {
+    if (!video) return;
+    const url = URL.createObjectURL(archivo);
+    video.src = url;
+    return () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      URL.revokeObjectURL(url);
+    };
+  }, [archivo]);
+  return <video ref={conectarVideo} className="nero-video" controls onEnded={terminado}><track kind="captions" />Tu navegador no permite reproducir este video.</video>;
 }
 
 export function Formacion({ campus = false }: { campus?: boolean }) {
