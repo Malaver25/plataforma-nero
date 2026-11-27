@@ -17,6 +17,21 @@ function cargar(nombre) {
   return exports;
 }
 const { modulos, rutaSeccion, seccionesPrincipales, configuracionesEspecializadas } = cargar("catalogo");
+const { gruposPersonas, grupoPersonas } = cargar("navegacion-personas");
+const personas = modulos.find(modulo => modulo.id === "personas");
+assert.deepEqual(Array.from(seccionesPrincipales(personas), s => s.titulo), [
+  "Puestos", "Usuarios y Personas", "Documentación Personas", "Mis Documentos",
+  "Evaluaciones Puntuales", "Campus Virtual", "Acciones Formativas", "Analytics",
+  "Verificación de Accesos", "Log de Accesos", "Mapa de Permisos", "Configuración",
+]);
+for (const seccion of personas.secciones) assert(grupoPersonas(seccion.id), "Vista de Personas sin grupo: " + seccion.id);
+for (const grupo of gruposPersonas) for (const vista of grupo.vistas || []) {
+  assert(personas.secciones.some(s => s.id === vista.id), "Ruta interna inexistente: " + vista.id);
+  assert.equal(grupoPersonas(vista.id).id, grupo.id, "Grupo incorrecto: " + vista.id);
+}
+assert.equal(grupoPersonas("configuracion-puestos").id, "configuracion");
+assert.equal(grupoPersonas("accesos").id, "configuracion");
+assert.equal(personas.secciones.find(s => s.id === "log-accesos").modo, "informacion");
 const claves = new Set();
 const rutas = [];
 for (const modulo of modulos) {

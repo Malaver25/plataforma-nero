@@ -22,6 +22,7 @@ export const gestionInterna: Modulo[] = [
     informacion("analytics", "Analytics", [{ titulo: "Consultas y monitorización", texto: "La referencia SOFIDYA muestra consultas y monitorizaciones. Esta sección de navegación está preparada, pero no hay un proveedor externo ni consultas reales integradas." }]),
     consulta("verificacion-accesos", "Verificación de accesos", "Vista orientativa de cuentas pendientes; no verifica identidades reales."),
     auditoriaLog,
+    informacion("log-accesos", "Log de Accesos", [{ titulo: "Pendiente de implementación", texto: "Todavía no existe un registro real de accesos. Esta vista no registra inicios de sesión ni eventos de seguridad. El historial de actividad de la demostración está disponible en Configuración y no constituye una auditoría de seguridad." }]),
     consulta("mapa-permisos", "Mapa de permisos de puestos", "Consulta los niveles propuestos para cada puesto de la empresa actual."),
     { ...configuracion([opciones("riesgoPuesto", "Niveles de riesgo del puesto", ["Bajo, Medio, Alto", "Sin clasificación"]), casilla("revision", "Proponer revisión de puestos"), casilla("documentacion", "Proponer documentación del puesto")], "Configuración de demostración. No cambia las autorizaciones reales."), id: "configuracion-puestos", titulo: "Configuración de puestos" },
   ] },

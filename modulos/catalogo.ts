@@ -2,6 +2,7 @@ import { gestionInterna } from "./gestion-interna";
 import { operaciones } from "./operaciones";
 import { ampliarModulos } from "./ampliaciones";
 import type { Modulo, Seccion } from "./definiciones";
+import { gruposPersonas } from "./navegacion-personas";
 export type { Campo, Seccion, Modulo } from "./definiciones";
 
 export const modulos = ampliarModulos([...gestionInterna, ...operaciones]).map((modulo) => {
@@ -19,6 +20,9 @@ export function configuracionesEspecializadas(modulo: Modulo) {
   return modulo.secciones.filter(s => s.modo === "configuracion" && s.id !== "configuracion");
 }
 export function seccionesPrincipales(modulo: Modulo) {
+  if (modulo.id === "personas") return gruposPersonas.map(grupo => ({
+    ...modulo.secciones.find(seccion => seccion.id === grupo.id)!, titulo: grupo.titulo,
+  }));
   return modulo.secciones.filter(s => s.modo !== "configuracion" || s.id === "configuracion");
 }
 export function rutaSeccion(modulo: string, seccion: string) {
