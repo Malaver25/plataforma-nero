@@ -1,5 +1,6 @@
 import { Workbook, type CellValue, type Row, type Worksheet } from "exceljs";
 import { funcionesPuesto, nivelesAcceso, type Borrador, type Proceso, type Puesto, type Sede } from "@/datos-demo/organizacion";
+import { riesgosPuestoAdmitidos } from "@/modulos/configuracion-puestos";
 
 const columnasPuestos = [
   "Nombre del puesto", "Organización", "Sede", "Procesos", "¿Requiere validación periódica?",
@@ -7,7 +8,7 @@ const columnasPuestos = [
   "Requisitos y competencias", "Riesgo del puesto", "Próxima revisión", "Funciones y responsabilidades",
 ];
 const columnasPermisos = ["Nombre del puesto", "Código de función", "Nivel de acceso"];
-const riesgos = ["Sin evaluar", "Bajo", "Medio", "Alto"];
+const riesgos = riesgosPuestoAdmitidos;
 const normalizar = (texto: string) => texto.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 
 export type ContextoExcelPuestos = {

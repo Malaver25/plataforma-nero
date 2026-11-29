@@ -7,6 +7,7 @@ import { useModulosDemo } from "@/contexto/modulos-demo";
 import { funcionesPuesto, nivelesAcceso, permisosVacios, tiposProceso, type PermisosPuesto, type Proceso, type Puesto } from "@/datos-demo/organizacion";
 import type { SeccionPuesto } from "./pdf-puesto";
 import ImportarPuestos from "./importar-puestos";
+import { claveConfiguracionPuestos, escalasRiesgoPuesto, nivelesRiesgoPuesto } from "@/modulos/configuracion-puestos";
 
 type Tipo = "sedes" | "procesos" | "puestos";
 const camposBinariosPuesto = [
@@ -42,7 +43,7 @@ export default function GestorEstructura({ tipo }: { tipo: Tipo }) {
 
 function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const { empresas, empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto } = useDemo();
-  const { registros: registrosModulos } = useModulosDemo();
+  const { registros: registrosModulos, configuraciones } = useModulosDemo();
   const organizacion = tipo === "puestos" ? empresas.find((empresa) => empresa.id === empresaActual) : undefined;
   const sedesEmpresa = sedes.filter((item) => item.empresaId === empresaActual);
   const procesosEmpresa = procesos.filter((item) => item.empresaId === empresaActual);
@@ -61,6 +62,10 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const texto = textos[tipo];
   const visibles = registros.filter((item) => item.nombre.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()));
   const puestoSeleccionado = tipo === "puestos" ? puestosEmpresa.find((puesto) => puesto.id === detallePuestoId) : undefined;
+  const escalaRiesgo = nivelesRiesgoPuesto(configuraciones[empresaActual + ":" + claveConfiguracionPuestos]);
+  const riesgosDisponibles = ["Sin evaluar", ...escalasRiesgoPuesto[escalaRiesgo]];
+  const riesgoFueraEscala = !!formulario?.riesgo && !riesgosDisponibles.includes(formulario.riesgo);
+  const riesgoHistorico = puestosEmpresa.find(puesto => puesto.id === formulario?.id)?.riesgo;
 
   function seccionesPuesto(puesto: Puesto): SeccionPuesto[] {
     return [
@@ -145,6 +150,9 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   function guardar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!formulario) return;
+    if (tipo === "puestos" && riesgoFueraEscala && formulario.riesgo !== riesgoHistorico) {
+      setError("Selecciona un riesgo de la escala actual. Solo se puede conservar un valor fuera de escala si ya estaba guardado en este puesto."); return;
+    }
     const { id, nombre, direccion, sedeId, descripcion, responsabilidades, procesoIds, permisos } = formulario;
     const anterior = procesosEmpresa.find(p => p.id === id);
     if (tipo === "procesos" && anterior && anterior.sedeId !== sedeId && registrosModulos.some(r => r.valores.proceso === id && r.valores.sede && r.valores.sede !== sedeId)) {
@@ -232,7 +240,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
             <textarea id="otros-detalles-puesto" rows={3} value={formulario.otrosDetalles} onChange={(event) => cambiar("otrosDetalles", event.target.value)} />
           </div>
           <div className="nero-campo"><label htmlFor="puesto-requisitos">Requisitos y competencias</label><textarea id="puesto-requisitos" value={formulario.requisitos} onChange={e => cambiar("requisitos", e.target.value)} /></div>
-          <div className="nero-campo"><label htmlFor="puesto-riesgo">Riesgo del puesto</label><select id="puesto-riesgo" value={formulario.riesgo} onChange={e => cambiar("riesgo", e.target.value)}>{["Sin evaluar", "Bajo", "Medio", "Alto"].map(r => <option key={r}>{r}</option>)}</select></div>
+          <div className="nero-campo"><label htmlFor="puesto-riesgo">Riesgo del puesto</label><select id="puesto-riesgo" value={formulario.riesgo} aria-describedby={riesgoFueraEscala ? "riesgo-historico-aviso" : undefined} onChange={e => cambiar("riesgo", e.target.value)}>{riesgosDisponibles.map(r => <option key={r}>{r}</option>)}{riesgoFueraEscala && <option value={formulario.riesgo}>{formulario.riesgo} (fuera de la escala actual)</option>}</select>{riesgoFueraEscala && <p id="riesgo-historico-aviso" className="nero-demo" role="status">{formulario.riesgo === riesgoHistorico ? `El valor histórico «${formulario.riesgo}» no pertenece a la escala actual de ${escalaRiesgo} niveles. Se conservará al guardar, salvo que elijas otro nivel.` : "La selección no pertenece a la escala actual. Elige un nivel válido antes de guardar."}</p>}</div>
           <div className="nero-campo"><label htmlFor="puesto-revision">Próxima revisión</label><input id="puesto-revision" type="date" value={formulario.revision} onChange={e => cambiar("revision", e.target.value)} /></div>
           <div className="nero-campo nero-ancho-completo"><label htmlFor="responsabilidades-puesto">Funciones y responsabilidades</label><textarea id="responsabilidades-puesto" value={formulario.responsabilidades} onChange={(event) => cambiar("responsabilidades", event.target.value)} rows={3} maxLength={2000} /></div>
           <fieldset className="nero-ancho-completo nero-opciones"><legend>Procesos en los que participa</legend>

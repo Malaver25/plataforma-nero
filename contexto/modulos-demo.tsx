@@ -5,6 +5,7 @@ import { useDemo } from "./demostracion";
 import { buscarSeccion, modulos, type Campo } from "@/modulos/catalogo";
 import { stock, transiciones, validarTransicion } from "@/modulos/flujos";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
+import { claveConfiguracionPuestos, escalasRiesgoPuesto } from "@/modulos/configuracion-puestos";
 
 export type Valores = Record<string, string>;
 export type Registro = {
@@ -139,6 +140,10 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
   }
   function configurar(clave: string, valores: Valores) {
     if (buscarSeccion(clave)?.modo !== "configuracion") return "Configuración no disponible.";
+    if (clave === claveConfiguracionPuestos && valores.nivelesRiesgo) {
+      // Una única escala efectiva; la clave anterior se mantiene sincronizada.
+      valores = { ...valores, riesgoPuesto: valores.nivelesRiesgo === "5" ? escalasRiesgoPuesto[5].join(", ") : "Bajo, Medio, Alto" };
+    }
     const error = validar(clave, valores);
     if (error) return error;
     setConfiguraciones((actuales) => ({ ...actuales, [empresaActual + ":" + clave]: { ...valores } }));

@@ -122,7 +122,26 @@ const { buscarSeccion } = cargar(path.join(raiz, 'modulos/catalogo.ts'));
 assert(!buscarSeccion('personas/planes-documentales').campos.some(c => ['fechaInicio', 'fechaFin', 'documento'].includes(c.id)), 'No reintroduce campos eliminados del plan');
 console.log('OK: destinatarios únicos y múltiples, compatibilidad, edición, versiones, validación por empresa y Tipo de plan documental.');
 
+const { claveConfiguracionPuestos, nivelesRiesgoPuesto, escalasRiesgoPuesto } = cargar(path.join(raiz, 'modulos/configuracion-puestos.ts'));
+assert.equal(nivelesRiesgoPuesto(), 3);
+assert.equal(nivelesRiesgoPuesto({ riesgoPuesto: 'Bajo, Medio, Alto' }), 3);
+assert.equal(nivelesRiesgoPuesto({ riesgoPuesto: 'Sin clasificación' }), 3);
+const preferenciasPuestos = { riesgoPuesto: 'Sin clasificación', revision: 'si', documentacion: 'si' };
+assert.equal(ctx.configurar(claveConfiguracionPuestos, preferenciasPuestos), undefined); render();
+for (const niveles of ['3', '5']) {
+  assert.equal(ctx.configurar(claveConfiguracionPuestos, { ...preferenciasPuestos, nivelesRiesgo: niveles }), undefined); render();
+  const guardados = ctx.configuraciones['norte:' + claveConfiguracionPuestos];
+  assert.equal(nivelesRiesgoPuesto(guardados), Number(niveles));
+  assert.equal(guardados.riesgoPuesto, niveles === '5' ? escalasRiesgoPuesto[5].join(', ') : 'Bajo, Medio, Alto');
+  assert.equal(guardados.revision, 'si'); assert.equal(guardados.documentacion, 'si');
+}
+assert.ok(ctx.configurar(claveConfiguracionPuestos, { nivelesRiesgo: '4' }), 'Rechaza escalas distintas de 3 y 5');
 demo.empresaActual = 'otra'; render();
+assert.equal(nivelesRiesgoPuesto(ctx.configuraciones['otra:' + claveConfiguracionPuestos]), 3);
+assert.equal(ctx.configurar(claveConfiguracionPuestos, { nivelesRiesgo: '3', revision: 'no' }), undefined); render();
+assert.equal(nivelesRiesgoPuesto(ctx.configuraciones['norte:' + claveConfiguracionPuestos]), 5, 'No mezcla las escalas de empresas');
+assert.equal(ctx.configuraciones['norte:' + claveConfiguracionPuestos].revision, 'si');
+console.log('OK: escalas de puestos 3/5, compatibilidad, preferencias y configuración independiente por empresa.');
 assert.equal(ctx.registros.length, 0, 'La vista de otra empresa no recibe registros de Norte');
 assert.ok(ctx.guardar(doc.clave, { ...doc, nombre: 'Intento entre empresas' }).error);
 assert.ok(ctx.guardar(multiplePersonal.clave, { ...multiplePersonal, valores: { persona: 'externo' } }).error, 'No permite editar documentos de otra empresa');

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { empresasDemo, perfilVacio, type Empresa, type NuevaEmpresa, type CambiosEmpresa } from "@/datos-demo/empresas";
 import { usuariosDemo, roles, type Usuario, type Rol } from "@/datos-demo/usuarios";
+import { riesgosPuestoAdmitidos } from "@/modulos/configuracion-puestos";
 import { sedesDemo, procesosDemo, puestosDemo, tiposProceso, nivelesAcceso, funcionesPuesto, type Sede, type Proceso, type Puesto, type Borrador, type ResultadoGuardado } from "@/datos-demo/organizacion";
 
 type DatosDemo = {
@@ -82,7 +83,8 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
     if (!sedes.some((sede) => sede.id === datos.sedeId && sede.empresaId === empresaActual)) return "Selecciona una sede de esta empresa.";
     if (datos.procesoIds.some((id) => !procesos.some((proceso) => proceso.id === id && proceso.empresaId === empresaActual && proceso.sedeId === datos.sedeId))) return "Los procesos deben pertenecer a la sede seleccionada.";
     if (funcionesPuesto.some(({ id }) => datos.permisos[id] && !nivelesAcceso.includes(datos.permisos[id]))) return "Revisa los niveles de acceso.";
-    if (datos.riesgo && !["Sin evaluar", "Bajo", "Medio", "Alto"].includes(datos.riesgo)) return "Selecciona un nivel de riesgo válido.";
+    const riesgoAnterior = puestos.find(puesto => puesto.id === datos.id && puesto.empresaId === empresaActual)?.riesgo;
+    if (datos.riesgo && datos.riesgo !== riesgoAnterior && !riesgosPuestoAdmitidos.includes(datos.riesgo)) return "Selecciona un nivel de riesgo válido.";
   }
 
   function prepararPuesto(datos: Borrador<Puesto>): Puesto {

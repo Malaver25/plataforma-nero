@@ -24,7 +24,7 @@ export const gestionInterna: Modulo[] = [
     auditoriaLog,
     informacion("log-accesos", "Log de Accesos", [{ titulo: "Pendiente de implementación", texto: "Todavía no existe un registro real de accesos. Esta vista no registra inicios de sesión ni eventos de seguridad. El historial de actividad de la demostración está disponible en Configuración y no constituye una auditoría de seguridad." }]),
     consulta("mapa-permisos", "Mapa de permisos de puestos", "Consulta los niveles propuestos para cada puesto de la empresa actual."),
-    { ...configuracion([opciones("riesgoPuesto", "Niveles de riesgo del puesto", ["Bajo, Medio, Alto", "Sin clasificación"]), casilla("revision", "Proponer revisión de puestos"), casilla("documentacion", "Proponer documentación del puesto")], "Configuración de demostración. No cambia las autorizaciones reales."), id: "configuracion-puestos", titulo: "Configuración de puestos" },
+    { ...configuracion([opciones("nivelesRiesgo", "Número de niveles de riesgo", ["3", "5"]), opciones("riesgoPuesto", "Escala anterior (compatibilidad)", ["Bajo, Medio, Alto", "Sin clasificación", "Extremo, Alto, Moderado, Bajo, Muy Bajo"]), casilla("revision", "Proponer revisión de puestos"), casilla("documentacion", "Proponer documentación del puesto")], "Configuración de demostración. No cambia las autorizaciones reales."), id: "configuracion-puestos", titulo: "Configuración de puestos" },
   ] },
   { id: "documentos", titulo: "Documentos", descripcion: "Biblioteca, versiones y seguimiento documental.", secciones: [
     listado("controlados", "Controlados", "documento controlado", documento, ["Manual del sistema de gestión · ejemplo", "Procedimiento de revisión documental · ejemplo"], ["Borrador", "En revisión", "Aprobado", "Obsoleto"]),

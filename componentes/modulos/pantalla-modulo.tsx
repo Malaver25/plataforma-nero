@@ -15,6 +15,7 @@ import { stock, transiciones } from "@/modulos/flujos";
 import { Resultados } from "./seguimiento";
 import DetalleOperativo from "./detalle-operativo";
 import DestinatariosDocumento from "./destinatarios-documento";
+import ConfiguracionPuestos from "./configuracion-puestos";
 
 function descargar(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo);
@@ -83,7 +84,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
     {modulo.id !== "personas" && esListado && vista === "lista" && <div className="nero-acciones nero-seccion">{modulo.secciones.filter(s => s.modo === "especial").map(s => <Link key={s.id} className="nero-boton nero-secundario" href={`/gestion/${modulo.id}/${s.id}`}>{s.titulo}</Link>)}</div>}
     {seccion.modo === "consulta" && <VistaConsulta clave={clave} />}
     {seccion.modo === "informacion" && <div className="nero-pila">{seccion.contenido?.map((bloque) => <section className="nero-tarjeta" key={bloque.titulo}><h2>{bloque.titulo}</h2><p className="nero-texto-secundario">{bloque.texto}</p></section>)}</div>}
-    {seccion.modo === "configuracion" && <Configuracion clave={clave} seccion={seccion} />}
+    {seccion.modo === "configuracion" && (clave === "personas/configuracion-puestos" ? <ConfiguracionPuestos /> : <Configuracion clave={clave} seccion={seccion} />)}
     {seccion.id === "configuracion" && <ApartadosConfiguracion moduloId={modulo.id} />}
     {seccion.modo === "estadisticas" && <Estadisticas modulo={modulo} />}
     {modulo.id === "indicadores" && seccion.modo === "estadisticas" && <Resultados modulo="indicadores" />}
@@ -181,10 +182,10 @@ function ResultadoRiesgo({ valores }: { valores: Valores }) {
 
 export function ApartadosConfiguracion({ moduloId }: { moduloId: string }) {
   const { empresaActual } = useDemo();
+  if (moduloId === "personas") return <ConfiguracionPuestos key={empresaActual} />;
   const modulo = modulos.find(m => m.id === moduloId)!;
   return <div className="nero-pila nero-seccion">
     {configuracionesEspecializadas(modulo).map(seccion => <Configuracion key={empresaActual + ":" + moduloId + "/" + seccion.id} clave={moduloId + "/" + seccion.id} seccion={seccion} integrado />)}
-    {moduloId === "personas" && <section className="nero-tarjeta"><h2>Niveles de riesgo</h2><p className="nero-texto-secundario">Apartado previsto para una próxima etapa. Su formulario todavía no está implementado. La preferencia actual de riesgo del puesto se conserva en Configuración de puestos.</p></section>}
   </div>;
 }
 

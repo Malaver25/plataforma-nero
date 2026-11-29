@@ -84,4 +84,13 @@ assert.equal(ctx.usuarioActual, 'admin-norte');
 ok(ctx.seleccionarEmpresa(empresaId));
 assert.equal(ctx.usuarioActual, admin.id);
 assert.equal(ctx.procesos.find(p => p.id === proceso2).sedeId, otraSede);
+for (const riesgo of ['Extremo', 'Alto', 'Moderado', 'Bajo', 'Muy Bajo', 'Medio', 'Sin evaluar']) {
+  ok(ctx.guardarPuesto({ ...ctx.puestos.find(p => p.id === puesto), riesgo }));
+  assert.equal(ctx.puestos.find(p => p.id === puesto).riesgo, riesgo);
+}
+const historico = ctx.puestos.find(p => p.id === puesto);
+historico.riesgo = 'Clasificación histórica';
+ok(ctx.guardarPuesto({ ...historico, nombre: 'Puesto histórico conservado' }));
+assert.equal(ctx.puestos.find(p => p.id === puesto).riesgo, 'Clasificación histórica', 'Editar no elimina valores anteriores');
+assert.ok(ctx.guardarPuesto({ nombre: 'Nuevo inválido', sedeId: sede, responsabilidades: '', procesoIds: [], permisos: {}, riesgo: 'Clasificación histórica' }).error);
 console.log('OK: empresa → invitación → sede → proceso → puesto/permisos → usuario, edición, duplicados, jerarquías y regreso a empresas activas.');
