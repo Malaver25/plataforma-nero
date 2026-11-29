@@ -83,7 +83,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
       {esListado && vista === "lista" && <button className="nero-boton" onClick={() => { setSeleccionado(null); setVista("formulario"); setMensaje(""); }}>Crear {seccion.singular}</button>}
     </div>
     {mensaje && <p className="nero-exito" role="status">{mensaje}</p>}
-    {seccion.modo === "especial" && <VistaEspecial modulo={modulo.id} seccion={seccion.id} />}
+    {seccion.modo === "especial" && <VistaEspecial modulo={modulo.id} seccion={seccion.id} formularioCampus={modulo.id === "personas" && seccion.id === "campus" ? ({ seccionId, registro, iniciales, cancelar, guardado }) => <FormularioRegistro key={seccionId + (registro?.id || "nuevo")} clave={"personas/" + seccionId} seccion={modulo.secciones.find(s => s.id === seccionId)!} registro={registro} iniciales={iniciales} cancelar={cancelar} guardado={guardado} /> : undefined} />}
     {modulo.id !== "personas" && esListado && vista === "lista" && <div className="nero-acciones nero-seccion">{modulo.secciones.filter(s => s.modo === "especial").map(s => <Link key={s.id} className="nero-boton nero-secundario" href={`/gestion/${modulo.id}/${s.id}`}>{s.titulo}</Link>)}</div>}
     {seccion.modo === "consulta" && <VistaConsulta clave={clave} />}
     {seccion.modo === "informacion" && <div className="nero-pila">{seccion.contenido?.map((bloque) => <section className="nero-tarjeta" key={bloque.titulo}><h2>{bloque.titulo}</h2><p className="nero-texto-secundario">{bloque.texto}</p></section>)}</div>}
@@ -133,13 +133,13 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   </main>;
 }
 
-function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { clave: string; seccion: Seccion; registro?: Registro; cancelar: () => void; guardado: (id: string) => void }) {
+function FormularioRegistro({ clave, seccion, registro, iniciales, cancelar, guardado }: { clave: string; seccion: Seccion; registro?: Registro; iniciales?: Valores; cancelar: () => void; guardado: (id: string) => void }) {
   const { guardar, configuraciones } = useModulosDemo();
   const { empresaActual } = useDemo();
   const parametros = useSearchParams();
   const esPlanDocumental = clave === "personas/planes-documentales";
   const esDocumentoPersonal = clave === "personas/documentacion";
-  const valoresIniciales = registro?.valores || { ...(configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {}), ...Object.fromEntries((seccion.campos || []).filter(c => parametros.has(c.id)).map(c => [c.id, parametros.get(c.id)!])) };
+  const valoresIniciales = registro?.valores || { ...(configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {}), ...Object.fromEntries((seccion.campos || []).filter(c => parametros.has(c.id)).map(c => [c.id, parametros.get(c.id)!])), ...iniciales };
   const [nombre, setNombre] = useState(registro?.nombre || "");
   const [estado, setEstado] = useState(registro?.estado || seccion.estados?.[0] || "");
   const [valores, setValores] = useState<Valores>({ ...(clave === "personas/formacion" ? { tipoAccion: "Nueva acción formativa" } : {}), ...valoresIniciales });

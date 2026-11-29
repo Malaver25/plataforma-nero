@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
+import { useState, type ReactNode } from "react";
+import { useModulosDemo, type Registro, type Valores } from "@/contexto/modulos-demo";
 import { useDemo } from "@/contexto/demostracion";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 import GestorPersonas from "./gestor-personas";
@@ -40,8 +40,14 @@ function ResultadoConsulta({ registro }: { registro: Registro }) {
   }}>Ejecutar revisión local</button>{registro.valores.ultimaRevision && <p>Última revisión: {registro.valores.ultimaRevision} · Pendientes observados: {registro.valores.pendientesObservados}</p>}<p role="status">{mensaje}</p></div>;
 }
 
-export function CampusPersonas() {
+type EdicionCampus = { seccionId: "cursos" | "matriculas"; registro?: Registro; iniciales?: Valores };
+export type EditorCampus = (datos: EdicionCampus & { cancelar: () => void; guardado: (id: string) => void }) => ReactNode;
+
+export function CampusPersonas({ formulario }: { formulario?: EditorCampus }) {
   const { registros } = useModulosDemo();
+  const { usuarios, empresaActual } = useDemo();
+  const [edicion, setEdicion] = useState<EdicionCampus | null>(null);
+  const [mensaje, setMensaje] = useState("");
   const [vista, setVista] = useState("catalogo");
   const [buscar, setBuscar] = useState("");
   const [estado, setEstado] = useState("");
@@ -52,12 +58,15 @@ export function CampusPersonas() {
   const contratadas = vista === "contratadas";
   const listado = (contratadas ? acciones : cursos).filter(r => (!estado || estado === r.estado) && (r.nombre + " " + (r.valores.descripcion || "")).toLocaleLowerCase().includes(buscar.toLocaleLowerCase()));
   const total = Math.max(1, Math.ceil(listado.length / 8)), pag = Math.min(pagina, total);
+  function editar(datos: EdicionCampus) { setEdicion(datos); setMensaje(""); }
+  if (edicion && formulario) return <section aria-label="Formulario del Campus"><button type="button" className="nero-enlace mb-4" onClick={() => setEdicion(null)}>Volver al Campus</button>{formulario({ ...edicion, cancelar: () => setEdicion(null), guardado: () => { setEdicion(null); setMensaje("Registro guardado en el Campus de esta empresa."); } })}</section>;
   return <section>
+    {mensaje && <p role="status" className="nero-exito">{mensaje}</p>}
     <Indicadores datos={[["Cursos disponibles", cursos.filter(r => r.estado === "Disponible").length], ["Matrículas activas", matriculas.length], ["Matrículas completadas", matriculas.filter(r => r.estado === "Completado").length], ["Avance medio", (matriculas.length ? Math.round(matriculas.reduce((s, r) => s + Number(r.valores.avance || 0), 0) / matriculas.length) : 0) + " %"]]} />
-    <div className="nero-acciones">{[["catalogo", "Catálogo formativo"], ["recursos", "Estudiar recursos"], ["contratadas", "Acciones formativas contratadas"]].map(([id, titulo]) => <button className={"nero-boton" + (vista === id ? "" : " nero-secundario")} aria-pressed={vista === id} key={id} onClick={() => { setVista(id); setEstado(""); setBuscar(""); setPagina(1); }}>{titulo}</button>)}</div>
-    {vista === "recursos" ? <Formacion campus /> : <section className="nero-tarjeta mt-4"><h2>{contratadas ? "Acciones formativas contratadas" : "Catálogo de cursos"}</h2><p className="nero-demo">Datos propios de la demostración. No hay compra, contratación ni certificados externos.</p><div className="nero-acciones"><Link className="nero-boton" href={contratadas ? "/gestion/personas/formacion?crear=1&contratada=si" : "/gestion/personas/cursos?crear=1"}>{contratadas ? "Registrar acción contratada" : "Crear curso"}</Link><Link className="nero-enlace" href="/gestion/personas/matriculas">Matrículas y progreso</Link><Link className="nero-enlace" href="/gestion/personas/cursos">Gestionar recursos</Link></div>
+    <div className="nero-acciones">{[["catalogo", "Catálogo formativo"], ["recursos", "Estudiar recursos"], ["matriculas", "Matrículas y progreso"], ["contratadas", "Acciones formativas contratadas"]].map(([id, titulo]) => <button className={"nero-boton" + (vista === id ? "" : " nero-secundario")} aria-pressed={vista === id} key={id} onClick={() => { setVista(id); setEstado(""); setBuscar(""); setPagina(1); }}>{titulo}</button>)}</div>
+    {vista === "recursos" ? <Formacion campus agregarRecurso={formulario ? () => editar({ seccionId: "cursos" }) : undefined} /> : vista === "matriculas" ? <section className="nero-tarjeta mt-4"><h2>Matrículas y progreso del Campus</h2>{formulario && <button className="nero-boton" onClick={() => editar({ seccionId: "matriculas" })}>Matricular usuario</button>}<div className="nero-tabla"><table><thead><tr><th>Curso</th><th>Usuario</th><th>Estado</th><th>Avance</th><th>Acción</th></tr></thead><tbody>{matriculas.map(r => <tr key={r.id}><td>{registros.find(c => c.id === r.valores.curso)?.nombre || "Curso no disponible"}</td><td>{usuarios.find(u => u.empresaId === empresaActual && u.id === r.valores.persona)?.nombre || "Usuario no disponible"}</td><td>{r.estado}</td><td>{r.valores.avance || 0} %</td><td>{formulario && <button className="nero-enlace" onClick={() => editar({ seccionId: "matriculas", registro: r })}>Editar matrícula / progreso</button>}</td></tr>)}</tbody></table></div>{!matriculas.length && <p className="nero-vacio">No hay matrículas registradas.</p>}</section> : <section className="nero-tarjeta mt-4"><h2>{contratadas ? "Acciones formativas contratadas" : "Catálogo de cursos"}</h2><p className="nero-demo">Datos propios de la demostración. No hay compra, contratación ni certificados externos.</p><div className="nero-acciones">{contratadas ? <Link className="nero-boton" href="/gestion/personas/formacion?crear=1&contratada=si">Registrar acción contratada</Link> : formulario && <button className="nero-boton" onClick={() => editar({ seccionId: "cursos" })}>Crear curso</button>}</div>
       <div className="nero-filtros"><div><label htmlFor="campus-buscar">Buscar por denominación</label><input id="campus-buscar" type="search" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(1); }} /></div><div><label htmlFor="campus-estado">Estado</label><select id="campus-estado" value={estado} onChange={e => { setEstado(e.target.value); setPagina(1); }}><option value="">Todos</option>{(contratadas ? ["Planificada", "En curso", "Realizada", "Cancelada"] : ["Borrador", "Disponible"]).map(e => <option key={e}>{e}</option>)}</select></div></div>
-      <div className="nero-tabla"><table><thead><tr><th>Denominación</th><th>Estado</th><th>Duración (horas)</th><th>{contratadas ? "Inicio" : "Matrículas"}</th><th>Información</th></tr></thead><tbody>{listado.slice((pag - 1) * 8, pag * 8).map(r => <tr key={r.id}><td>{r.nombre}</td><td>{r.estado}</td><td>{r.valores.duracion || "Sin dato"}</td><td>{contratadas ? r.valores.fechaInicio || "Sin fecha" : matriculas.filter(m => m.valores.curso === r.id).length}</td><td><Link className="nero-enlace" href={`/gestion/${r.clave}?registro=${r.id}`}>Ver / editar</Link>{!contratadas && <Link className="nero-enlace ml-3" href={`/gestion/personas/matriculas?crear=1&curso=${r.id}`}>Matricular</Link>}</td></tr>)}</tbody></table></div>{!listado.length && <p className="nero-vacio">No hay registros que coincidan con los filtros.</p>}
+      <div className="nero-tabla"><table><thead><tr><th>Denominación</th><th>Estado</th><th>Duración (horas)</th><th>{contratadas ? "Inicio" : "Matrículas"}</th><th>Información</th></tr></thead><tbody>{listado.slice((pag - 1) * 8, pag * 8).map(r => <tr key={r.id}><td>{r.nombre}</td><td>{r.estado}</td><td>{r.valores.duracion || "Sin dato"}</td><td>{contratadas ? r.valores.fechaInicio || "Sin fecha" : matriculas.filter(m => m.valores.curso === r.id).length}</td><td>{contratadas ? <Link className="nero-enlace" href={`/gestion/${r.clave}?registro=${r.id}`}>Ver / editar</Link> : formulario && <><button className="nero-enlace" onClick={() => editar({ seccionId: "cursos", registro: r })}>Ver / editar</button><button className="nero-enlace ml-3" onClick={() => editar({ seccionId: "matriculas", iniciales: { curso: r.id } })}>Matricular</button></>}</td></tr>)}</tbody></table></div>{!listado.length && <p className="nero-vacio">No hay registros que coincidan con los filtros.</p>}
       <div className="nero-paginacion"><span>Página {pag} de {total}</span><div><button disabled={pag <= 1} onClick={() => setPagina(pag - 1)}>Anterior</button><button disabled={pag >= total} onClick={() => setPagina(pag + 1)}>Siguiente</button></div></div>
     </section>}
   </section>;

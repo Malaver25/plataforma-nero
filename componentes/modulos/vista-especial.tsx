@@ -6,12 +6,12 @@ import MatrizRiesgos from "./riesgos";
 import { CompletarFormulario } from "./formularios-dinamicos";
 import { Bandeja, CanalDenuncias, PortalTerceros } from "./portales";
 import { CuentaDemo, Formacion } from "./ayuda-formacion";
-import { AnalyticsPersonas, CampusPersonas } from "./personas-analytics-campus";
+import { AnalyticsPersonas, CampusPersonas, type EditorCampus } from "./personas-analytics-campus";
 import { LogPersonas, VerificacionPersonas } from "./personas-accesos";
 
-export default function VistaEspecial({ modulo, seccion }: { modulo: string; seccion: string }) {
+export default function VistaEspecial({ modulo, seccion, formularioCampus }: { modulo: string; seccion: string; formularioCampus?: EditorCampus }) {
   if (seccion === "seguimiento") return <Calendario modulo={modulo} />;
-  if (modulo === "personas" && seccion === "campus") return <CampusPersonas />;
+  if (modulo === "personas" && seccion === "campus") return <CampusPersonas formulario={formularioCampus} />;
   if (modulo === "personas" && seccion === "analytics") return <AnalyticsPersonas />;
   if (modulo === "personas" && seccion === "verificacion-accesos") return <VerificacionPersonas />;
   if (modulo === "personas" && seccion === "log-accesos") return <LogPersonas />;

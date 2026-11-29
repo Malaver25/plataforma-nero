@@ -23,7 +23,7 @@ function PanelConfiguracionPuestos() {
     </div>
     <details className="mt-6 border-t border-slate-200 pt-4">
       <summary className="cursor-pointer font-semibold">Preferencias existentes de AYTANA</summary>
-      <p className="nero-texto-secundario">Estas preferencias de demostración se conservan; no sustituyen los formularios pendientes de SOFIDYA.</p>
+      <p className="nero-texto-secundario">Estas preferencias complementan los apartados funcionales de AYTANA. Sus propuestas de demostración no representan reglas internas documentadas de SOFIDYA.</p>
       <PreferenciasPuestos />
     </details>
   </section>;
