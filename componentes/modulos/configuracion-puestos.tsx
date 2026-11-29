@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Valores } from "@/contexto/modulos-demo";
 import { apartadosConfiguracionPuestos, claveConfiguracionPuestos, escalasRiesgoPuesto, nivelesRiesgoPuesto } from "@/modulos/configuracion-puestos";
+import PanelConfiguracionPersonas from "./configuracion-personas-panel";
 
 export default function ConfiguracionPuestos() {
   const { empresaActual } = useDemo();
@@ -18,7 +19,7 @@ function PanelConfiguracionPuestos() {
       {apartadosConfiguracionPuestos.map(apartado => <button key={apartado} type="button" aria-pressed={activo === apartado} aria-controls="configuracion-puestos-contenido" className={`rounded-md border px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 ${activo === apartado ? "border-slate-900 bg-nero-amarillo text-nero-azul" : "border-slate-300 bg-white text-nero-azul hover:bg-slate-100"}`} onClick={() => setActivo(apartado)}>{apartado}</button>)}
     </nav>
     <div id="configuracion-puestos-contenido">
-      {!activo ? <p>Seleccione una opción</p> : activo === "Niveles Riesgo" ? <NivelesRiesgo /> : <section aria-label={activo}><h3>{activo}</h3><p className="nero-texto-secundario">El formulario de este apartado queda pendiente de definición. La referencia disponible muestra su nombre, pero no detalla sus campos ni su funcionamiento.</p></section>}
+      {!activo ? <p>Seleccione una opción</p> : activo === "Niveles Riesgo" ? <NivelesRiesgo /> : <PanelConfiguracionPersonas key={activo} apartado={activo} />}
     </div>
     <details className="mt-6 border-t border-slate-200 pt-4">
       <summary className="cursor-pointer font-semibold">Preferencias existentes de AYTANA</summary>

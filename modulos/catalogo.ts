@@ -3,6 +3,7 @@ import { operaciones } from "./operaciones";
 import { ampliarModulos } from "./ampliaciones";
 import type { Modulo, Seccion } from "./definiciones";
 import { gruposPersonas } from "./navegacion-personas";
+import { registrosInternosPersonas } from "./personas-pendientes";
 export type { Campo, Seccion, Modulo } from "./definiciones";
 
 export const modulos = ampliarModulos([...gestionInterna, ...operaciones]).map((modulo) => {
@@ -30,5 +31,6 @@ export function rutaSeccion(modulo: string, seccion: string) {
 }
 export function buscarSeccion(clave: string) {
   const [moduloId, seccionId] = clave.split("/");
-  return modulos.find((modulo) => modulo.id === moduloId)?.secciones.find((seccion) => seccion.id === seccionId);
+  return modulos.find((modulo) => modulo.id === moduloId)?.secciones.find((seccion) => seccion.id === seccionId)
+    || (moduloId === "personas" ? registrosInternosPersonas.find(s => s.id === seccionId) : undefined);
 }

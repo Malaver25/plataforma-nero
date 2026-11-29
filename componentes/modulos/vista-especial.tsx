@@ -6,10 +6,15 @@ import MatrizRiesgos from "./riesgos";
 import { CompletarFormulario } from "./formularios-dinamicos";
 import { Bandeja, CanalDenuncias, PortalTerceros } from "./portales";
 import { CuentaDemo, Formacion } from "./ayuda-formacion";
+import { AnalyticsPersonas, CampusPersonas } from "./personas-analytics-campus";
+import { LogPersonas, VerificacionPersonas } from "./personas-accesos";
 
 export default function VistaEspecial({ modulo, seccion }: { modulo: string; seccion: string }) {
   if (seccion === "seguimiento") return <Calendario modulo={modulo} />;
-  if (modulo === "personas" && seccion === "campus") return <Formacion campus />;
+  if (modulo === "personas" && seccion === "campus") return <CampusPersonas />;
+  if (modulo === "personas" && seccion === "analytics") return <AnalyticsPersonas />;
+  if (modulo === "personas" && seccion === "verificacion-accesos") return <VerificacionPersonas />;
+  if (modulo === "personas" && seccion === "log-accesos") return <LogPersonas />;
   if (modulo === "ayuda") return seccion === "contrasena" ? <CuentaDemo /> : <Formacion />;
   if (modulo === "documentos") return <Biblioteca />;
   if (modulo === "riesgos") return <MatrizRiesgos />;

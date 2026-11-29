@@ -114,9 +114,11 @@ demo.usuarios.push({ id: 'externo', nombre: 'Otra empresa', empresaId: 'otra' })
 for (const persona of ['externo', 'autor|externo']) {
   assert.ok(ctx.guardar('personas/documentacion', { nombre: 'Cruce', estado: 'Pendiente', valores: { persona }, archivos: [] }).error, 'Rechaza destinatarios de otra empresa');
 }
-const planDocumental = crear('personas/planes-documentales', { tipo: 'Tipo libre de prueba', caracteristicas: 'Detalle del plan' }, 'Pendiente', 'Plan de gestión');
-assert.equal(planDocumental.valores.tipo, 'Tipo libre de prueba');
-assert.equal(actualizar(planDocumental, { valores: { ...planDocumental.valores, tipo: 'Tipo editado' } }).error, undefined);
+const tipoPlan = crear('personas/tipos-planes', {}, 'Activo', 'Tipo de prueba');
+const planDocumental = crear('personas/planes-documentales', { tipo: tipoPlan.nombre, tipoCatalogo: tipoPlan.id, caracteristicas: 'Detalle del plan' }, 'Pendiente', 'Plan de gestión');
+assert.equal(planDocumental.valores.tipo, tipoPlan.nombre);
+assert.equal(actualizar(tipoPlan, { nombre: 'Tipo editado' }).error, undefined);
+assert.equal(actualizar(planDocumental, { nombre: 'Plan editado' }).error, undefined);
 assert.equal(ctx.registros.find(r => r.id === planDocumental.id).valores.tipo, 'Tipo editado');
 const { buscarSeccion } = cargar(path.join(raiz, 'modulos/catalogo.ts'));
 assert(!buscarSeccion('personas/planes-documentales').campos.some(c => ['fechaInicio', 'fechaFin', 'documento'].includes(c.id)), 'No reintroduce campos eliminados del plan');
@@ -136,6 +138,71 @@ for (const niveles of ['3', '5']) {
   assert.equal(guardados.revision, 'si'); assert.equal(guardados.documentacion, 'si');
 }
 assert.ok(ctx.configurar(claveConfiguracionPuestos, { nivelesRiesgo: '4' }), 'Rechaza escalas distintas de 3 y 5');
+
+// Pendientes de Personas: catálogos sin categorías prefijadas y compatibilidad histórica.
+assert.ok(ctx.guardar('personas/planes-documentales', { nombre: 'Sin tipo', estado: 'Pendiente', valores: {}, archivos: [] }).error);
+assert.ok(ctx.guardar('personas/planes-documentales', { nombre: 'Texto inventado', estado: 'Pendiente', valores: { tipo: 'Libre' }, archivos: [] }).error);
+assert.ok(ctx.guardar('personas/tipos-planes', { nombre: 'Tipo editado', estado: 'Activo', valores: {}, archivos: [] }).error, 'No duplica el catálogo');
+const almacen = estados.find(a => Array.isArray(a) && a.some(r => r.clave === 'personas/planes-documentales'));
+almacen.push({ ...planDocumental, id: 'plan-historico', valores: { tipo: 'Texto histórico anterior', caracteristicas: 'Se conserva' } }); render();
+assert.equal(actualizar(ctx.registros.find(r => r.id === 'plan-historico'), { nombre: 'Plan antiguo editado' }).error, undefined);
+assert.equal(ctx.registros.find(r => r.id === 'plan-historico').valores.tipo, 'Texto histórico anterior');
+ctx.archivar(tipoPlan.id); render();
+assert.ok(ctx.guardar('personas/planes-documentales', { nombre: 'Nuevo con desactivado', estado: 'Pendiente', valores: { tipo: 'Tipo editado', tipoCatalogo: tipoPlan.id }, archivos: [] }).error);
+assert.equal(actualizar(ctx.registros.find(r => r.id === planDocumental.id), { nombre: 'Conserva tipo inactivo' }).error, undefined);
+ctx.archivar(tipoPlan.id); render();
+const tipoDoc = crear('personas/tipos-personal', {}, 'Activo', 'Tipo propio');
+const clasificacion = crear('personas/clasificaciones-personal', {}, 'Activo', 'Clase propia');
+const documentoCatalogado = crear('personas/documentacion', { persona: 'autor|revisor', tipo: tipoDoc.nombre, tipoCatalogo: tipoDoc.id, clasificacionDocumento: clasificacion.nombre, clasificacionDocumentoCatalogo: clasificacion.id, fechaFin: '2099-01-01' }, 'Pendiente', 'Documento filtrable');
+const { coincideDocumento, fechaAltaDocumento, etiquetaCatalogo } = cargar(path.join(raiz, 'modulos/personas-pendientes.ts'));
+const filtros = { busqueda: '', tipo: '', clasificacion: '', fechaDesde: '', fechaHasta: '' };
+const hoyAlta = fechaAltaDocumento(documentoCatalogado);
+for (const parcial of [{ tipo: tipoDoc.nombre }, { clasificacion: clasificacion.nombre }, { busqueda: 'filtrable' }, { fechaDesde: hoyAlta }, { fechaHasta: hoyAlta }, { tipo: tipoDoc.nombre, clasificacion: clasificacion.nombre, fechaDesde: hoyAlta, fechaHasta: hoyAlta, busqueda: 'filtrable' }]) assert(coincideDocumento(documentoCatalogado, { ...filtros, ...parcial }, ctx.registros));
+assert(!coincideDocumento(documentoCatalogado, { ...filtros, fechaDesde: '2099-01-01' }, ctx.registros), 'Usa alta y no vencimiento');
+assert(!coincideDocumento(documentoCatalogado, { ...filtros, tipo: 'Otro' }, ctx.registros));
+assert.equal(fechaAltaDocumento({ ...documentoCatalogado, historial: [] }), '', 'No inventa fechas antiguas');
+assert(coincideDocumento({ ...documentoCatalogado, historial: [] }, filtros, ctx.registros));
+assert.equal(actualizar(tipoDoc, { nombre: 'Tipo renombrado' }).error, undefined);
+assert.equal(etiquetaCatalogo(documentoCatalogado, 'tipo', ctx.registros), 'Tipo renombrado');
+demo.puestos = [{ id: 'puesto-norte', nombre: 'Puesto Norte', empresaId: 'norte' }, { id: 'puesto-otra', nombre: 'Puesto ajeno', empresaId: 'otra' }]; render();
+for (const [seccion, valores] of [
+  ['documentos-solicitar', { puestos: 'puesto-norte', instrucciones: 'Solicitar documento' }],
+  ['documentos-facilitar', { puestos: 'puesto-norte', contenido: 'Manual interno' }],
+  ['diligencias', { puestos: 'puesto-norte', pasos: 'Primero\nSegundo' }],
+  ['campos-alta', { formato: 'Texto', obligatorio: 'si' }],
+]) {
+  const registro = crear('personas/' + seccion, valores, 'Activo', seccion);
+  assert.equal(actualizar(registro, { nombre: seccion + ' editado' }).error, undefined);
+  ctx.archivar(registro.id); render(); assert(ctx.registros.find(r => r.id === registro.id).archivado);
+  ctx.archivar(registro.id); render(); assert(!ctx.registros.find(r => r.id === registro.id).archivado);
+}
+assert.ok(ctx.guardar('personas/documentos-solicitar', { nombre: 'Ajeno', estado: 'Activo', valores: { puestos: 'puesto-otra' }, archivos: [] }).error);
+const cuestionarioPuesto = crear('personas/cuestionarios-puestos', { puestos: 'puesto-norte' }, 'Activo', 'Cuestionario interno');
+const preguntaPuesto = crear('personas/preguntas-puestos', { cuestionario: cuestionarioPuesto.id, respuesta: 'Texto', obligatoria: 'si' }, 'Activo', 'Pregunta interna');
+assert.equal(actualizar(preguntaPuesto, { nombre: 'Pregunta revisada' }).error, undefined);
+ctx.archivar(preguntaPuesto.id); render(); assert(ctx.registros.find(r => r.id === preguntaPuesto.id).archivado);
+for (const ajustes of [{ cartaModelo: 'Estimada persona...' }, { contactoNombre: 'Contacto', contactoCorreo: 'contacto@example.com' }, { alertaAlta: 'si', alertaTexto: 'Alta local' }]) {
+  assert.equal(ctx.configurar(claveConfiguracionPuestos, { ...ctx.configuraciones['norte:' + claveConfiguracionPuestos], ...ajustes }), undefined); render();
+  for (const [key, value] of Object.entries(ajustes)) assert.equal(ctx.configuraciones['norte:' + claveConfiguracionPuestos][key], value);
+}
+const formacion = crear('personas/formacion', { tipoAccion: 'Nueva acción formativa', destinatario: 'Equipo', actividades: 'Práctica', formadores: 'Formador propio', sedes: 'sede-a', lugar: 'Histórico', eficacia: 'Eficaz', contratada: 'si' }, 'Planificada', 'Formación local');
+assert.equal(actualizar(formacion, { valores: { ...formacion.valores, tipoAccion: 'Actualización de formación (propuesta AYTANA)' } }).error, undefined);
+assert.equal(ctx.registros.find(r => r.id === formacion.id).valores.lugar, 'Histórico');
+assert(!buscarSeccion('personas/formacion').campos.some(c => ['lugar', 'eficacia'].includes(c.id)));
+crear('personas/asistencias', { formacion: formacion.id, persona: 'autor', asistencia: 'Asistió' }, 'Completado', 'Asistencia vinculada');
+const curso = crear('personas/cursos', { duracion: '3', contenido: 'Lección' }, 'Disponible', 'Curso');
+const matricula = crear('personas/matriculas', { curso: curso.id, persona: 'autor', avance: '0' }, 'En curso', 'Matrícula');
+assert.equal(actualizar(matricula, { estado: 'Completado', valores: { ...matricula.valores, avance: '100' } }).error, undefined);
+for (const seccion of ['consultas-locales', 'monitorizaciones-locales']) {
+  const consulta = crear('personas/' + seccion, { tipo: 'Revisión interna', personas: 'autor|revisor', fecha: hoyAlta, resultado: 'Sin revisar', frecuencia: 'Semanal' }, 'Activa', seccion);
+  assert.equal(actualizar(consulta, { valores: { ...consulta.valores, resultado: 'Requiere revisión' } }).error, undefined);
+  assert.equal(ctx.registros.find(r => r.id === consulta.id).versiones.length, 1);
+}
+assert.equal(ctx.registrarRevision('autor', 'Permisos consultados; sin alteración'), undefined); render();
+assert.equal(ctx.revisiones.length, 1); assert.equal(ctx.revisiones[0].usuarioId, 'autor');
+assert.ok(ctx.registrarRevision('externo', 'Cruce no permitido'));
+assert.ok(ctx.registrarRevision('autor', ''));
+console.log('OK: catálogos y desactivación, planes históricos, filtros individuales/combinados por alta, diez paneles, formación/asistencias, cursos/progreso, Analytics y revisiones locales.');
 demo.empresaActual = 'otra'; render();
 assert.equal(nivelesRiesgoPuesto(ctx.configuraciones['otra:' + claveConfiguracionPuestos]), 3);
 assert.equal(ctx.configurar(claveConfiguracionPuestos, { nivelesRiesgo: '3', revision: 'no' }), undefined); render();
@@ -143,6 +210,10 @@ assert.equal(nivelesRiesgoPuesto(ctx.configuraciones['norte:' + claveConfiguraci
 assert.equal(ctx.configuraciones['norte:' + claveConfiguracionPuestos].revision, 'si');
 console.log('OK: escalas de puestos 3/5, compatibilidad, preferencias y configuración independiente por empresa.');
 assert.equal(ctx.registros.length, 0, 'La vista de otra empresa no recibe registros de Norte');
+assert.equal(ctx.revisiones.length, 0, 'No mezcla revisiones');
+assert.equal(ctx.configuraciones['otra:' + claveConfiguracionPuestos].cartaModelo, undefined);
+assert.ok(ctx.guardar('personas/planes-documentales', { nombre: 'Tipo cruzado', estado: 'Pendiente', valores: { tipo: 'Tipo editado', tipoCatalogo: tipoPlan.id }, archivos: [] }).error);
+assert.ok(ctx.guardar('personas/preguntas-puestos', { nombre: 'Pregunta cruzada', estado: 'Activo', valores: { cuestionario: cuestionarioPuesto.id, respuesta: 'Texto' }, archivos: [] }).error);
 assert.ok(ctx.guardar(doc.clave, { ...doc, nombre: 'Intento entre empresas' }).error);
 assert.ok(ctx.guardar(multiplePersonal.clave, { ...multiplePersonal, valores: { persona: 'externo' } }).error, 'No permite editar documentos de otra empresa');
 assert.ok(ctx.actuar(doc.id, 'En revisión', 'Intento', 'autor'));

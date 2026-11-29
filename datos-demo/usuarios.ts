@@ -16,6 +16,9 @@ export type Usuario = {
   estado: "Activo" | "Pendiente";
   principal: boolean;
   puestoId?: string;
+  camposAdicionales?: Record<string, { etiqueta: string; valor: string }>;
+  avisoInterno?: string;
+  altaDemo?: string;
 };
 
 // Cada usuario de ejemplo pertenece a una sola empresa.

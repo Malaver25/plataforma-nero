@@ -22,7 +22,7 @@ type DatosDemo = {
   asignarPuesto: (usuarioId: string, puestoId: string) => ResultadoGuardado;
   agregarEmpresa: (datos: NuevaEmpresa) => ResultadoGuardado;
   actualizarEmpresa: (datos: CambiosEmpresa) => ResultadoGuardado;
-  invitarUsuario: (datos: { nombre: string; correo: string; rol: Rol; puestoId?: string }) => ResultadoGuardado;
+  invitarUsuario: (datos: { nombre: string; correo: string; rol: Rol; puestoId?: string } & Pick<Usuario, "camposAdicionales" | "avisoInterno">) => ResultadoGuardado;
   editarUsuario: (datos: Pick<Usuario, "id" | "nombre" | "correo" | "rol" | "puestoId">) => ResultadoGuardado;
   seleccionarEmpresa: (id: string) => ResultadoGuardado;
   aceptarInvitacion: (id: string) => ResultadoGuardado;
@@ -172,14 +172,14 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
     if (datos.puestoId && !puestos.some(p => p.id === datos.puestoId && p.empresaId === empresaActual)) return "Selecciona un puesto de esta empresa.";
   }
 
-  function invitarUsuario(datos: { nombre: string; correo: string; rol: Rol; puestoId?: string }) {
+  function invitarUsuario(datos: { nombre: string; correo: string; rol: Rol; puestoId?: string } & Pick<Usuario, "camposAdicionales" | "avisoInterno">) {
     const error = validarUsuario(datos);
     if (error) return { error };
     const correo = datos.correo.trim().toLowerCase();
     const id = crypto.randomUUID();
     setUsuarios((actuales) => [...actuales, {
       ...datos, nombre: normalizar(datos.nombre), correo, id,
-      empresaId: empresaActual, estado: "Pendiente", principal: false,
+      empresaId: empresaActual, estado: "Pendiente", principal: false, altaDemo: new Date().toISOString(),
     }]);
     return { id };
   }

@@ -27,10 +27,12 @@ export function ampliarModulos(modulos: Modulo[]): Modulo[] {
   agregar("comunicaciones", listado("respuestas", "Respuestas de encuestas", "respuesta", [referencia("encuesta", "Encuesta", "comunicaciones/encuestas", true), referencia("persona", "Participante", "usuarios"), fecha("fecha", "Fecha", true), descripcion], [], ["Registrada"]));
   buscar("comunicaciones/internas").campos = buscar("comunicaciones/internas").campos!.filter(c => c.id !== "destinatario");
   buscar("comunicaciones/internas").estados = ["Borrador", "Enviada en demo", "Archivada"];
-  campos("personas/formacion", [{ ...referencia("participantes", "Participantes", "usuarios"), multiple: true }, area("temario", "Temario"), texto("lugar", "Lugar o aula virtual"), opciones("eficacia", "Evaluación de eficacia", ["Pendiente", "Eficaz", "No eficaz"])]);
+  campos("personas/formacion", [opciones("tipoAccion", "Tipo de acción formativa", ["Nueva acción formativa", "Actualización de formación (propuesta AYTANA)"], true), texto("destinatario", "Destinatario de la formación"), area("actividades", "Actividades a realizar"), texto("formadores", "Formador/es"), { ...referencia("sedes", "Sede/s de impartición", "sedes"), multiple: true }, { ...referencia("participantes", "Participantes", "usuarios"), multiple: true }, area("temario", "Temario"), casilla("contratada", "Acción formativa contratada (registro local)")]);
+  campos("personas/documentacion", [texto("tipo", "Tipo"), texto("clasificacionDocumento", "Clasificación Documento")]);
+  for (const id of ["analytics", "verificacion-accesos", "log-accesos"]) buscar("personas/" + id).modo = "especial";
   const planesDocumentales = buscar("personas/planes-documentales");
   planesDocumentales.campos = [
-    texto("tipo", "Tipo"),
+    texto("tipo", "Tipo", true),
     ...planesDocumentales.campos!.filter(c => !["fechaInicio", "fechaFin", "documento"].includes(c.id)),
     area("caracteristicas", "Características"),
   ];

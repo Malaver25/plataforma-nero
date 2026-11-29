@@ -8,6 +8,7 @@ import { medicionesPendientes } from "@/modulos/flujos";
 import { useState } from "react";
 import { useFechaActual } from "./fecha-actual";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
+import { coincideDocumento, etiquetaCatalogo, fechaAltaDocumento } from "@/modulos/personas-pendientes";
 
 function Tabla({ columnas, filas, vacio }: { columnas: string[]; filas: string[][]; vacio: string }) {
   return <div className="nero-tabla">
@@ -36,6 +37,8 @@ export default function VistaConsulta({ clave }: { clave: string }) {
   const usuario = usuarios.find((item) => item.id === usuarioActual && item.empresaId === empresaActual);
   const puesto = puestos.find((item) => item.id === usuario?.puestoId && item.empresaId === empresaActual);
   const puestosEmpresa = puestos.filter((item) => item.empresaId === empresaActual);
+  const documentosPropios = registros.filter(r => r.clave === "personas/documentacion" && !r.archivado && destinatariosDocumento(r.valores).includes(usuarioActual));
+  const opcionesDocumento = (campo: string) => [...new Set(documentosPropios.map(r => etiquetaCatalogo(r, campo, registros)).filter(Boolean))].sort();
   let columnas = ["Nombre", "Estado"];
   let filas: string[][] = [];
   let descripcion = "Consulta de demostración: no se conecta con servicios externos.";
@@ -44,19 +47,11 @@ export default function VistaConsulta({ clave }: { clave: string }) {
   let textoEnlace = "Abrir registros relacionados";
 
   if (clave === "personas/mis-documentos") {
-    columnas = ["Documento", "Acción", "Estado"];
+    columnas = ["Documento", "Tipo", "Clasificación Documento", "Fecha de alta", "Acción", "Estado"];
     const documentos = registros.filter((item) => item.clave === "personas/documentacion" && item.empresaId === empresaActual && !item.archivado && destinatariosDocumento(item.valores).includes(usuarioActual));
-    const coincidencias = documentos.filter((item) => {
-      const texto = filtrosAplicados.busqueda.trim().toLocaleLowerCase();
-      const coincideTexto = !texto || [item.nombre, item.estado, ...Object.values(item.valores)].some((valor) => valor.toLocaleLowerCase().includes(texto));
-      const coincideTipo = !filtrosAplicados.tipo || item.valores.tipo === filtrosAplicados.tipo;
-      const coincideFechaDesde = !filtrosAplicados.fechaDesde || (item.valores.fechaFin && item.valores.fechaFin >= filtrosAplicados.fechaDesde);
-      const coincideFechaHasta = !filtrosAplicados.fechaHasta || (item.valores.fechaFin && item.valores.fechaFin <= filtrosAplicados.fechaHasta);
-      const coincideClasificacion = !filtrosAplicados.clasificacion || item.valores.clasificacionDocumento === filtrosAplicados.clasificacion;
-      return coincideTexto && coincideTipo && coincideFechaDesde && coincideFechaHasta && coincideClasificacion;
-    });
+    const coincidencias = documentos.filter(item => coincideDocumento(item, filtrosAplicados, registros));
     filas = coincidencias
-      .map((item) => [item.nombre, item.valores.accion || "", item.estado]);
+      .map((item) => [item.nombre, etiquetaCatalogo(item, "tipo", registros), etiquetaCatalogo(item, "clasificacionDocumento", registros), fechaAltaDocumento(item) || "Sin fecha de alta registrada", item.valores.accion || "", item.estado]);
     descripcion = "Documentos de personal asignados al usuario seleccionado en la demostración.";
     destino = "/gestion/personas/documentacion";
     vacio = busquedaRealizada ? "No hay documentos que coincidan con la búsqueda." : "No hay documentos asignados a este usuario.";
@@ -119,14 +114,14 @@ export default function VistaConsulta({ clave }: { clave: string }) {
     }}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="nero-campo"><label htmlFor="mis-documentos-busqueda">Búsqueda Libre</label><input id="mis-documentos-busqueda" type="search" value={busqueda} onChange={event => setBusqueda(event.target.value)} /></div>
-        <div className="nero-campo"><label htmlFor="mis-documentos-tipo">Tipo</label><select id="mis-documentos-tipo" value={tipo} onChange={event => setTipo(event.target.value)} disabled><option value="">Sin datos disponibles</option></select><small>No hay tipos definidos para estos documentos en el proyecto.</small></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-tipo">Tipo</label><select id="mis-documentos-tipo" value={tipo} onChange={event => setTipo(event.target.value)}><option value="">Todos</option>{opcionesDocumento("tipo").map(o => <option key={o}>{o}</option>)}</select></div>
         <div className="nero-campo"><label htmlFor="mis-documentos-desde">A partir de</label><input id="mis-documentos-desde" type="date" value={fechaDesde} onChange={event => setFechaDesde(event.target.value)} /></div>
         <div className="nero-campo"><label htmlFor="mis-documentos-hasta">Hasta</label><input id="mis-documentos-hasta" type="date" value={fechaHasta} onChange={event => setFechaHasta(event.target.value)} /></div>
-        <div className="nero-campo"><label htmlFor="mis-documentos-clasificacion">Clasificación Documento</label><select id="mis-documentos-clasificacion" value={clasificacion} onChange={event => setClasificacion(event.target.value)} disabled><option value="">Sin datos disponibles</option></select><small>No hay clasificaciones definidas para estos documentos en el proyecto.</small></div>
+        <div className="nero-campo"><label htmlFor="mis-documentos-clasificacion">Clasificación Documento</label><select id="mis-documentos-clasificacion" value={clasificacion} onChange={event => setClasificacion(event.target.value)}><option value="">Todas</option>{opcionesDocumento("clasificacionDocumento").map(o => <option key={o}>{o}</option>)}</select></div>
       </div>
       {errorFiltros && <p role="alert" className="nero-error">{errorFiltros}</p>}
       <div className="nero-acciones"><button className="nero-boton" type="submit">Buscar</button></div>
-      <p className="nero-texto-secundario">El rango de fechas se aplica al vencimiento registrado en cada documento.</p>
+      <p className="nero-texto-secundario">El rango usa la fecha de alta registrada en la demo. Los documentos antiguos sin fecha conocida se muestran al dejar el rango vacío. Los catálogos se administran desde Documentación Personas.</p>
     </form>}
     <p className="nero-demo">{descripcion}</p>
     <Tabla columnas={columnas} filas={filas} vacio={vacio} />

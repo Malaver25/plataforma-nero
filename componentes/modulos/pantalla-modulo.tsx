@@ -16,6 +16,8 @@ import { Resultados } from "./seguimiento";
 import DetalleOperativo from "./detalle-operativo";
 import DestinatariosDocumento from "./destinatarios-documento";
 import ConfiguracionPuestos from "./configuracion-puestos";
+import { SelectorCatalogo } from "./gestor-personas";
+import { etiquetaCatalogo } from "@/modulos/personas-pendientes";
 
 function descargar(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo);
@@ -60,6 +62,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   const paginaActual = Math.min(pagina, totalPaginas);
 
   function mostrar(campo: Campo, item: Registro) {
+    if (["personas/planes-documentales", "personas/documentacion"].includes(clave) && ["tipo", "clasificacionDocumento"].includes(campo.id)) return etiquetaCatalogo(item, campo.id, registros) || "Sin completar";
     const valor = item.valores[campo.id];
     if (campo.tipo === "casilla") return valor === "si" ? "Sí" : "No";
     if (campo.referencia) return (campo.multiple ? (valor || "").split("|") : [valor]).map(v => opcionesCampo(campo, item.valores).find(opcion => opcion.id === v)?.nombre).filter(Boolean).join(", ") || "Sin asignar";
@@ -94,6 +97,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
     {esListado && vista === "detalle" && registro && <section className="nero-tarjeta">
       <div className="nero-seccion-cabecera"><div><span className="nero-etiqueta">{registro.archivado ? "Archivado" : registro.estado}</span><h2>{registro.nombre}</h2></div><button className="nero-boton nero-secundario" onClick={volver}>Volver al listado</button></div>
       <dl className="nero-detalle-grid">{(seccion.campos || []).map((campo) => <div key={campo.id} className={campo.tipo === "area" ? "nero-ancho-completo" : ""}><dt>{campo.etiqueta}</dt><dd>{mostrar(campo, registro)}</dd></div>)}</dl>
+      {clave === "personas/formacion" && (registro.valores.lugar || registro.valores.eficacia) && <details><summary>Datos históricos de la formación</summary><p>Lugar o aula virtual: {registro.valores.lugar || "Sin dato"}</p><p>Evaluación de eficacia: {registro.valores.eficacia || "Sin dato"}</p></details>}
       {clave === "riesgos/registro" && <ResultadoRiesgo valores={registro.valores} />}
       <AccionesFlujo key={registro.id} registro={registro} />
       <DetalleOperativo key={"operativo-" + registro.id} registro={registro} />
@@ -138,7 +142,7 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
   const valoresIniciales = registro?.valores || { ...(configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {}), ...Object.fromEntries((seccion.campos || []).filter(c => parametros.has(c.id)).map(c => [c.id, parametros.get(c.id)!])) };
   const [nombre, setNombre] = useState(registro?.nombre || "");
   const [estado, setEstado] = useState(registro?.estado || seccion.estados?.[0] || "");
-  const [valores, setValores] = useState<Valores>({ ...valoresIniciales });
+  const [valores, setValores] = useState<Valores>({ ...(clave === "personas/formacion" ? { tipoAccion: "Nueva acción formativa" } : {}), ...valoresIniciales });
   const [archivos, setArchivos] = useState<File[]>(registro?.archivos || []);
   const [error, setError] = useState("");
   function cambiar(id: string, valor: string) {
@@ -161,8 +165,10 @@ function FormularioRegistro({ clave, seccion, registro, cancelar, guardado }: { 
       <div className="nero-campo"><label htmlFor="estado-registro">Estado *</label><select id="estado-registro" disabled={!!transiciones[clave]} value={estado} onChange={(event) => setEstado(event.target.value)} required>{seccion.estados?.map((item) => <option key={item}>{item}</option>)}</select></div>
     </div>
     {esDocumentoPersonal && <DestinatariosDocumento valor={valores.persona || ""} cambiar={valor => cambiar("persona", valor)} />}
-    <CamposFormulario campos={(seccion.campos || []).filter(campo => !esDocumentoPersonal || campo.id !== "persona")} valores={valores} cambiar={cambiar} />
-    {esPlanDocumental && <p className="nero-texto-secundario">Tipo admite texto libre en la demostración; las categorías de referencia están pendientes de definición.</p>}
+    {(esPlanDocumental || esDocumentoPersonal) && <SelectorCatalogo catalogo={esPlanDocumental ? "tipos-planes" : "tipos-personal"} valores={valores} cambiar={cambiar} requerido={esPlanDocumental} />}
+    {esDocumentoPersonal && <SelectorCatalogo catalogo="clasificaciones-personal" valores={valores} cambiar={cambiar} />}
+    {clave === "personas/formacion" && <fieldset className="nero-opciones"><legend>Tipo de acción formativa *</legend>{seccion.campos!.find(c => c.id === "tipoAccion")!.opciones!.map(opcion => <label key={opcion}><input type="radio" name="tipoAccion" value={opcion} checked={valores.tipoAccion === opcion} onChange={() => cambiar("tipoAccion", opcion)} required />{opcion}</label>)}</fieldset>}
+    <CamposFormulario campos={(seccion.campos || []).filter(campo => !(esDocumentoPersonal && ["persona", "tipo", "clasificacionDocumento"].includes(campo.id)) && !(esPlanDocumental && campo.id === "tipo") && !(clave === "personas/formacion" && campo.id === "tipoAccion"))} valores={valores} cambiar={cambiar} />
     {["comunicaciones/cuestionarios", "infinity/procesos"].includes(clave) && <Disenador valores={valores} cambiar={cambiar} />}
     {clave === "riesgos/registro" && <ResultadoRiesgo valores={valores} />}
     {!esPlanDocumental && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {

@@ -1,0 +1,64 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
+import { useDemo } from "@/contexto/demostracion";
+import { destinatariosDocumento } from "@/modulos/documentacion-personas";
+import GestorPersonas from "./gestor-personas";
+import { Formacion } from "./ayuda-formacion";
+
+function Indicadores({ datos }: { datos: [string, number | string][] }) {
+  return <dl className="my-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{datos.map(([label, value]) => <div key={label} className="nero-tarjeta"><dt>{label}</dt><dd className="text-2xl font-semibold">{value}</dd></div>)}</dl>;
+}
+
+export function AnalyticsPersonas() {
+  const { registros } = useModulosDemo();
+  const [vista, setVista] = useState("consultas-locales");
+  const consultas = registros.filter(r => r.clave === "personas/consultas-locales" && !r.archivado);
+  const monitores = registros.filter(r => r.clave === "personas/monitorizaciones-locales" && !r.archivado);
+  return <section className="nero-tarjeta">
+    <p className="nero-demo">Analytics local de AYTANA: consultas sobre usuarios y registros de esta demostración. Las revisiones son manuales; no se consulta un proveedor externo ni se comprueban antecedentes.</p>
+    <div className="nero-acciones">{[["consultas-locales", "Consultas"], ["monitorizaciones-locales", "Monitorizaciones"]].map(([id, nombre]) => <button type="button" className={"nero-boton" + (vista === id ? "" : " nero-secundario")} aria-pressed={vista === id} key={id} onClick={() => setVista(id)}>{nombre}</button>)}</div>
+    <Indicadores datos={[["Consultas activas", consultas.filter(r => r.estado === "Activa").length], ["Monitorizaciones activas", monitores.filter(r => r.estado === "Activa").length], ["Consultas que requieren revisión", consultas.filter(r => r.valores.resultado === "Requiere revisión").length], ["Monitorizaciones que requieren revisión", monitores.filter(r => r.valores.resultado === "Requiere revisión").length]]} />
+    <GestorPersonas key={vista} seccionId={vista} resultado={r => <ResultadoConsulta registro={r} />} />
+  </section>;
+}
+
+function ResultadoConsulta({ registro }: { registro: Registro }) {
+  const { registros, guardar } = useModulosDemo();
+  const { usuarios, empresaActual } = useDemo();
+  const [mensaje, setMensaje] = useState("");
+  const ids = (registro.valores.personas || "").split("|");
+  const personas = usuarios.filter(u => u.empresaId === empresaActual && ids.includes(u.id));
+  const documentos = registros.filter(r => r.clave === "personas/documentacion" && !r.archivado && destinatariosDocumento(r.valores).some(id => ids.includes(id)));
+  const matriculas = registros.filter(r => r.clave === "personas/matriculas" && !r.archivado && ids.includes(r.valores.persona));
+  const pendientes = documentos.filter(r => r.estado !== "Completado").length + matriculas.filter(r => r.estado !== "Completado").length;
+  return <div className="mt-4"><h4>Resumen actual de los usuarios seleccionados</h4><Indicadores datos={[["Usuarios", personas.length], ["Documentos asignados", documentos.length], ["Matrículas", matriculas.length], ["Documentos / matrículas pendientes", pendientes]]} /><p>Propuesta AYTANA: la revisión local detecta documentos o matrículas sin completar. No evalúa riesgos personales ni sustituye una verificación externa.</p><button type="button" className="nero-boton" disabled={registro.archivado} onClick={() => {
+    const r = guardar(registro.clave, { ...registro, valores: { ...registro.valores, resultado: pendientes ? "Requiere revisión" : "Sin hallazgos", ultimaRevision: new Date().toISOString(), pendientesObservados: String(pendientes) } });
+    setMensaje(r.error || "Revisión manual registrada con los datos actuales.");
+  }}>Ejecutar revisión local</button>{registro.valores.ultimaRevision && <p>Última revisión: {registro.valores.ultimaRevision} · Pendientes observados: {registro.valores.pendientesObservados}</p>}<p role="status">{mensaje}</p></div>;
+}
+
+export function CampusPersonas() {
+  const { registros } = useModulosDemo();
+  const [vista, setVista] = useState("catalogo");
+  const [buscar, setBuscar] = useState("");
+  const [estado, setEstado] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const cursos = registros.filter(r => r.clave === "personas/cursos" && !r.archivado);
+  const matriculas = registros.filter(r => r.clave === "personas/matriculas" && !r.archivado);
+  const acciones = registros.filter(r => r.clave === "personas/formacion" && !r.archivado && r.valores.contratada === "si");
+  const contratadas = vista === "contratadas";
+  const listado = (contratadas ? acciones : cursos).filter(r => (!estado || estado === r.estado) && (r.nombre + " " + (r.valores.descripcion || "")).toLocaleLowerCase().includes(buscar.toLocaleLowerCase()));
+  const total = Math.max(1, Math.ceil(listado.length / 8)), pag = Math.min(pagina, total);
+  return <section>
+    <Indicadores datos={[["Cursos disponibles", cursos.filter(r => r.estado === "Disponible").length], ["Matrículas activas", matriculas.length], ["Matrículas completadas", matriculas.filter(r => r.estado === "Completado").length], ["Avance medio", (matriculas.length ? Math.round(matriculas.reduce((s, r) => s + Number(r.valores.avance || 0), 0) / matriculas.length) : 0) + " %"]]} />
+    <div className="nero-acciones">{[["catalogo", "Catálogo formativo"], ["recursos", "Estudiar recursos"], ["contratadas", "Acciones formativas contratadas"]].map(([id, titulo]) => <button className={"nero-boton" + (vista === id ? "" : " nero-secundario")} aria-pressed={vista === id} key={id} onClick={() => { setVista(id); setEstado(""); setBuscar(""); setPagina(1); }}>{titulo}</button>)}</div>
+    {vista === "recursos" ? <Formacion campus /> : <section className="nero-tarjeta mt-4"><h2>{contratadas ? "Acciones formativas contratadas" : "Catálogo de cursos"}</h2><p className="nero-demo">Datos propios de la demostración. No hay compra, contratación ni certificados externos.</p><div className="nero-acciones"><Link className="nero-boton" href={contratadas ? "/gestion/personas/formacion?crear=1&contratada=si" : "/gestion/personas/cursos?crear=1"}>{contratadas ? "Registrar acción contratada" : "Crear curso"}</Link><Link className="nero-enlace" href="/gestion/personas/matriculas">Matrículas y progreso</Link><Link className="nero-enlace" href="/gestion/personas/cursos">Gestionar recursos</Link></div>
+      <div className="nero-filtros"><div><label htmlFor="campus-buscar">Buscar por denominación</label><input id="campus-buscar" type="search" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(1); }} /></div><div><label htmlFor="campus-estado">Estado</label><select id="campus-estado" value={estado} onChange={e => { setEstado(e.target.value); setPagina(1); }}><option value="">Todos</option>{(contratadas ? ["Planificada", "En curso", "Realizada", "Cancelada"] : ["Borrador", "Disponible"]).map(e => <option key={e}>{e}</option>)}</select></div></div>
+      <div className="nero-tabla"><table><thead><tr><th>Denominación</th><th>Estado</th><th>Duración (horas)</th><th>{contratadas ? "Inicio" : "Matrículas"}</th><th>Información</th></tr></thead><tbody>{listado.slice((pag - 1) * 8, pag * 8).map(r => <tr key={r.id}><td>{r.nombre}</td><td>{r.estado}</td><td>{r.valores.duracion || "Sin dato"}</td><td>{contratadas ? r.valores.fechaInicio || "Sin fecha" : matriculas.filter(m => m.valores.curso === r.id).length}</td><td><Link className="nero-enlace" href={`/gestion/${r.clave}?registro=${r.id}`}>Ver / editar</Link>{!contratadas && <Link className="nero-enlace ml-3" href={`/gestion/personas/matriculas?crear=1&curso=${r.id}`}>Matricular</Link>}</td></tr>)}</tbody></table></div>{!listado.length && <p className="nero-vacio">No hay registros que coincidan con los filtros.</p>}
+      <div className="nero-paginacion"><span>Página {pag} de {total}</span><div><button disabled={pag <= 1} onClick={() => setPagina(pag - 1)}>Anterior</button><button disabled={pag >= total} onClick={() => setPagina(pag + 1)}>Siguiente</button></div></div>
+    </section>}
+  </section>;
+}

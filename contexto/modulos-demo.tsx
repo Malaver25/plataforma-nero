@@ -6,6 +6,7 @@ import { buscarSeccion, modulos, type Campo } from "@/modulos/catalogo";
 import { stock, transiciones, validarTransicion } from "@/modulos/flujos";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 import { claveConfiguracionPuestos, escalasRiesgoPuesto } from "@/modulos/configuracion-puestos";
+import { catalogosDocumento, registrosInternosPersonas } from "@/modulos/personas-pendientes";
 
 export type Valores = Record<string, string>;
 export type Registro = {
@@ -15,7 +16,10 @@ export type Registro = {
   versiones?: { fecha: string; nombre: string; estado: string; valores: Valores; archivos: File[] }[];
 };
 export type Opcion = { id: string; nombre: string };
+export type RevisionLocal = { id: string; empresaId: string; usuarioId: string; revisorId: string; fecha: string; nota: string };
 type Contexto = {
+  revisiones: RevisionLocal[];
+  registrarRevision: (usuarioId: string, nota: string) => string | undefined;
   registros: Registro[]; configuraciones: Record<string, Valores>;
   opcionesCampo: (campo: Campo, valores?: Valores) => Opcion[];
   guardar: (clave: string, datos: { id?: string; nombre: string; estado: string; valores: Valores; archivos: File[] }) => { error?: string; id?: string };
@@ -49,12 +53,14 @@ const registrosIniciales: Registro[] = modulos.flatMap((modulo) => modulo.seccio
 
 const DatosModulos = createContext<Contexto | null>(null);
 export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
-  const { empresaActual, usuarios, sedes, procesos, usuarioActual } = useDemo();
+  const { empresaActual, usuarios, sedes, procesos, usuarioActual, puestos } = useDemo();
+  const [revisiones, setRevisiones] = useState<RevisionLocal[]>([]);
   const [registros, setRegistros] = useState<Registro[]>(registrosIniciales);
   const [configuraciones, setConfiguraciones] = useState<Record<string, Valores>>({});
   const deEmpresa = registros.filter((item) => item.empresaId === empresaActual);
 
   function opcionesCampo(campo: Campo, valores: Valores = {}): Opcion[] {
+    if (campo.referencia === "puestos") return (puestos || []).filter(p => p.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "usuarios") return usuarios.filter((item) => item.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "sedes") return sedes.filter((item) => item.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "procesos") return procesos.filter((item) => item.empresaId === empresaActual && (!valores.sede || item.sedeId === valores.sede)).map(({ id, nombre }) => ({ id, nombre }));
@@ -83,6 +89,23 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
     if (datos.id && !actual) return { error: "El registro no pertenece a esta empresa." };
+    if (clave === "personas/planes-documentales" || clave === "personas/documentacion") {
+      for (const [catalogo, { campo }] of Object.entries(catalogosDocumento)) {
+        if ((clave.endsWith("planes-documentales")) !== (catalogo === "tipos-planes")) continue;
+        const id = datos.valores[campo + "Catalogo"];
+        const opcion = deEmpresa.find(r => r.id === id && r.clave === "personas/" + catalogo);
+        const historico = actual && actual.valores[campo + "Catalogo"] === id && actual.valores[campo] === datos.valores[campo];
+        if ((id && (!opcion || (opcion.archivado && !historico))) || (!id && datos.valores[campo] && !historico)) return { error: "Selecciona un valor activo del catálogo de " + campo + "." };
+        if (opcion && !opcion.archivado) datos = { ...datos, valores: { ...datos.valores, [campo]: opcion.nombre } };
+      }
+    }
+    if (registrosInternosPersonas.some(s => clave === "personas/" + s.id)) {
+      if (deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.nombre.trim().toLocaleLowerCase() === datos.nombre.trim().toLocaleLowerCase())) return { error: "Ya existe un registro con ese nombre (también se comprueban los desactivados)." };
+      for (const campo of seccion.campos || []) if (campo.referencia?.startsWith("personas/")) {
+        const id = datos.valores[campo.id];
+        if (id && deEmpresa.some(r => r.id === id && r.archivado) && actual?.valores[campo.id] !== id) return { error: "Selecciona una referencia activa." };
+      }
+    }
     if (clave === "personas/documentacion") {
       const destinatarios = destinatariosDocumento(datos.valores);
       if (!destinatarios.length) return { error: "Selecciona al menos un destinatario." };
@@ -137,6 +160,11 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
       ...item, archivado: !item.archivado,
       historial: [...item.historial, { fecha: new Date().toISOString(), accion: item.archivado ? "Restaurado en demo" : "Archivado en demo" }],
     } : item));
+  }
+  function registrarRevision(usuarioId: string, nota: string) {
+    if (!usuarios.some(u => u.id === usuarioId && u.empresaId === empresaActual)) return "Usuario no disponible en esta empresa.";
+    if (!nota.trim() || nota.length > 5000) return "Escribe una observación de hasta 5000 caracteres.";
+    setRevisiones(actuales => [...actuales, { id: crypto.randomUUID(), empresaId: empresaActual, usuarioId, revisorId: usuarioActual, fecha: new Date().toISOString(), nota: nota.trim() }]);
   }
   function configurar(clave: string, valores: Valores) {
     if (buscarSeccion(clave)?.modo !== "configuracion") return "Configuración no disponible.";
@@ -196,7 +224,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     return { id: mapa.get(id) };
   }
 
-  return <DatosModulos.Provider value={{ registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
+  return <DatosModulos.Provider value={{ revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
 }
 export function useModulosDemo() {
   const contexto = useContext(DatosModulos);

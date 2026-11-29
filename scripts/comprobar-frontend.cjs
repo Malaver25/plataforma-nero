@@ -31,7 +31,7 @@ for (const grupo of gruposPersonas) for (const vista of grupo.vistas || []) {
 }
 assert.equal(grupoPersonas("configuracion-puestos").id, "configuracion");
 assert.equal(grupoPersonas("accesos").id, "configuracion");
-assert.equal(personas.secciones.find(s => s.id === "log-accesos").modo, "informacion");
+assert.equal(personas.secciones.find(s => s.id === "log-accesos").modo, "especial");
 const claves = new Set();
 const rutas = [];
 for (const modulo of modulos) {
