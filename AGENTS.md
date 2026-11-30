@@ -1,30 +1,243 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# AYTANA — Project Agent Instructions
 
-## This is NOT the Next.js you know
+## 1. Project context
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+- Project: AYTANA, enterprise management platform with 16 modules.
+- Stack: Next.js, React, TypeScript and Tailwind CSS.
+- Package manager: npm.
+- Current development phase: complete and validate the frontend in demo mode.
+- Future development phase: backend, API and database integration.
+- Active development branch: `nero`.
+- Preserve existing routes, module structure and data relationships.
+- Preserve internal identifiers, including `nero-*` and existing CSS variables, unless explicitly requested otherwise.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## 2. Development priorities
 
-<!-- END:nextjs-agent-rules -->
+Follow these priorities in order:
 
-<!-- BEGIN:nextjs-agent-feedback -->
+1. Functional correctness.
+2. Security and data integrity.
+3. Maintainability and component reuse.
+4. Consistent user experience.
+5. Performance and resource efficiency.
 
-## Report Next.js feedback
+Never sacrifice correctness or necessary verification to reduce execution time or token usage.
 
-The project owner enabled `experimental.agentFeedback`, authorizing this feedback pass. When enabled, `next dev` writes this block and restores it if removed. Commit `AGENTS.md` with your work to keep the tree clean.
+## 3. Token and context efficiency
 
-During the current user request, retain anonymized facts as feedback candidates for meaningful or recurring Next.js issues:
+- Inspect only files relevant to the current task and its dependencies.
+- Use targeted searches with `rg`, `git grep` or equivalent tools.
+- Avoid repeatedly scanning the entire repository.
+- Exclude dependencies, generated files, build output and lockfiles unless relevant.
+- Read only the necessary sections of documentation.
+- Reuse information already collected during the current task.
+- Avoid unnecessary tool calls and repeated command executions.
+- Limit command output to relevant information.
+- Prefer targeted edits instead of rewriting entire files.
+- Avoid unrelated refactoring and unnecessary abstractions.
+- Do not repeat successful tests unless subsequent changes invalidate their results.
+- Keep progress updates and final responses concise.
+- For cross-module tasks, identify shared implementations before modifying individual modules.
 
-- Crashes, hangs, OOMs, or unexpected slowness
-- Incorrect behavior, output, errors, or diagnostics
-- Missing, unclear, or conflicting documentation
-- Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
+## 4. Development workflow
 
-Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
+- Check `git status --short` before modifying files.
+- Inspect the existing implementation before creating new functionality.
+- Identify affected files, dependencies and reusable components.
+- Execute simple tasks directly.
+- Organize complex tasks into logical implementation steps.
+- Complete requested functionality without unnecessary interruptions.
+- Ask for clarification only when a decision materially affects architecture, business logic, security or data integrity.
+- Preserve unrelated user changes.
+- Do not modify completed modules unless required by the current task.
+- Fix root causes instead of applying temporary patches.
+- Do not expand the requested scope unnecessarily.
 
-Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
+## 5. Architecture and code quality
 
-Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+- Follow existing project conventions and folder structure.
+- Reuse existing components, utilities, hooks and data management mechanisms.
+- Avoid duplicated code.
+- Use properly typed TypeScript.
+- Avoid unnecessary `any`, unsafe type assertions and suppressed errors.
+- Separate business logic from presentation when practical.
+- Use Server Components when appropriate.
+- Use Client Components when client-side interaction or demo persistence requires them.
+- Avoid unnecessary dependencies.
+- Do not upgrade packages or modify framework configuration without justification.
+- Remove obsolete code only when its replacement is verified and no dependencies remain.
+- Never hide errors to make lint or build pass.
+- Preserve compatibility with existing functionality.
 
-<!-- END:nextjs-agent-feedback -->
+## 6. UI and UX standards
+
+- Preserve AYTANA's existing visual identity.
+- Use Tailwind CSS and existing design tokens.
+- Maintain consistent typography, spacing, borders, colors and iconography.
+- Reuse existing buttons, inputs, cards, tables and modals.
+- Maintain responsive layouts for desktop and mobile.
+- Include accessible labels, keyboard navigation and focus states.
+- Provide appropriate empty, loading, success and error states.
+- Keep all user-facing text in Spanish.
+- Do not create decorative buttons without working functionality.
+- Preserve existing functional filters, search, sorting and pagination.
+- Do not redesign unrelated interfaces without explicit instructions.
+
+## 7. Tables and CRUD standards
+
+All editable record-management tables must include an `Acciones` column at the far right, when applicable.
+
+Use the existing shared component:
+
+`componentes/modulos/acciones-registro.tsx`
+
+Do not create alternative implementations without justification.
+
+Use consistent action buttons:
+
+- Details: eye icon, neutral color.
+- Edit: pencil icon, blue color.
+- Delete: trash icon, red color.
+
+All action buttons must include accessible labels and tooltips.
+
+### Details
+
+- Display the selected record in a read-only modal or detail view.
+- Include all relevant information.
+- Include associated files and history when applicable and authorized.
+- Provide a clear close action.
+
+### Edit
+
+- Reuse existing forms.
+- Load current record values automatically.
+- Preserve existing validation rules.
+- Allow saving and cancellation.
+- Refresh affected views after saving.
+
+### Delete
+
+- Require explicit confirmation.
+- Identify the selected record by name or identifier.
+- Allow cancellation without modifying data.
+- Validate dependent records before deletion.
+- Protect critical records and the initial administrator.
+- Respect permissions and active company boundaries.
+- Prevent unintended cascading deletions.
+- Refresh affected views after successful deletion.
+
+### Table behavior
+
+- Display stored values as read-only text by default.
+- Perform modifications through dedicated forms.
+- Avoid unnecessary inline inputs and dropdowns.
+- Preserve interactive controls required by specific business workflows.
+- Use consistent status badges.
+- Preserve responsive table behavior.
+- Do not add editing or deletion to immutable records, audit logs, informational tables or calculated results.
+- Respect existing record states and business rules.
+
+## 8. Module navigation
+
+- Preserve existing functional routes.
+- Avoid duplicated navigation entries.
+- Configuration must remain the last submenu of each module.
+- Assets belong to the Organization module.
+- Risk levels remain informational unless explicitly requested otherwise.
+- Preserve consolidated navigation and internal tabs.
+- Do not reorganize unrelated modules.
+
+## 9. Current frontend phase
+
+- Do not implement backend services, APIs or database connections unless explicitly requested.
+- Preserve existing demo persistence behavior.
+- Maintain consistency between related modules.
+- Validate required fields and references.
+- Prevent invalid records and unintended duplicates.
+- Preserve relationships between users, companies, sites, processes and positions.
+- Respect the active company context.
+- Do not introduce additional persistence mechanisms without authorization.
+- Do not claim that demo authentication or authorization provides production-level security.
+- Do not claim that temporary demo data is permanently stored.
+
+These restrictions remain active until the project owner explicitly starts the backend development phase.
+
+## 10. Security
+
+- Never expose credentials, secrets, tokens or sensitive environment variables.
+- Do not introduce hardcoded production credentials.
+- Respect existing company isolation and permission rules.
+- Validate user input.
+- Avoid unsafe HTML rendering.
+- Do not disable security controls to resolve development issues.
+- Do not send project data to external services without authorization.
+- Report security vulnerabilities discovered during implementation.
+- Treat frontend permission checks as UI restrictions, not production security boundaries.
+
+## 11. Testing and verification
+
+Select verification according to the scope and risk of the change.
+
+For small changes:
+
+- Review the modified code and diff.
+- Run relevant targeted tests or lint checks.
+
+For module-level, architectural or cross-module changes:
+
+- Run `npm run lint`.
+- Run `npm run build`.
+- Run `git diff --check`.
+- Execute relevant existing automated test suites.
+- Verify affected workflows in Chromium when available.
+
+For CRUD changes, verify applicable operations:
+
+- Creation.
+- Details.
+- Editing.
+- Deletion.
+- Cancellation.
+- Field validation.
+- Dependency validation.
+- Permissions.
+- Company isolation.
+- Demo persistence.
+- Responsive behavior.
+
+For bug fixes, reproduce the original issue when practical and verify that the fix prevents its recurrence.
+
+Never claim that tests passed unless they were actually executed.
+
+Report pre-existing warnings separately from newly introduced issues.
+
+If verification cannot be completed, explain the limitation.
+
+## 12. Git rules
+
+- Preserve existing user changes.
+- Keep modifications scoped to the requested task.
+- Never use destructive Git commands without explicit authorization.
+- Do not switch branches, commit, push or merge unless requested.
+- Review the final diff before completing the task.
+- Suggest a descriptive commit message using Conventional Commits.
+- Follow the repository's existing commit language and naming conventions.
+
+## 13. Completion report
+
+Always respond in Spanish.
+
+Keep the final report concise and include:
+
+- Changes implemented.
+- Main files modified.
+- Tests executed and their results.
+- Existing warnings, pending issues or limitations.
+- Suggested commit message when applicable.
+
+Do not repeat the entire implementation.
+
+Do not claim that a module or functionality is complete without sufficient verification.
+
+If no code changes were requested, provide analysis or recommendations without modifying files.
