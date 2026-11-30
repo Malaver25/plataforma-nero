@@ -8,6 +8,9 @@ export function ampliarModulos(modulos: Modulo[]): Modulo[] {
   const agregar = (id: string, seccion: ReturnType<typeof listado>) => modulos.find(m => m.id === id)!.secciones.push(seccion);
   buscar("organizacion/personalizacion").campos = [casilla("paneles", "Mostrar paneles de pendientes"), casilla("indicadores", "Mostrar indicadores de seguimiento")];
   buscar("organizacion/personalizacion").descripcion = "Elige qué bloques de seguimiento aparecen en tu inicio. Se conservan durante la sesión.";
+  const activos = buscar("organizacion/activos");
+  activos.campos = activos.campos!.map(c => ({ ...c, etiqueta: ({ codigo: "Acrónimo / ID", tipo: "Tipo de activo", descripcion: "Detalle de la ubicación" } as Record<string, string>)[c.id] || c.etiqueta }));
+  campos("organizacion/activos", [referencia("puestoPropietario", "Puesto propietario", "puestos"), area("configuracionActivo", "Configuración del activo")]);
   campos("organizacion/departamentos", [referencia("sede", "Sede", "sedes", true), referencia("padre", "Departamento superior", "organizacion/departamentos")]);
   campos("documentos/carpetas", [referencia("padre", "Carpeta superior", "documentos/carpetas"), responsable, referencia("revisor", "Revisor", "usuarios"), referencia("aprobador", "Aprobador", "usuarios")]);
   campos("documentos/controlados", [referencia("carpeta", "Carpeta", "documentos/carpetas"), referencia("revisor", "Revisor", "usuarios", true), referencia("aprobador", "Aprobador", "usuarios", true), numero("conservacion", "Conservación (años)", 1, 99), casilla("descarga", "Permitir descarga")]);

@@ -1,8 +1,9 @@
 import { modulos } from "@/modulos/catalogo";
 // Modelo inicial: una organización por empresa. Revisar si se requieren grupos de empresas.
-export type Sede = { id: string; empresaId: string; nombre: string; direccion: string };
+export type Sede = { id: string; empresaId: string; nombre: string; direccion: string; acronimo?: string; localidad?: string; provincia?: string; pais?: string };
 export const tiposProceso = ["Estratégico", "Operativo", "Apoyo"] as const;
 export type Proceso = {
+  adjunto?: File;
   id: string;
   empresaId: string;
   sedeId: string;

@@ -25,7 +25,7 @@ function cargar(archivo) {
     }
     return require(nombre);
   }
-  vm.runInNewContext(js, { exports, require: resolver, crypto: globalThis.crypto, Date, console }, { filename: archivo });
+  vm.runInNewContext(js, { exports, require: resolver, crypto: globalThis.crypto, Date, File, console }, { filename: archivo });
   return exports;
 }
 const { ProveedorDemo } = cargar(path.join(raiz, 'contexto/demostracion.tsx'));
@@ -102,3 +102,16 @@ const temporal = ctx.invitarUsuario({ nombre: 'Temporal borrable', correo: 'borr
 assert(temporal.id); assert(!ctx.eliminarEntidad('usuarios', temporal.id).error); render();
 assert(!ctx.usuarios.some(u => u.id === temporal.id));
 console.log('OK: eliminación de usuarios, administrador protegido y dependencias de estructura.');
+
+const sedeNueva = ok(ctx.guardarSede({ nombre: 'Sede campos', direccion: 'Calle', acronimo: 'SC', localidad: 'Lima', provincia: 'Lima', pais: 'Perú' }));
+const sedeGuardada = ctx.sedes.find(s => s.id === sedeNueva);
+assert.equal(sedeGuardada.pais, 'Perú');
+ok(ctx.guardarSede({ ...sedeGuardada, localidad: 'Localidad editada' }));
+assert.equal(ctx.sedes.find(s => s.id === sedeNueva).localidad, 'Localidad editada');
+const adjunto = new File(['prueba'], 'proceso.txt');
+const procesoAdjunto = ok(ctx.guardarProceso({ nombre: 'Proceso adjunto', sedeId: sedeNueva, tipo: 'Operativo', descripcion: '', adjunto }));
+assert.equal(ctx.procesos.find(p => p.id === procesoAdjunto).adjunto, adjunto);
+ok(ctx.guardarProceso({ ...ctx.procesos.find(p => p.id === procesoAdjunto), nombre: 'Proceso editado' }));
+assert.equal(ctx.procesos.find(p => p.id === procesoAdjunto).adjunto.name, 'proceso.txt');
+assert.ok(ctx.guardarProceso({ nombre: 'Inválido', sedeId: sedeNueva, tipo: 'Operativo', descripcion: '', adjunto: {size: 1} }).error);
+console.log('OK: sedes extendidas y adjuntos temporales de procesos.');

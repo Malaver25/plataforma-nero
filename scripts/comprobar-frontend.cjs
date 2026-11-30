@@ -62,7 +62,7 @@ for (const modulo of modulos) {
   }
 }
 for (const modulo of modulos) for (const seccion of modulo.secciones) for (const campo of seccion.campos || []) {
-  if (campo.referencia) assert(claves.has(campo.referencia) || ["sedes", "procesos", "usuarios"].includes(campo.referencia), "Referencia inexistente: " + campo.referencia);
+  if (campo.referencia) assert(claves.has(campo.referencia) || ["sedes", "procesos", "usuarios", "puestos"].includes(campo.referencia), "Referencia inexistente: " + campo.referencia);
 }
 async function main() {
   const base = process.argv[2];

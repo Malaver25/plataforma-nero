@@ -8,7 +8,7 @@ import { registroProtegido } from "@/modulos/flujos";
 import { buscarSeccion } from "@/modulos/catalogo";
 
 export function DetalleDatos({ datos }: { datos: Record<string, unknown> }) {
-  return <dl className="grid gap-4 sm:grid-cols-2">{Object.entries(datos).map(([campo, valor]) => <div key={campo} className="min-w-0"><dt className="font-semibold">{campo}</dt><dd className="whitespace-pre-wrap break-words">{valor && typeof valor === "object" ? <DetalleDatos datos={valor as Record<string, unknown>} /> : typeof valor === "boolean" ? valor ? "Sí" : "No" : String(valor ?? "—") || "—"}</dd></div>)}</dl>;
+  return <dl className="grid gap-4 sm:grid-cols-2">{Object.entries(datos).map(([campo, valor]) => <div key={campo} className="min-w-0"><dt className="font-semibold">{campo}</dt><dd className="whitespace-pre-wrap break-words">{typeof File !== "undefined" && valor instanceof File ? <button className="nero-enlace" type="button" onClick={() => { const url = URL.createObjectURL(valor); const enlace = document.createElement("a"); enlace.href = url; enlace.download = valor.name; enlace.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }}>{valor.name} · Descargar</button> : valor && typeof valor === "object" ? <DetalleDatos datos={valor as Record<string, unknown>} /> : typeof valor === "boolean" ? valor ? "Sí" : "No" : String(valor ?? "—") || "—"}</dd></div>)}</dl>;
 }
 
 export function AccionesRegistro({ nombre, detalle, editar, eliminar }: { nombre: string; detalle: ReactNode; editar?: () => void; eliminar?: () => string | undefined }) {

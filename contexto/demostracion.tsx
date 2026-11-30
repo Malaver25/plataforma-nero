@@ -68,7 +68,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   function guardarSede(datos: Borrador<Sede>): ResultadoGuardado {
     const error = validarRegistro(datos, sedes);
     if (error) return { error };
-    const registro: Sede = { ...datos, nombre: normalizar(datos.nombre), direccion: datos.direccion.trim(), id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
+    const registro: Sede = { ...sedes.find(s => s.id === datos.id && s.empresaId === empresaActual), ...datos, nombre: normalizar(datos.nombre), direccion: datos.direccion.trim(), id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
     setSedes((actuales) => datos.id ? actuales.map((item) => item.id === datos.id ? registro : item) : [...actuales, registro]);
     return { id: registro.id };
   }
@@ -86,7 +86,8 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
       while (padre) { if (padre.id === datos.id || vistos.has(padre.id)) return { error: "La jerarquía de procesos no puede contener ciclos." }; vistos.add(padre.id); padre = procesos.find(p => p.id === padre?.padreId); }
     }
     if (puestos.some((puesto) => puesto.procesoIds.includes(datos.id || "") && puesto.sedeId !== datos.sedeId)) return { error: "Este proceso está vinculado a puestos de su sede actual. Actualiza esos puestos antes de cambiarlo de sede." };
-    const registro: Proceso = { ...datos, nombre: normalizar(datos.nombre), padreId: datos.padreId || undefined, id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
+    if (datos.adjunto && (!(datos.adjunto instanceof File) || datos.adjunto.size > 10 * 1024 * 1024)) return { error: "El adjunto debe ser un archivo de hasta 10 MB." };
+    const registro: Proceso = { ...procesos.find(p => p.id === datos.id && p.empresaId === empresaActual), ...datos, nombre: normalizar(datos.nombre), padreId: datos.padreId || undefined, id: datos.id || crypto.randomUUID(), empresaId: empresaActual };
     setProcesos((actuales) => datos.id ? actuales.map((item) => item.id === datos.id ? registro : item) : [...actuales, registro]);
     return { id: registro.id };
   }

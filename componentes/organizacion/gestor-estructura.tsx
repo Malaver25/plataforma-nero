@@ -17,6 +17,7 @@ const camposBinariosPuesto = [
 ] as const;
 
 type Formulario = {
+  acronimo?: string; localidad?: string; provincia?: string; pais?: string; adjunto?: File;
   id?: string;
   nombre: string;
   sedeId: string;
@@ -60,7 +61,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const [filtroPermisos, setFiltroPermisos] = useState("");
   const encabezado = useRef<HTMLHeadingElement>(null);
   const texto = textos[tipo];
-  const visibles = registros.filter((item) => item.nombre.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()));
+  const visibles = registros.filter((item) => (tipo === "sedes" ? Object.values(item).filter(v => typeof v === "string").join(" ") : item.nombre).toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()));
   const puestoSeleccionado = tipo === "puestos" ? puestosEmpresa.find((puesto) => puesto.id === detallePuestoId) : undefined;
   const escalaRiesgo = nivelesRiesgoPuesto(configuraciones[empresaActual + ":" + claveConfiguracionPuestos]);
   const riesgosDisponibles = ["Sin evaluar", ...escalasRiesgoPuesto[escalaRiesgo]];
@@ -116,6 +117,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     const proceso = tipo === "procesos" ? procesosEmpresa.find((item) => item.id === id) : undefined;
     const puesto = tipo === "puestos" ? puestosEmpresa.find((item) => item.id === id) : undefined;
     setFormulario({
+      acronimo: sede?.acronimo || "", localidad: sede?.localidad || "", provincia: sede?.provincia || "", pais: sede?.pais || "", adjunto: proceso?.adjunto,
       id, nombre: sede?.nombre || proceso?.nombre || puesto?.nombre || "",
       sedeId: proceso?.sedeId || puesto?.sedeId || "", direccion: sede?.direccion || "",
       descripcion: proceso?.descripcion || "", responsabilidades: puesto?.responsabilidades || "",
@@ -147,8 +149,8 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     if (tipo === "procesos" && anterior && anterior.sedeId !== sedeId && registrosModulos.some(r => r.valores.proceso === id && r.valores.sede && r.valores.sede !== sedeId)) {
       setError("Este proceso tiene registros de módulos vinculados a su sede actual. Reasígnalos antes de cambiar la sede."); return;
     }
-    const resultado = tipo === "sedes" ? guardarSede({ id, nombre, direccion })
-      : tipo === "procesos" ? guardarProceso({ id, nombre, sedeId, tipo: formulario.tipo, descripcion, padreId: formulario.padreId })
+    const resultado = tipo === "sedes" ? guardarSede({ id, nombre, direccion, acronimo: formulario.acronimo, localidad: formulario.localidad, provincia: formulario.provincia, pais: formulario.pais })
+      : tipo === "procesos" ? guardarProceso({ id, nombre, sedeId, tipo: formulario.tipo, descripcion, padreId: formulario.padreId, adjunto: formulario.adjunto })
       : guardarPuesto({
         id, nombre, sedeId, responsabilidades, procesoIds, permisos,
         requisitos: formulario.requisitos, riesgo: formulario.riesgo, revision: formulario.revision,
@@ -196,7 +198,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     ) : formulario ? <form className="nero-tarjeta nero-seccion" onSubmit={guardar}>
       <h2>{formulario.id ? texto.editar : texto.nuevo}</h2>
       <div className="nero-form-grid">
-        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
+        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : tipo === "sedes" ? "Denominación" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
         {organizacion && (
           <div className="nero-campo">
             <label htmlFor="organizacion-puesto">Organización</label>
@@ -206,9 +208,10 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
           </div>
         )}
         {tipo === "sedes" ? <div className="nero-campo"><label htmlFor="direccion-sede">Dirección</label><input id="direccion-sede" value={formulario.direccion} onChange={(event) => cambiar("direccion", event.target.value)} maxLength={250} /></div>
-          : <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
+          : <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); if (tipo !== "procesos") cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
+        {tipo === "sedes" && ([['acronimo', 'Acrónimo'], ['localidad', 'Localidad'], ['provincia', 'Provincia'], ['pais', 'País']] as const).map(([campo, etiqueta]) => <div className="nero-campo" key={campo}><label htmlFor={"sede-" + campo}>{etiqueta}</label><input id={"sede-" + campo} maxLength={120} value={formulario[campo] || ""} onChange={e => cambiar(campo, e.target.value)} /></div>)}
         {tipo === "procesos" && <>
-          <div className="nero-campo"><label htmlFor="padre-proceso">Proceso superior</label><select id="padre-proceso" value={formulario.padreId} onChange={e => cambiar("padreId", e.target.value)}><option value="">Sin proceso superior</option>{procesosEmpresa.filter(p => p.sedeId === formulario.sedeId && p.id !== formulario.id).map(p => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></div>
+          <div className="nero-campo"><label htmlFor="adjunto-proceso">Adjunto</label><input id="adjunto-proceso" type="file" onChange={e => { const archivo = e.target.files?.[0]; if (archivo && archivo.size > 10 * 1024 * 1024) { setError("El adjunto no puede superar 10 MB."); e.target.value = ""; return; } if (archivo) cambiar("adjunto", archivo); }} /><small>Archivo temporal, máximo 10 MB. Se pierde al recargar.</small>{formulario.adjunto && <p>{formulario.adjunto.name} <button type="button" className="nero-enlace" onClick={() => cambiar("adjunto", undefined)}>Quitar adjunto</button></p>}</div>
           <div className="nero-campo"><label htmlFor="tipo-proceso">Tipo de proceso *</label><select id="tipo-proceso" value={formulario.tipo} onChange={(event) => cambiar("tipo", event.target.value as Proceso["tipo"])}>{tiposProceso.map((item) => <option key={item}>{item}</option>)}</select></div>
           <div className="nero-campo nero-ancho-completo"><label htmlFor="descripcion-proceso">Descripción</label><textarea id="descripcion-proceso" value={formulario.descripcion} onChange={(event) => cambiar("descripcion", event.target.value)} rows={3} maxLength={2000} /></div>
         </>}
@@ -264,7 +267,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
       {tipo === "puestos" && errorPdf && <p className="nero-error" role="alert">{errorPdf}</p>}
       <div className="nero-filtros"><div><label htmlFor="buscar-registro">Buscar por nombre</label><input id="buscar-registro" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder={`Buscar ${tipo}`} /></div><span className="nero-texto-secundario">{visibles.length} registros</span></div>
       {tipo !== "sedes" && !sedesEmpresa.length && <p className="nero-demo">Primero debes <Link className="nero-enlace" href="/gestion/organizacion/sedes">registrar una sede</Link>.</p>}
-      <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acciones</th></tr></thead><tbody>
+      <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">{tipo === "sedes" ? "Denominación" : "Nombre"}</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acciones</th></tr></thead><tbody>
         {visibles.map((registro) => <tr key={registro.id}>
           <td><strong>{registro.nombre}</strong>{"responsabilidades" in registro && <small>{registro.responsabilidades || "Sin responsabilidades registradas"}</small>}</td>
           <td>{"direccion" in registro ? registro.direccion || "Sin dirección" : sedesEmpresa.find((sede) => sede.id === registro.sedeId)?.nombre}</td>

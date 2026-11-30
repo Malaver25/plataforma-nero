@@ -238,3 +238,9 @@ assert.equal(ctx.eliminar(borrable.id), undefined); render();
 assert(!ctx.registros.some(r => r.id === borrable.id), 'Actualiza el almacén y la tabla');
 assert.ok(ctx.eliminar(borrable.id), 'Rechaza eliminaciones repetidas');
 console.log('OK: eliminación, permisos demo, dependencias archivadas, inmutabilidad y aislamiento.');
+
+const activoNuevo = crear('organizacion/activos', { sede: 'sede-a', codigo: 'ACT-1', tipo: 'Información', puestoPropietario: 'puesto-norte', responsable: 'autor', descripcion: 'Ubicación', configuracionActivo: 'Configuración' }, 'Activo', 'Activo extendido', [new File(['histórico'], 'archivo-antiguo.txt')]);
+assert.equal(actualizar(activoNuevo, { nombre: 'Activo editado' }).error, undefined);
+assert.equal(ctx.registros.find(r => r.id === activoNuevo.id).archivos.length, 1);
+assert.ok(actualizar(activoNuevo, { valores: { ...activoNuevo.valores, puestoPropietario: 'puesto-otra' } }).error);
+console.log('OK: activos, propietario separado del responsable, archivos históricos y aislamiento.');

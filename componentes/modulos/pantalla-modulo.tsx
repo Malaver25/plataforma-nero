@@ -172,7 +172,8 @@ function FormularioRegistro({ clave, seccion, registro, iniciales, cancelar, gua
     <CamposFormulario campos={(seccion.campos || []).filter(campo => !(esDocumentoPersonal && ["persona", "tipo", "clasificacionDocumento"].includes(campo.id)) && !(esPlanDocumental && campo.id === "tipo") && !(clave === "personas/formacion" && campo.id === "tipoAccion"))} valores={valores} cambiar={cambiar} />
     {["comunicaciones/cuestionarios", "infinity/procesos"].includes(clave) && <Disenador valores={valores} cambiar={cambiar} />}
     {clave === "riesgos/registro" && <ResultadoRiesgo valores={valores} />}
-    {!esPlanDocumental && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {
+    {clave === "organizacion/activos" && <div className="nero-campo"><label htmlFor="agrupacion-activo">Agrupación de la sede seleccionada</label><select id="agrupacion-activo" disabled><option>No hay catálogo de agrupaciones de sedes</option></select><small>Esta relación queda pendiente de definición; no se asignan agrupaciones ficticias.</small></div>}
+    {!esPlanDocumental && clave !== "organizacion/activos" && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {
       const seleccion = Array.from(event.target.files || []);
       if (seleccion.length + archivos.length > 5 || seleccion.some((archivo) => archivo.size > 10 * 1024 * 1024)) { setError("Adjunta hasta 5 archivos de un máximo de 10 MB cada uno."); event.target.value = ""; return; }
       setArchivos((actual) => [...actual, ...seleccion]); setError(""); event.target.value = "";
