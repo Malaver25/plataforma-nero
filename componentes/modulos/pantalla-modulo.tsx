@@ -79,7 +79,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   }
 
   return <main>
-    {seccion.modo === "configuracion" && seccion.id !== "configuracion" && <Link className="nero-enlace" href={rutaSeccion(modulo.id, "configuracion")}>Volver a Configuración</Link>}
+    {seccion.modo === "configuracion" && seccion.id !== "configuracion" && !(modulo.id === "organizacion" && seccion.id === "personalizacion") && <Link className="nero-enlace" href={rutaSeccion(modulo.id, "configuracion")}>Volver a Configuración</Link>}
     <div className="nero-titulo"><div><p className="nero-sobretitulo">{modulo.titulo}</p><h1 ref={titulo} tabIndex={-1}>{seccion.titulo}</h1><p>{seccion.descripcion || modulo.descripcion}</p></div>
       {esListado && vista === "lista" && <button className="nero-boton" onClick={() => { setSeleccionado(null); setVista("formulario"); setMensaje(""); }}>Crear {seccion.singular}</button>}
     </div>

@@ -3,6 +3,7 @@ import { operaciones } from "./operaciones";
 import { ampliarModulos } from "./ampliaciones";
 import type { Modulo, Seccion } from "./definiciones";
 import { gruposPersonas } from "./navegacion-personas";
+import { gruposOrganizacion } from "./navegacion-organizacion";
 import { registrosInternosPersonas } from "./personas-pendientes";
 export type { Campo, Seccion, Modulo } from "./definiciones";
 
@@ -18,9 +19,12 @@ export const modulos = ampliarModulos([...gestionInterna, ...operaciones]).map((
   return { ...modulo, secciones: [...modulo.secciones.filter(s => s.id !== "configuracion"), configuracion] };
 });
 export function configuracionesEspecializadas(modulo: Modulo) {
-  return modulo.secciones.filter(s => s.modo === "configuracion" && s.id !== "configuracion");
+  return modulo.secciones.filter(s => s.modo === "configuracion" && s.id !== "configuracion" && !(modulo.id === "organizacion" && s.id === "personalizacion"));
 }
 export function seccionesPrincipales(modulo: Modulo) {
+  if (modulo.id === "organizacion") return gruposOrganizacion.map(grupo => ({
+    ...modulo.secciones.find(seccion => seccion.id === grupo.id)!, titulo: grupo.titulo,
+  }));
   if (modulo.id === "personas") return gruposPersonas.map(grupo => ({
     ...modulo.secciones.find(seccion => seccion.id === grupo.id)!, titulo: grupo.titulo,
   }));

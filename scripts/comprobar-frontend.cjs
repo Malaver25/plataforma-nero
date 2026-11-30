@@ -32,6 +32,14 @@ for (const grupo of gruposPersonas) for (const vista of grupo.vistas || []) {
 assert.equal(grupoPersonas("configuracion-puestos").id, "configuracion");
 assert.equal(grupoPersonas("accesos").id, "configuracion");
 assert.equal(personas.secciones.find(s => s.id === "log-accesos").modo, "especial");
+const { grupoOrganizacion, vistaOrganizacion, vistasProcesosDepartamentos } = cargar("navegacion-organizacion");
+const organizacion = modulos.find(m => m.id === "organizacion");
+assert.deepEqual(Array.from(seccionesPrincipales(organizacion), s => s.titulo), ["Normas y objetivos", "Estructura de organización", "Personalización de interfaz", "Configuración"]);
+assert.deepEqual(Array.from(grupoOrganizacion("").vistas, v => v.titulo), ["Organizaciones", "Sedes", "Procesos y departamentos"]);
+assert.deepEqual(Array.from(vistasProcesosDepartamentos, v => v.titulo), ["Procesos", "Departamentos", "Activos"]);
+for (const s of organizacion.secciones) assert(grupoOrganizacion(s.id), "Vista de Organización sin grupo: " + s.id);
+for (const id of ["procesos", "departamentos", "activos"]) { assert.equal(grupoOrganizacion(id).id, ""); assert.equal(vistaOrganizacion(id), "procesos"); }
+assert(!configuracionesEspecializadas(organizacion).some(s => s.id === "personalizacion"), "No duplica Personalización en Configuración");
 const claves = new Set();
 const rutas = [];
 for (const modulo of modulos) {

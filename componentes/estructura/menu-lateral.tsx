@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { modulos, rutaSeccion } from "@/modulos/catalogo";
+import { modulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
 
 const gruposGestion = [
   { titulo: "Mi espacio", enlaces: [{ texto: "Inicio", url: "/gestion" }] },
-  { titulo: "Módulos", enlaces: modulos.map((modulo) => ({ texto: modulo.titulo, url: rutaSeccion(modulo.id, modulo.secciones[0].id) })) },
+  { titulo: "Módulos", enlaces: modulos.map((modulo) => ({ texto: modulo.titulo, url: rutaSeccion(modulo.id, (modulo.id === "organizacion" ? seccionesPrincipales(modulo)[0] : modulo.secciones[0]).id) })) },
 ];
 const gruposPlataforma = [{ titulo: "Administración", enlaces: [
   { texto: "Inicio", url: "/plataforma" },
@@ -21,7 +21,7 @@ export default function MenuLateral({ area }: { area: "plataforma" | "empresa" }
   const grupos = area === "plataforma" ? gruposPlataforma : gruposGestion;
   const urls = grupos.flatMap((grupo) => grupo.enlaces.map((enlace) => enlace.url));
   const moduloActual = modulos.find((modulo) => ruta === "/gestion/" + modulo.id || ruta.startsWith("/gestion/" + modulo.id + "/"));
-  const activa = area === "empresa" && moduloActual ? rutaSeccion(moduloActual.id, moduloActual.secciones[0].id) : urls.filter((url) => ruta === url || ruta.startsWith(url + "/")).sort((a, b) => b.length - a.length)[0];
+  const activa = area === "empresa" && moduloActual ? rutaSeccion(moduloActual.id, (moduloActual.id === "organizacion" ? seccionesPrincipales(moduloActual)[0] : moduloActual.secciones[0]).id) : urls.filter((url) => ruta === url || ruta.startsWith(url + "/")).sort((a, b) => b.length - a.length)[0];
 
   return (
     <aside className="nero-lateral" data-abierto={abierto}>
