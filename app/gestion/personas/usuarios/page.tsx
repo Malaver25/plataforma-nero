@@ -1,5 +1,6 @@
 "use client";
 
+import { AccionesEntidad } from "@/componentes/modulos/acciones-registro";
 import Link from "next/link";
 import { useState } from "react";
 import { useDemo } from "@/contexto/demostracion";
@@ -8,7 +9,7 @@ import RolesEquipo from "./roles-equipo";
 import EditorUsuario from "@/componentes/organizacion/editor-usuario";
 
 export default function UsuariosPage() {
-  const { empresas, usuarios, empresaActual, usuarioActual, puestos, asignarPuesto } = useDemo();
+  const { empresas, usuarios, empresaActual, usuarioActual, puestos } = useDemo();
   const puestosEmpresa = puestos.filter((puesto) => puesto.empresaId === empresaActual);
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
@@ -47,19 +48,15 @@ export default function UsuariosPage() {
         <div className="nero-tabla">
           <table>
             <caption className="sr-only">Usuarios de {empresa.razonSocial}</caption>
-            <thead><tr><th scope="col">Usuario</th><th scope="col">Rol general</th><th scope="col">Puesto</th><th scope="col">Estado</th><th scope="col">Invitación</th><th scope="col">Edición</th></tr></thead>
+            <thead><tr><th scope="col">Usuario</th><th scope="col">Rol general</th><th scope="col">Puesto</th><th scope="col">Estado</th><th scope="col">Invitación</th><th scope="col">Acciones</th></tr></thead>
             <tbody>{visibles.map((usuario) => (
               <tr key={usuario.id}>
                 <td><strong>{usuario.nombre}</strong>{usuario.id === usuarioActual && <span className="nero-tu">Tú</span>}<small>{usuario.correo}</small></td>
                 <td>{usuario.rol}{usuario.principal && <small>Administrador inicial</small>}</td>
-                <td><select className="nero-selector-puesto" aria-label={`Puesto de ${usuario.nombre}`} value={usuario.puestoId || ""} onChange={(event) => {
-                  const resultado = asignarPuesto(usuario.id, event.target.value);
-                  setError(resultado.error || "");
-                  setMensaje(resultado.error ? "" : `Puesto actualizado para ${usuario.nombre} en la demostración.`);
-                }}><option value="">Sin puesto asignado</option>{puestosEmpresa.map((puesto) => <option key={puesto.id} value={puesto.id}>{puesto.nombre}</option>)}</select></td>
+                <td>{puestosEmpresa.find(p => p.id === usuario.puestoId)?.nombre || "Sin puesto asignado"}</td>
                 <td><span className="nero-estado" data-estado={usuario.estado}>{usuario.estado}</span></td>
                 <td>{usuario.estado === "Pendiente" ? <Link className="nero-enlace" href={`/aceptar-invitacion?usuario=${usuario.id}`} aria-label={`Probar invitación de ${usuario.nombre}`}>Probar invitación →</Link> : <span className="nero-texto-secundario">Aceptada</span>}</td>
-                <td><button className="nero-enlace" onClick={() => { setEditar(usuario.id); setMensaje(""); setError(""); }} aria-label={`Editar usuario ${usuario.nombre}`}>Editar</button></td>
+                <td><AccionesEntidad tipo="usuarios" registro={usuario} editar={() => { setEditar(usuario.id); setMensaje(""); setError(""); }} /></td>
               </tr>
             ))}</tbody>
           </table>

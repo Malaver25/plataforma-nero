@@ -1,5 +1,6 @@
 "use client";
 
+import { AccionesModulo } from "./acciones-registro";
 import { useId, useState, type ReactNode } from "react";
 import { useModulosDemo, type Registro, type Valores } from "@/contexto/modulos-demo";
 import { buscarSeccion, type Campo } from "@/modulos/catalogo";
@@ -65,7 +66,7 @@ export default function GestorPersonas({ seccionId, alGuardar, resultado }: { se
         {analitica && <><CampoInterno campo={{ id: "usuario", etiqueta: "Usuario", referencia: "usuarios" }} valor={filtroUsuario} cambiar={v => { setFiltroUsuario(v); setPagina(1); }} /><CampoInterno campo={seccion.campos!.find(c => c.id === "resultado")!} valor={filtroResultado} cambiar={v => { setFiltroResultado(v); setPagina(1); }} /><CampoInterno campo={{ id: "desde", etiqueta: "Desde", tipo: "fecha" }} valor={desde} cambiar={v => { setDesde(v); setPagina(1); }} /><CampoInterno campo={{ id: "hasta", etiqueta: "Hasta", tipo: "fecha" }} valor={hasta} cambiar={v => { setHasta(v); setPagina(1); }} /></>}
       </div>
       {desde && hasta && desde > hasta && <p role="alert">La fecha inicial es posterior a la final.</p>}
-      <div className="nero-tabla"><table><thead><tr><th>Denominación</th><th>Estado</th>{(seccion.campos || []).filter(c => c.tipo !== "area").slice(0, 4).map(c => <th key={c.id}>{c.etiqueta}</th>)}<th>Acciones</th></tr></thead><tbody>{visibles.slice((pag - 1) * 8, pag * 8).map(r => <tr key={r.id}><td>{r.nombre}</td><td>{r.archivado ? "Desactivado" : r.estado}</td>{(seccion.campos || []).filter(c => c.tipo !== "area").slice(0, 4).map(c => <td key={c.id}>{mostrar(c, r)}</td>)}<td><button type="button" className="nero-enlace" onClick={() => { setSeleccion(r.id); setModo("detalle"); }}>Ver detalle</button></td></tr>)}</tbody></table></div>
+      <div className="nero-tabla"><table><thead><tr><th>Denominación</th><th>Estado</th>{(seccion.campos || []).filter(c => c.tipo !== "area").slice(0, 4).map(c => <th key={c.id}>{c.etiqueta}</th>)}<th>Acciones</th></tr></thead><tbody>{visibles.slice((pag - 1) * 8, pag * 8).map(r => <tr key={r.id}><td><button type="button" className="nero-enlace" onClick={() => { setSeleccion(r.id); setModo("detalle"); }}>{r.nombre}</button></td><td><span className="nero-estado" data-estado={r.estado}>{r.archivado ? "Desactivado" : r.estado}</span></td>{(seccion.campos || []).filter(c => c.tipo !== "area").slice(0, 4).map(c => <td key={c.id}>{mostrar(c, r)}</td>)}<td><AccionesModulo registro={r} editar={() => editar(r)} /></td></tr>)}</tbody></table></div>
       {!visibles.length && <p className="nero-vacio">No hay registros que mostrar.</p>}
       <div className="nero-paginacion"><span>{visibles.length} registros · Página {pag} de {total}</span><div><button type="button" disabled={pag <= 1} onClick={() => setPagina(pag - 1)}>Anterior</button><button type="button" disabled={pag >= total} onClick={() => setPagina(pag + 1)}>Siguiente</button></div></div>
     </>}

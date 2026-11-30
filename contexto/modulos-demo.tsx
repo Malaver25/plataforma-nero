@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useDemo } from "./demostracion";
 import { buscarSeccion, modulos, type Campo } from "@/modulos/catalogo";
-import { stock, transiciones, validarTransicion } from "@/modulos/flujos";
+import { stock, registroProtegido, transiciones, validarTransicion } from "@/modulos/flujos";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 import { claveConfiguracionPuestos, escalasRiesgoPuesto } from "@/modulos/configuracion-puestos";
 import { catalogosDocumento, registrosInternosPersonas } from "@/modulos/personas-pendientes";
@@ -18,6 +18,8 @@ export type Registro = {
 export type Opcion = { id: string; nombre: string };
 export type RevisionLocal = { id: string; empresaId: string; usuarioId: string; revisorId: string; fecha: string; nota: string };
 type Contexto = {
+  eliminarEstructura: (tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) => string | undefined;
+  eliminar: (id: string) => string | undefined;
   revisiones: RevisionLocal[];
   registrarRevision: (usuarioId: string, nota: string) => string | undefined;
   registros: Registro[]; configuraciones: Record<string, Valores>;
@@ -53,7 +55,7 @@ const registrosIniciales: Registro[] = modulos.flatMap((modulo) => modulo.seccio
 
 const DatosModulos = createContext<Contexto | null>(null);
 export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
-  const { empresaActual, usuarios, sedes, procesos, usuarioActual, puestos } = useDemo();
+  const { empresaActual, usuarios, sedes, procesos, usuarioActual, puestos, eliminarEntidad } = useDemo();
   const [revisiones, setRevisiones] = useState<RevisionLocal[]>([]);
   const [registros, setRegistros] = useState<Registro[]>(registrosIniciales);
   const [configuraciones, setConfiguraciones] = useState<Record<string, Valores>>({});
@@ -89,6 +91,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
     if (datos.id && !actual) return { error: "El registro no pertenece a esta empresa." };
+    if (actual && registroProtegido(actual)) return { error: "El registro está formalizado. Utiliza su flujo de corrección o versiones." };
     if (clave === "personas/planes-documentales" || clave === "personas/documentacion") {
       for (const [catalogo, { campo }] of Object.entries(catalogosDocumento)) {
         if ((clave.endsWith("planes-documentales")) !== (catalogo === "tipos-planes")) continue;
@@ -153,6 +156,24 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     return { id: registro.id };
   }
 
+  function eliminarEstructura(tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) {
+    const contiene = (valor: unknown): boolean => typeof valor === "string" ? valor.split("|").includes(id) : !!valor && typeof valor === "object" && Object.values(valor).some(contiene);
+    if (deEmpresa.some(r => contiene(r.valores) || contiene(r.versiones)) || revisiones.some(r => r.empresaId === empresaActual && contiene(r)) || Object.entries(configuraciones).some(([k,v]) => k.startsWith(empresaActual + ":") && contiene(v))) return "El registro tiene documentos, configuraciones o actividad vinculados. No se puede eliminar.";
+    return eliminarEntidad(tipo, id).error;
+  }
+  function eliminar(id: string) {
+    const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+    if (usuario?.rol !== "Administrador") return "Solo el administrador de esta empresa puede eliminar registros.";
+    const registro = deEmpresa.find(r => r.id === id);
+    if (!registro) return "Registro no disponible en esta empresa.";
+    if (registroProtegido(registro)) return "Este registro debe conservarse; utiliza su flujo de corrección o versiones.";
+    const contiene = (valor: unknown): boolean => typeof valor === "string" ? valor.split("|").includes(id) : !!valor && typeof valor === "object" && Object.values(valor).some(contiene);
+    if (usuarios.some(u => u.empresaId === empresaActual && (contiene(u) || Object.keys(u.camposAdicionales || {}).includes(id))) || (puestos || []).some(p => p.empresaId === empresaActual && contiene(p))) return "El registro está vinculado a usuarios o puestos de esta empresa.";
+    const dependiente = deEmpresa.find(r => r.id !== id && (contiene(r.valores) || contiene(r.versiones)));
+    if (dependiente) return `No se puede eliminar: «${dependiente.nombre}» conserva una referencia a este registro, incluso si está archivado.`;
+    if (Object.entries(configuraciones).some(([k,v]) => k.startsWith(empresaActual + ":") && contiene(v))) return "Este registro se utiliza en la configuración de la empresa.";
+    setRegistros(actuales => actuales.filter(r => !(r.id === id && r.empresaId === empresaActual)));
+  }
   function archivar(id: string) {
     // Los movimientos se conservan: las correcciones se registran con un movimiento inverso.
     if (deEmpresa.some(r => r.id === id && r.clave === "infinity/movimientos")) return;
@@ -224,7 +245,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     return { id: mapa.get(id) };
   }
 
-  return <DatosModulos.Provider value={{ revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
+  return <DatosModulos.Provider value={{ eliminarEstructura, eliminar, revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
 }
 export function useModulosDemo() {
   const contexto = useContext(DatosModulos);

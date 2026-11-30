@@ -1,5 +1,14 @@
 // Reglas del prototipo: funciones puras compartidas por la interfaz y sus pruebas.
 export type Dato = { id: string; clave: string; nombre: string; estado: string; archivado: boolean; valores: Record<string, string> };
+// Los registros formalizados se corrigen por su flujo, no mediante las acciones de tabla.
+export function registroProtegido(r: Pick<Dato, "clave" | "estado">) {
+  return r.clave === "infinity/movimientos" ||
+    (r.clave === "documentos/controlados" && r.estado !== "Borrador") ||
+    (r.clave === "auditorias/resultados" && r.estado === "Aprobado") ||
+    (r.clave === "auditorias/planificacion" && r.estado === "Finalizada") ||
+    (["no-conformidades/registro", "no-conformidades/acciones"].includes(r.clave) && r.estado === "Cerrada") ||
+    (r.clave === "infinity/solicitudes" && ["Aprobada", "Rechazada"].includes(r.estado));
+}
 export const cerrado = (estado: string) => ["Completado", "Finalizado", "Finalizada", "Cerrada", "Cancelada", "Cancelado", "Obsoleto"].includes(estado);
 export const hoyISO = () => new Date().toISOString().slice(0, 10);
 export function fechasProgramadas(inicio: string, fin: string, frecuencia: string, hasta: string) {

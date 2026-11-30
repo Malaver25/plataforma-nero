@@ -7,6 +7,7 @@ import { riesgosPuestoAdmitidos } from "@/modulos/configuracion-puestos";
 import { sedesDemo, procesosDemo, puestosDemo, tiposProceso, nivelesAcceso, funcionesPuesto, type Sede, type Proceso, type Puesto, type Borrador, type ResultadoGuardado } from "@/datos-demo/organizacion";
 
 type DatosDemo = {
+  eliminarEntidad: (tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) => ResultadoGuardado;
   empresas: Empresa[];
   empresaActual: string;
   usuarios: Usuario[];
@@ -44,6 +45,19 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   const correoValido = (valor: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor);
 
   // Coherencia de datos de la demo. La autorización real debe ejecutarse en el servidor.
+  function eliminarEntidad(tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string): ResultadoGuardado {
+    if (!usuarios.some(u => u.id === usuarioActual && u.empresaId === empresaActual && u.rol === "Administrador")) return { error: "Solo el administrador de esta empresa puede eliminar." };
+    const entidades = { usuarios, sedes, procesos, puestos };
+    if (!entidades[tipo].some(r => r.id === id && r.empresaId === empresaActual)) return { error: "Registro no disponible en esta empresa." };
+    if (tipo === "usuarios" && usuarios.some(u => u.id === id && (u.principal || u.id === usuarioActual))) return { error: "No se puede eliminar al administrador inicial ni al usuario actual." };
+    const contiene = (valor: unknown): boolean => typeof valor === "string" ? valor.split("|").includes(id) : !!valor && typeof valor === "object" && Object.values(valor).some(contiene);
+    if ([...usuarios, ...sedes, ...procesos, ...puestos].some(r => r.id !== id && r.empresaId === empresaActual && contiene(r))) return { error: "Existen usuarios, sedes, procesos o puestos vinculados. Reasigna sus referencias antes de eliminar." };
+    if (tipo === "usuarios") setUsuarios(actuales => actuales.filter(r => r.id !== id));
+    if (tipo === "sedes") setSedes(actuales => actuales.filter(r => r.id !== id));
+    if (tipo === "procesos") setProcesos(actuales => actuales.filter(r => r.id !== id));
+    if (tipo === "puestos") return eliminarPuesto(id);
+    return { id };
+  }
   function validarRegistro(datos: { id?: string; nombre: string }, registros: { id: string; empresaId: string; nombre: string }[]) {
     if (!normalizar(datos.nombre)) return "Escribe un nombre.";
     if (normalizar(datos.nombre).length > 120) return "El nombre admite hasta 120 caracteres.";
@@ -227,7 +241,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ContextoDemo.Provider value={{ empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, importarPuestos, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
+    <ContextoDemo.Provider value={{ eliminarEntidad, empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, importarPuestos, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
       {children}
     </ContextoDemo.Provider>
   );

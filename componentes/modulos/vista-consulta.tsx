@@ -14,7 +14,7 @@ function Tabla({ columnas, filas, vacio }: { columnas: string[]; filas: string[]
   return <div className="nero-tabla">
     <table>
       <thead><tr>{columnas.map((titulo) => <th scope="col" key={titulo}>{titulo}</th>)}</tr></thead>
-      <tbody>{filas.map((fila, indice) => <tr key={indice}>{fila.map((valor, posicion) => <td key={posicion}>{valor || "—"}</td>)}</tr>)}</tbody>
+      <tbody>{filas.map((fila, indice) => <tr key={indice}>{fila.map((valor, posicion) => <td key={posicion}>{columnas[posicion] === "Estado" ? <span className="nero-estado" data-estado={valor}>{valor || "—"}</span> : valor || "—"}</td>)}</tr>)}</tbody>
     </table>
     {!filas.length && <p className="nero-vacio" role="status">{vacio}</p>}
   </div>;

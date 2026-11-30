@@ -218,3 +218,23 @@ assert.ok(ctx.guardar(doc.clave, { ...doc, nombre: 'Intento entre empresas' }).e
 assert.ok(ctx.guardar(multiplePersonal.clave, { ...multiplePersonal, valores: { persona: 'externo' } }).error, 'No permite editar documentos de otra empresa');
 assert.ok(ctx.actuar(doc.id, 'En revisión', 'Intento', 'autor'));
 console.log('OK: recurrencias, periodos, riesgos, cierre, jerarquía, revisión, versiones, stock, plantillas y separación de empresas en demo.');
+
+// Acciones de tabla: eliminación real, referencias archivadas/versiones y ámbito.
+demo.empresaActual = 'norte'; demo.usuarioActual = 'autor'; demo.usuarios.find(u => u.id === 'autor').rol = 'Administrador'; render();
+assert.ok(ctx.eliminar(tipoPlan.id), 'Protege tipos con planes vinculados');
+assert.ok(ctx.eliminar(curso.id), 'Protege cursos con matrículas');
+ctx.archivar(matricula.id); render();
+assert.ok(ctx.eliminar(curso.id), 'Las matrículas archivadas siguen siendo dependencias');
+assert.ok(ctx.eliminar(producto.id), 'Protege inventario con movimientos');
+const movimiento = ctx.registros.find(r => r.clave === 'infinity/movimientos');
+assert.ok(ctx.eliminar(movimiento.id), 'Los movimientos son inmutables');
+const borrable = crear('personas/tipos-personal', {}, 'Activo', 'Temporal sin dependencias');
+demo.usuarios.find(u => u.id === 'autor').rol = 'Consulta'; render();
+assert.ok(ctx.eliminar(borrable.id), 'Consulta no elimina');
+demo.usuarios.find(u => u.id === 'autor').rol = 'Administrador'; demo.empresaActual = 'otra'; render();
+assert.ok(ctx.eliminar(borrable.id), 'No elimina entre empresas');
+demo.empresaActual = 'norte'; render();
+assert.equal(ctx.eliminar(borrable.id), undefined); render();
+assert(!ctx.registros.some(r => r.id === borrable.id), 'Actualiza el almacén y la tabla');
+assert.ok(ctx.eliminar(borrable.id), 'Rechaza eliminaciones repetidas');
+console.log('OK: eliminación, permisos demo, dependencias archivadas, inmutabilidad y aislamiento.');

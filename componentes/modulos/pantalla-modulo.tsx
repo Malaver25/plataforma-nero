@@ -11,10 +11,11 @@ import { useSearchParams } from "next/navigation";
 import VistaEspecial from "./vista-especial";
 import { AccionesFlujo } from "./documentos";
 import { Disenador } from "./formularios-dinamicos";
-import { stock, transiciones } from "@/modulos/flujos";
+import { stock, registroProtegido, transiciones } from "@/modulos/flujos";
 import { Resultados } from "./seguimiento";
 import DetalleOperativo from "./detalle-operativo";
 import DestinatariosDocumento from "./destinatarios-documento";
+import { AccionesModulo } from "./acciones-registro";
 import ConfiguracionPuestos from "./configuracion-puestos";
 import { SelectorCatalogo } from "./gestor-personas";
 import { etiquetaCatalogo } from "@/modulos/personas-pendientes";
@@ -50,8 +51,8 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   const [orden, setOrden] = useState("recientes");
   const [relacion, setRelacion] = useState<Record<string, string>>({});
   const [pagina, setPagina] = useState(1);
-  const [vista, setVista] = useState<"lista" | "formulario" | "detalle">(parametros.has("registro") ? "detalle" : parametros.has("crear") ? "formulario" : "lista");
-  const [seleccionado, setSeleccionado] = useState<string | null>(parametros.get("registro"));
+  const [vista, setVista] = useState<"lista" | "formulario" | "detalle">(parametros.has("editar") ? "formulario" : parametros.has("registro") ? "detalle" : parametros.has("crear") ? "formulario" : "lista");
+  const [seleccionado, setSeleccionado] = useState<string | null>(parametros.get("editar") || parametros.get("registro"));
   const [mensaje, setMensaje] = useState("");
   const titulo = useRef<HTMLHeadingElement>(null);
   const registro = propios.find((item) => item.id === seleccionado);
@@ -107,7 +108,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
       <h3 className="nero-subtitulo">Historial de cambios</h3>
       <ul className="nero-historial">{registro.historial.map((evento, indice) => <li key={indice}><span>{evento.accion}</span><small>{fechaVisible(evento.fecha)}</small></li>)}</ul>
       {!registro.historial.length && <p className="nero-texto-secundario">Registro de ejemplo sin cambios.</p>}
-      <div className="nero-acciones"><button className="nero-boton" disabled={clave === "documentos/controlados" && registro.estado !== "Borrador"} onClick={() => setVista("formulario")}>Editar registro</button>{clave !== "infinity/movimientos" && <button className="nero-boton nero-secundario" onClick={() => { archivar(registro.id); setMensaje(registro.archivado ? "Registro restaurado." : "Registro archivado. Puedes restaurarlo desde Archivados."); }}>{registro.archivado ? "Restaurar" : "Archivar"}</button>}</div>
+      <div className="nero-acciones"><button className="nero-boton" disabled={registroProtegido(registro)} onClick={() => setVista("formulario")}>Editar registro</button>{clave !== "infinity/movimientos" && <button className="nero-boton nero-secundario" onClick={() => { archivar(registro.id); setMensaje(registro.archivado ? "Registro restaurado." : "Registro archivado. Puedes restaurarlo desde Archivados."); }}>{registro.archivado ? "Restaurar" : "Archivar"}</button>}</div>
     </section>}
     {esListado && vista === "lista" && <>
       <dl className="nero-resumen">
@@ -123,8 +124,8 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
           <div><label htmlFor="estado-modulo">Estado</label><select id="estado-modulo" value={estado} onChange={(event) => { setEstado(event.target.value); setPagina(1); }}><option value="">Todos los estados</option>{seccion.estados?.map((item) => <option key={item}>{item}</option>)}</select></div>
           <div><label htmlFor="orden-modulo">Ordenar</label><select id="orden-modulo" value={orden} onChange={(event) => setOrden(event.target.value)}><option value="recientes">Últimos creados</option><option value="nombre">Nombre</option><option value="estado">Estado</option></select></div>
         </div>
-        <div className="nero-tabla"><table><caption className="sr-only">{seccion.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th>{columnas.map((campo) => <th key={campo.id} scope="col">{campo.etiqueta}</th>)}<th scope="col">Acción</th></tr></thead><tbody>
-          {filtrados.slice((paginaActual - 1) * 8, paginaActual * 8).map((item) => <tr key={item.id}><td><strong>{item.nombre}</strong><small>{item.archivos.length} archivos</small></td><td><span className="nero-estado" data-estado={item.estado}>{item.estado}</span></td>{columnas.map((campo) => <td key={campo.id}>{mostrar(campo, item)}</td>)}<td><button className="nero-enlace" aria-label={"Ver " + item.nombre} onClick={() => { setSeleccionado(item.id); setVista("detalle"); setMensaje(""); }}>Ver detalle</button></td></tr>)}
+        <div className="nero-tabla"><table><caption className="sr-only">{seccion.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">Estado</th>{columnas.map((campo) => <th key={campo.id} scope="col">{campo.etiqueta}</th>)}<th scope="col">Acciones</th></tr></thead><tbody>
+          {filtrados.slice((paginaActual - 1) * 8, paginaActual * 8).map((item) => <tr key={item.id}><td><button className="nero-enlace font-semibold" onClick={() => { setSeleccionado(item.id); setVista("detalle"); setMensaje(""); }}>{item.nombre}</button><small>{item.archivos.length} archivos</small></td><td><span className="nero-estado" data-estado={item.estado}>{item.estado}</span></td>{columnas.map((campo) => <td key={campo.id}>{mostrar(campo, item)}</td>)}<td><AccionesModulo registro={item} editar={() => { setSeleccionado(item.id); setVista("formulario"); setMensaje(""); }} /></td></tr>)}
         </tbody></table></div>
         {!filtrados.length && <div className="nero-vacio"><h2>{busqueda || estado ? "No hay coincidencias" : archivados ? "No hay registros archivados" : "Comienza con el primer registro"}</h2><p>{busqueda || estado ? "Prueba con otros filtros." : "Los registros de prueba aparecerán aquí."}</p>{(busqueda || estado) && <button className="nero-enlace" onClick={() => { setBusqueda(""); setEstado(""); }}>Limpiar filtros</button>}</div>}
         <div className="nero-paginacion"><span>{filtrados.length} registros · Página {paginaActual} de {totalPaginas}</span><div><button className="nero-boton nero-secundario" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)}>Anterior</button><button className="nero-boton nero-secundario" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)}>Siguiente</button></div></div>

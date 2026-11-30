@@ -1,5 +1,6 @@
 "use client";
 
+import { AccionesEntidad } from "@/componentes/modulos/acciones-registro";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
@@ -42,7 +43,7 @@ export default function GestorEstructura({ tipo }: { tipo: Tipo }) {
 }
 
 function EditorEstructura({ tipo }: { tipo: Tipo }) {
-  const { empresas, empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto, eliminarPuesto } = useDemo();
+  const { empresas, empresaActual, sedes, procesos, puestos, usuarios, guardarSede, guardarProceso, guardarPuesto } = useDemo();
   const { registros: registrosModulos, configuraciones } = useModulosDemo();
   const organizacion = tipo === "puestos" ? empresas.find((empresa) => empresa.id === empresaActual) : undefined;
   const sedesEmpresa = sedes.filter((item) => item.empresaId === empresaActual);
@@ -54,7 +55,6 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
   const [detallePuestoId, setDetallePuestoId] = useState<string | null>(null);
   const [vistaImportar, setVistaImportar] = useState(false);
   const [errorPdf, setErrorPdf] = useState("");
-  const [errorEliminarPuesto, setErrorEliminarPuesto] = useState("");
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [filtroPermisos, setFiltroPermisos] = useState("");
@@ -110,17 +110,6 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     }
   }
 
-  function confirmarEliminarPuesto(id: string, nombre: string) {
-    if (!window.confirm(`¿Quieres eliminar el puesto «${nombre}»?`)) return;
-
-    const resultado = eliminarPuesto(id);
-    setMensaje("");
-    setErrorEliminarPuesto(resultado.error ? `No se pudo eliminar «${nombre}». ${resultado.error}` : "");
-    if (resultado.error) return;
-
-    setMensaje(`Se eliminó el puesto «${nombre}» en la demostración.`);
-    encabezado.current?.focus();
-  }
 
   function abrir(id?: string) {
     const sede = tipo === "sedes" ? sedesEmpresa.find((item) => item.id === id) : undefined;
@@ -273,23 +262,17 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
         encabezado.current?.focus();
       }}>Importar puestos</button>}
       {tipo === "puestos" && errorPdf && <p className="nero-error" role="alert">{errorPdf}</p>}
-      {tipo === "puestos" && errorEliminarPuesto && <p className="nero-error" role="alert">{errorEliminarPuesto}</p>}
       <div className="nero-filtros"><div><label htmlFor="buscar-registro">Buscar por nombre</label><input id="buscar-registro" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder={`Buscar ${tipo}`} /></div><span className="nero-texto-secundario">{visibles.length} registros</span></div>
       {tipo !== "sedes" && !sedesEmpresa.length && <p className="nero-demo">Primero debes <Link className="nero-enlace" href="/gestion/organizacion/sedes">registrar una sede</Link>.</p>}
-      <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acción</th></tr></thead><tbody>
+      <div className="nero-tabla"><table><caption className="sr-only">{texto.titulo} de la empresa actual</caption><thead><tr><th scope="col">Nombre</th><th scope="col">{tipo === "sedes" ? "Dirección" : "Sede"}</th><th scope="col">{tipo === "sedes" ? "Procesos" : tipo === "procesos" ? "Tipo" : "Personas"}</th><th scope="col">Acciones</th></tr></thead><tbody>
         {visibles.map((registro) => <tr key={registro.id}>
           <td><strong>{registro.nombre}</strong>{"responsabilidades" in registro && <small>{registro.responsabilidades || "Sin responsabilidades registradas"}</small>}</td>
           <td>{"direccion" in registro ? registro.direccion || "Sin dirección" : sedesEmpresa.find((sede) => sede.id === registro.sedeId)?.nombre}</td>
           <td>{tipo === "sedes" ? procesosEmpresa.filter((proceso) => proceso.sedeId === registro.id).length : "tipo" in registro ? registro.tipo : usuarios.filter((usuario) => usuario.empresaId === empresaActual && usuario.puestoId === registro.id).length}</td>
           <td>
-            <button className="nero-enlace" onClick={() => abrir(registro.id)} aria-label={`Editar ${registro.nombre}`}>Editar</button>
-            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Detalles de ${registro.nombre}`} onClick={() => {
-              setMensaje("");
-              setDetallePuestoId(registro.id);
-              encabezado.current?.focus();
-            }}>Detalles</button>}
-            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Descargar PDF de ${registro.nombre}`} onClick={() => descargarPuesto(registro.id)}>Descargar PDF</button>}
-            {tipo === "puestos" && <button className="nero-enlace ml-3" type="button" aria-label={`Eliminar ${registro.nombre}`} onClick={() => confirmarEliminarPuesto(registro.id, registro.nombre)}>Eliminar</button>}
+            <AccionesEntidad tipo={tipo} registro={registro} editar={() => abrir(registro.id)} />
+            {tipo === "puestos" && <button className="nero-enlace mt-2" type="button" onClick={() => setDetallePuestoId(registro.id)}>Ficha del puesto</button>}
+            {tipo === "puestos" && <button className="nero-enlace mt-2" type="button" aria-label={`Descargar PDF de ${registro.nombre}`} onClick={() => descargarPuesto(registro.id)}>Descargar PDF</button>}
           </td>
         </tr>)}
       </tbody></table></div>

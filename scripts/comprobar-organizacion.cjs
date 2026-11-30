@@ -94,3 +94,11 @@ ok(ctx.guardarPuesto({ ...historico, nombre: 'Puesto histórico conservado' }));
 assert.equal(ctx.puestos.find(p => p.id === puesto).riesgo, 'Clasificación histórica', 'Editar no elimina valores anteriores');
 assert.ok(ctx.guardarPuesto({ nombre: 'Nuevo inválido', sedeId: sede, responsabilidades: '', procesoIds: [], permisos: {}, riesgo: 'Clasificación histórica' }).error);
 console.log('OK: empresa → invitación → sede → proceso → puesto/permisos → usuario, edición, duplicados, jerarquías y regreso a empresas activas.');
+
+ok(ctx.seleccionarEmpresa('norte'));
+assert.ok(ctx.eliminarEntidad('usuarios', 'admin-norte').error, 'Protege administrador inicial');
+assert.ok(ctx.eliminarEntidad('sedes', 'lima-norte').error, 'Protege sedes con relaciones');
+const temporal = ctx.invitarUsuario({ nombre: 'Temporal borrable', correo: 'borrable@example.com', rol: 'Consulta' }); render();
+assert(temporal.id); assert(!ctx.eliminarEntidad('usuarios', temporal.id).error); render();
+assert(!ctx.usuarios.some(u => u.id === temporal.id));
+console.log('OK: eliminación de usuarios, administrador protegido y dependencias de estructura.');
