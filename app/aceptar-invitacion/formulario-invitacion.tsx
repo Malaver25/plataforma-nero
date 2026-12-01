@@ -38,7 +38,7 @@ export default function FormularioInvitacion() {
     </section>
   );
 
-  return (
+  return (   
     <section className="nero-tarjeta">
       <div className="nero-marca"><span aria-hidden="true">A</span> AYTANA</div>
       <h1>Tu empresa te espera</h1>
@@ -64,3 +64,4 @@ export default function FormularioInvitacion() {
     </section>
   );
 }
+

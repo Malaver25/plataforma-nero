@@ -55,4 +55,7 @@ export default function FichaEmpresa({ id }: { id: string }) {
       </div>
     </main>
   );
+
+
+  
 }
