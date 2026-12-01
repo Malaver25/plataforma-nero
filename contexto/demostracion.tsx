@@ -154,6 +154,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   function agregarEmpresa(datos: NuevaEmpresa) {
     const razonSocial = normalizar(datos.razonSocial), administrador = normalizar(datos.administrador);
     const correo = datos.correo.trim().toLowerCase(), ruc = datos.ruc.trim();
+    if (empresas.some(e => normalizar(e.razonSocial).toLocaleLowerCase() === razonSocial.toLocaleLowerCase())) return { error: "Ya existe una organización con esa razón social." };
     if (!razonSocial || !administrador) return { error: "Completa la razón social y el administrador." };
     if (razonSocial.length > 160 || administrador.length > 120) return { error: "Revisa la longitud de los nombres." };
     if (!/^\d{11}$/.test(ruc)) return { error: "El RUC de prueba debe contener 11 dígitos." };
@@ -170,6 +171,9 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   }
 
   function actualizarEmpresa(datos: CambiosEmpresa) {
+    if (!usuarios.some(u => u.id === usuarioActual && u.empresaId === empresaActual && u.estado === "Activo" && u.rol === "Administrador")) return { error: "Solo el administrador de la empresa activa puede modificarla." };
+    if (empresas.some(e => e.id !== empresaActual && normalizar(e.razonSocial).toLocaleLowerCase() === normalizar(datos.razonSocial).toLocaleLowerCase())) return { error: "Ya existe una organización con esa razón social." };
+    if (normalizar(datos.razonSocial).length > 160 || normalizar(datos.nombreComercial).length > 160) return { error: "Los nombres deben tener hasta 160 caracteres." };
     if (!normalizar(datos.razonSocial)) return { error: "La razón social no puede estar vacía." };
     if (datos.perfil.correoContacto && !correoValido(datos.perfil.correoContacto.trim())) return { error: "Revisa el correo de contacto." };
     if (!empresas.some(e => e.id === empresaActual)) return { error: "Empresa no disponible." };

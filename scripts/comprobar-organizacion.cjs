@@ -115,3 +115,15 @@ ok(ctx.guardarProceso({ ...ctx.procesos.find(p => p.id === procesoAdjunto), nomb
 assert.equal(ctx.procesos.find(p => p.id === procesoAdjunto).adjunto.name, 'proceso.txt');
 assert.ok(ctx.guardarProceso({ nombre: 'Inválido', sedeId: sedeNueva, tipo: 'Operativo', descripcion: '', adjunto: {size: 1} }).error);
 console.log('OK: sedes extendidas y adjuntos temporales de procesos.');
+
+const empresaAntes = ctx.empresas.find(e => e.id === ctx.empresaActual);
+const costaAntes = ctx.empresas.find(e => e.id === 'costa');
+assert.ok(ctx.actualizarEmpresa({ razonSocial: costaAntes.razonSocial, nombreComercial: 'Duplicada', perfil: empresaAntes.perfil }).error);
+assert.ok(ctx.agregarEmpresa({ razonSocial: costaAntes.razonSocial, nombreComercial: '', ruc: '20888888888', administrador: 'Otro', correo: 'otro.empresa@example.com' }).error);
+ok(ctx.actualizarEmpresa({ razonSocial: empresaAntes.razonSocial, nombreComercial: 'Nombre revisado', perfil: empresaAntes.perfil }));
+assert.equal(ctx.empresas.find(e => e.id === 'norte').nombreComercial, 'Nombre revisado');
+assert.equal(ctx.empresas.find(e => e.id === 'costa'), costaAntes);
+ok(ctx.aceptarUsuario('elena'));
+assert.ok(ctx.actualizarEmpresa({ razonSocial: 'Cambio sin permiso', nombreComercial: '', perfil: empresaAntes.perfil }).error);
+assert.equal(ctx.empresas.find(e => e.id === 'norte').nombreComercial, 'Nombre revisado');
+console.log('OK: empresa/organización única, nombres duplicados, edición aislada y usuario Consulta bloqueado.');
