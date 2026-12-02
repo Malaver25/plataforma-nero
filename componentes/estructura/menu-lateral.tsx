@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { modulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
+import { modulos, gruposModulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
 
 const gruposGestion = [
   { titulo: "Mi espacio", enlaces: [{ texto: "Inicio", url: "/gestion" }] },
-  { titulo: "Módulos", enlaces: modulos.map((modulo) => ({ texto: modulo.titulo, url: rutaSeccion(modulo.id, (modulo.id === "organizacion" ? seccionesPrincipales(modulo)[0] : modulo.secciones[0]).id) })) },
+  ...gruposModulos.map(grupo => ({ titulo: grupo.titulo, enlaces: grupo.modulos.map((modulo) => ({ texto: modulo.titulo, url: rutaSeccion(modulo.id, (modulo.id === "organizacion" ? seccionesPrincipales(modulo)[0] : modulo.secciones[0]).id) })) })),
 ];
 const gruposPlataforma = [{ titulo: "Administración", enlaces: [
   { texto: "Inicio", url: "/plataforma" },

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { modulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
 import { grupoPersonas } from "@/modulos/navegacion-personas";
+import { grupoGosst } from "@/modulos/gosst";
 import { grupoOrganizacion, vistaOrganizacion, vistasProcesosDepartamentos } from "@/modulos/navegacion-organizacion";
 
 export default function PestanasModulo() {
@@ -11,7 +12,7 @@ export default function PestanasModulo() {
   const modulo = modulos.find((item) => ruta === "/gestion/" + item.id || ruta.startsWith("/gestion/" + item.id + "/"));
   if (!modulo) return null;
   const activa = modulo.secciones.filter((seccion) => ruta === rutaSeccion(modulo.id, seccion.id) || (seccion.id && ruta.startsWith(rutaSeccion(modulo.id, seccion.id) + "/"))).sort((a, b) => b.id.length - a.id.length)[0];
-  const grupo = modulo.id === "personas" ? grupoPersonas(activa?.id || "") : modulo.id === "organizacion" ? grupoOrganizacion(activa?.id || "") : undefined;
+  const grupo = modulo.id === "personas" ? grupoPersonas(activa?.id || "") : modulo.id === "organizacion" ? grupoOrganizacion(activa?.id || "") : grupoGosst(modulo.id, activa?.id || "");
   const idActiva = grupo?.id ?? (activa?.modo === "configuracion" ? "configuracion" : activa?.id);
   const vistaActiva = modulo.id === "organizacion" ? vistaOrganizacion(activa?.id || "") : activa?.id === "configuracion-puestos" ? "configuracion" : activa?.id;
   return <>

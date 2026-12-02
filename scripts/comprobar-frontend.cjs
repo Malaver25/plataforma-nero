@@ -17,6 +17,27 @@ function cargar(nombre) {
   return exports;
 }
 const { modulos, rutaSeccion, seccionesPrincipales, configuracionesEspecializadas } = cargar("catalogo");
+const { capacitacionesGosst, grupoGosst } = cargar("gosst");
+assert.equal(modulos.length, 24);
+assert.equal(new Set(modulos.map(m => m.id)).size, 24);
+assert.equal(modulos.filter(m => !m.id.startsWith("gosst-")).length, 16);
+const cantidadesGosst = { indicadores: 5, proyectos: 6, trabajadores: 15, documentos: 2, conductores: 6, vehiculos: 12, equipos: 2, comunicacion: 2 };
+for (const [id, cantidad] of Object.entries(cantidadesGosst)) {
+  const modulo = modulos.find(m => m.id === "gosst-" + id);
+  assert(modulo, "Módulo GOSST ausente: " + id);
+  assert.equal(seccionesPrincipales(modulo).length, cantidad);
+  for (const s of modulo.secciones) {
+    assert.equal(s.modo, "informacion", "GOSST solo ofrece información en fase 1");
+    assert(!s.campos?.length && !s.ejemplos?.length && !s.propia, "Sin formularios ni datos ficticios nuevos");
+  }
+}
+const trabajadoresGosst = modulos.find(m => m.id === "gosst-trabajadores");
+assert.equal(capacitacionesGosst.vistas.length, 5);
+for (const vista of capacitacionesGosst.vistas) {
+  assert(trabajadoresGosst.secciones.some(s => s.id === vista.id));
+  assert.equal(grupoGosst(trabajadoresGosst.id, vista.id).id, "capacitaciones");
+}
+assert.equal(seccionesPrincipales(trabajadoresGosst).at(-2).titulo, "Registros de capacitación");
 const { gruposPersonas, grupoPersonas } = cargar("navegacion-personas");
 const personas = modulos.find(modulo => modulo.id === "personas");
 assert.deepEqual(Array.from(seccionesPrincipales(personas), s => s.titulo), [
