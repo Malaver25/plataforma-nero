@@ -1,0 +1,100 @@
+# Componentes para Gestión de contratistas
+
+Frontend progresivo: Proyectos, Documentación de trabajadores, Clínica (Certificación DIGESA), Conductores, Vehículos/maquinarias y Equipos/herramientas tienen flujos demo. Los apartados sin especificación conservan pantallas informativas o listados sin formulario, según corresponda.
+
+- `pantalla-modulo.tsx`: listado, filtros, paginación y formulario `FormularioRegistro` exportado. Usa `guardar` del contexto demo; no crear un almacén adicional.
+- `campos-formulario.tsx`: campos y referencias del catálogo. `leerValores` conserva el formato múltiple separado por `|`.
+- `selector-buscable.tsx`: selección individual/múltiple, búsqueda, retirada y validación de selección obligatoria. Entregar opciones autorizadas de la empresa activa; montar con `key={empresaActual}` y limpiar la selección al cambiar de empresa. Revalidar referencias al guardar con el contexto existente. La búsqueda no elimina la selección.
+- `archivos-demo.tsx`: carga y retirada de archivos, hasta cinco de 10 MB; reutilizado en el formulario actual. Conserva objetos `File` en memoria, sin servidor ni almacenamiento nuevo. `DetalleDatos` permite descargarlos y libera sus URL temporales.
+- `documentacion-compartida.tsx`: campos de vigencia, filtros controlados e indicadores independientes. El consumidor aplica los filtros a sus registros autorizados y pasa las opciones reales de evaluación; no se inventa un catálogo de aprobaciones.
+- `vigencia-documental.ts`: cálculo en meses naturales, ajuste de fin de mes y fecha final inclusiva. Es una convención explícita del componente, pendiente de confirmar para cada formulario futuro. No cambia los documentos anteriores. Validar el resultado antes de guardar.
+- `acciones-registro.tsx`: reutilizar `AccionesModulo` para permisos, detalle, edición y eliminación con confirmación y dependencias. `AccionesRegistro` y `DetalleDatos` para vistas especializadas, pasando solamente acciones autorizadas.
+- `formulario-documento-contratista.tsx`: flujo documental compartido por Conductores y Vehículos: vigencia, evidencias, pago opcional, recuperación al editar, Guardar/Cancelar y errores. Recibe los controles y valores específicos; no agrega un almacén ni reglas ajenas al módulo.
+
+La evaluación se guarda separada de inicio, duración y fin; la vigencia se calcula con `estadoVigencia`. Una aprobación no convierte un documento vencido en vigente. `useFechaActual` mantiene vacío el reloj del primer render de servidor/cliente.
+
+## Proyectos de contratistas implementado
+
+- Rutas existentes de proyectos, trabajadores, IPERC, plan de emergencia y PETS. Configuración permanece al final.
+- Creación y edición mediante `FormularioRegistro`; código único por empresa, fechas, contratista como denominación y descripción. No se crea un catálogo paralelo de contratistas.
+- Responsable SST en modal: responsable, teléfono y correo; guardar y cancelar.
+- Asignaciones mediante `SelectorBuscable`, ampliado con columnas opcionales y selección de todos los resultados / deselección total. El borrador no modifica registros hasta guardar.
+- Resumen con 26 columnas, búsqueda y paginación, desplazamiento horizontal. La asignación no implica habilitación.
+- Consolidado CSV de demostración, proyecto de solo lectura, selección de asignados, fecha y actividad; protección frente a fórmulas CSV. Reutiliza `descargar` y libera la URL temporal.
+- Evidencia, procedimiento adicional IPERC y observaciones. Persistencia de archivos en memoria, código y fecha de registro, estado pendiente de evaluación y fecha de evaluación vacía. Descargas desde detalles. No hay aprobación automática. Para corregir se registra un nuevo envío; no se sobrescribe el anterior.
+- `ModalRegistro` extrae el diálogo existente de acciones, reutilizado para los formularios nuevos; conserva las acciones anteriores.
+- Validación en el contexto demo: permisos de edición, referencias de empresa, documentos requeridos y bloqueo de eliminación por dependencias.
+
+## Documentación de trabajadores — PROMPT 3
+
+- Conservados los 18 apartados funcionales y Configuración al final (19 rutas; las cinco capacitaciones conservan su navegación interna).
+- Catálogo con búsquedas, activos/inactivos, detalles, edición y eliminación con dependencias. Tipo/número de documento únicos por empresa, nombres, apellidos, puesto, nacimiento y edad derivada. Empresa fija al contexto activo. Los 12 trabajos de alto riesgo se seleccionan en el modal compartido; esto no habilita el acceso.
+- Personas se reutiliza mediante vínculo opcional único: una ficha laboral amplía a la persona existente, sin crear cuentas. Personas sin ficha permanecen visibles como pendientes de completar; no se eliminan cuentas desde este módulo. No se infieren coincidencias de identidad por nombre.
+- Las asignaciones residen únicamente en los proyectos. El formulario laboral permite asignar varios proyectos y guarda el cambio conjuntamente con el perfil. Al vincular una persona, las asignaciones históricas pasan al identificador del perfil. Ediciones sin cambios de asignación las conservan. No hay copia persistida de la lista de proyectos en la ficha laboral.
+- Hoja de vida individual; SCTR múltiple con evidencia, auxiliar opcional y pago; RISST y EPP con un año y fin calculado; inducciones SST con filtro inicial Solo activos y plazo inicial de un mes; certificado de alto riesgo individual con plazo inicial de un mes.
+- SCTR e inducciones ofrecen exactamente 1, 3, 6, 12, 24 y 96 meses. Se reutiliza el cálculo de meses naturales existente; SCTR permite cambiar el fin. RISST/EPP impiden editarlo. El fin de inducciones y certificado también es editable provisionalmente, pendiente de confirmar ese control.
+- Formularios recuperan destinatarios y archivos al editar; filtrar no borra la selección. Seleccionar todos opera sobre el filtro de actividad visible. Archivos separados por evidencia/auxiliar/pago, sujetos al límite compartido de cinco archivos y 10 MB cada uno por envío.
+- Listados con búsqueda por trabajador/documento, estado de actividad, evaluación, vigencia, rango de alta, cantidad, paginación, fechas, evidencias descargables, destinatarios, observaciones y acciones compartidas. Código y alta se conservan al editar; historial y versiones usan el contexto existente. Envíos y correcciones quedan pendientes de evaluación, sin aprobación automática.
+- El resumen y CSV de Proyectos leen el mismo catálogo y documentos en cada render: nombres, documentos de identidad, puesto, prevencionista, alto riesgo, estados documentales, vigencia y observaciones. La habilitación permanece No verificado, o Inactivo; no se deduce de tener archivos.
+- Consolidado de trabajadores CSV funcional, identificado como demo, con protección de fórmulas. Importación deshabilitada: la importación existente es específica de Puestos y no define una plantilla de trabajadores compatible. Cargo/reglamento del cliente deshabilitados hasta disponer de archivos.
+
+Archivos principales: `trabajadores-contratistas.tsx`, `modulos/trabajadores-contratistas.ts`, `contexto/modulos-demo.tsx`, integración de Proyectos y extensiones opcionales de los selectores, filtros y campos de vigencia compartidos. No hay nuevo almacén ni persistencia adicional.
+
+## Documentación general — Clínica (Certificación DIGESA)
+
+- Única sección implementada en `/gestion/gosst-documentos/clinica`; Configuración continúa al final, sin agregar documentos ni rutas.
+- Acceso informativo «Fecha de certificación DIGESA», razón social, inicio, duración fija de un año y fin calculado no editable. Reutiliza `CamposVigencia`, `ArchivosDemo`, `ModalRegistro`, `DetalleDatos` y acciones existentes. Un certificado de hasta 10 MB por registro, conservado en memoria.
+- Listado con código demo, razón social, fechas, descarga, evaluación, alta, observaciones, detalles, edición y eliminación confirmada con dependencias. Código y fecha de alta se conservan al editar; versiones e historial usan el contexto demo existente. No se aprueban documentos automáticamente ni se modifica su evaluación desde este formulario.
+- Filtros compartidos con evaluación, Todos/Vigentes/Vigencia futura/No vigentes y rango inclusivo de fechas de registro. Aplicar confirma el borrador; Cancelar lo restaura al último filtro aplicado. Para quitar filtros, elegir Todos y vaciar fechas, luego Aplicar.
+- Paginación de diez registros y recuentos filtrado/total. Aviso de certificados vigentes o futuros cuya fecha de registro queda fuera del intervalo aplicado; considera todos los documentos de la empresa, independientemente del filtro de evaluación. No vigentes corresponde a certificados vencidos; no se aceptan vigencias incompletas o inválidas al guardar.
+- Validaciones en el contexto: permisos por sección/módulo, empresa activa, razón social obligatoria, un archivo, plazo exacto de 12 meses, fin calculado y duplicados de clínica/inicio. No añade persistencia, backend ni consultas a DIGESA.
+- Pendiente: flujo real de evaluación y cualquier fuente oficial o archivo de referencia para el acceso informativo. No se inventan estados de aprobación ni observaciones. El año usa la convención demo compartida de meses naturales con ajuste al último día del mes y fin inclusivo.
+- Pruebas dirigidas: crear/editar/eliminar, certificado y versiones, metadatos conservados, bisiestos, duplicados, filtros, aviso fuera de intervalo, permisos y aislamiento. Validación visual pendiente por indisponibilidad del host Chromium observada en esta sesión.
+
+## Conductores
+
+- Conservados cinco apartados funcionales y Configuración al final. Registro de conductores y un único formulario parametrizable para licencia, capacitación vial, historial de manejo y certificado de operador.
+- El conductor guarda solo el identificador del trabajador y sus tipos de licencia; nombre, documento y actividad se consultan del catálogo laboral. No crea cuentas ni copia datos personales. Se impide registrar dos conductores para el mismo trabajador.
+- Selectores compartidos con mínimo de tres caracteres, búsqueda por nombre/documento y conservación de la selección al editar. Documentos: actividad inicial Solo activos, con opciones Todos/Solo activos/Solo inactivos; la actividad procede del trabajador, sin un estado paralelo.
+- Registro con los cuatro tipos confirmados mediante casillas. Documentos con selección individual limitada a tipos registrados del conductor. Operador de maquinaria admite exclusivamente Maquinaria y Camiones grúas. No se añaden número, categoría oficial ni emisor.
+- Vigencia inicial de 12 meses, duración en meses mediante el control existente y fecha final editable. Se reutilizan archivos temporales, filtros documentales, indicadores, diálogos, detalles y confirmación de eliminación.
+- Listados con búsqueda, filtros, paginación de diez registros, recuentos, archivos descargables, código, fechas, evaluación y observaciones. Código/alta se conservan al editar; cambios quedan en historial/versiones. Envíos pendientes de evaluación; no hay aprobación ni habilitación automática.
+- Dependencias: documentos bloquean eliminar al conductor o retirar el tipo de licencia que utilizan, incluso archivados; también impiden cambiar el trabajador vinculado. El perfil laboral queda protegido frente a eliminación mientras tenga conductor asociado.
+- Trabajadores muestra la condición en Detalles. El resumen y consolidado de Proyectos derivan «¿Es conductor?» del mismo registro y se actualizan tras altas, modificaciones y bajas, sin copiar un booleano. Habilitación de acceso sigue independiente.
+- Pendiente: flujo real de evaluación y observaciones del evaluador, controles originales no especificados y validación visual en Chromium (host no disponible en esta sesión). No se inventaron estas operaciones.
+- Pruebas focalizadas: registro único, vínculo, actualización de nombre/actividad, los cuatro documentos, límites de licencias, evidencia, fechas, metadatos, edición, bloqueo por dependencias, eliminación, permisos, aislamiento y condición en Proyectos.
+
+## Vehículos y maquinarias
+
+- Conservados los 11 apartados funcionales y Configuración al final. Registro con placa, siete tipos confirmados, marca, año entero no futuro, detalle y proyecto existente de la empresa. Búsqueda por placa, detalles, edición y eliminación con dependencias. Placa única por empresa, normalizada para comparar mayúsculas, espacios y guiones.
+- Nueve documentos mediante el formulario compartido con Conductores. Selección por placa desde tres caracteres, inicio, duración en meses, fin calculado y editable para adelantarlo, evidencias y Guardar/Cancelar. El fin no puede quedar antes del inicio ni después del calculado para la duración indicada.
+- Plazos iniciales: seis meses en operatividad; doce en inspección técnica, póliza contra todo riesgo, SOAT, propiedad, programa de mantenimiento, certificado de mantenimiento, permiso de transporte y circulación MTC. Son parámetros demo, no reglas legales universales.
+- Póliza contra todo riesgo requiere comprobante de pago adicional y separado de las evidencias. Los cinco archivos máximos/10 MB por archivo del mecanismo compartido aplican al conjunto del envío. Al editar se recuperan los grupos de archivos y se conservan versiones e historial.
+- Listados con código, tipo/marca/placa asociada, fechas, archivos descargables, alta, evaluación y observaciones. Búsqueda por placa, filtros de evaluación, vigencia y rango inclusivo de alta con Aplicar/Cancelar; Cancelar restaura el último filtro aplicado. Paginación de diez registros y recuentos filtrado/total.
+- Póliza TREC conserva listado, búsqueda, filtros y detalles; no hay alta/edición ni campos de formulario inventados. El contexto rechaza guardar en ese apartado hasta definirlo. No se generaron registros ficticios para llenar su tabla.
+- Permisos por sección/módulo, aislamiento por empresa y bloqueo de dependencias reutilizan el contexto demo. Los documentos bloquean eliminar el vehículo y los vehículos bloquean eliminar el proyecto vinculado. Códigos/alta se conservan al editar; no hay aprobación ni habilitación automática.
+- Pruebas focalizadas: nueve documentos, plazos, pago, archivos/versiones, edición, filtros, placas duplicadas, vínculos, dependencias, permisos, aislamiento y bloqueo del formulario TREC. Verificada también la regresión de Conductores por compartir el flujo de formulario.
+- Pendiente: formulario TREC, flujo de evaluación real y comprobación visual/móvil con Chromium cuando el host esté disponible. Sin backend ni persistencia adicional.
+
+## Equipos y herramientas
+
+- Tres apartados funcionales: Equipos/Herramientas (`/gestion/gosst-equipos/inicio`, ruta original conservada), Certificado de operatividad (`operatividad`) e Inspección (`inspeccion`). Configuración sigue al final.
+- Se parametrizó la vista de Vehículos para reutilizar listado, formulario base, acciones, filtros, paginación y editor documental. Equipos usa claves, referencias y campos propios: código, Equipo/Herramienta, descripción, año de fabricación y proyecto existente. No se crean vehículos para representar equipos.
+- Código único por empresa (comparación sin espacios y sin distinguir mayúsculas), año entero no futuro, proyectos de la empresa y eliminación bloqueada por documentos/dependencias. Búsqueda por código o descripción desde tres caracteres; sin búsqueda se muestra el listado completo. Los selectores documentales buscan por código desde tres caracteres.
+- Operatividad parte de seis meses e Inspección de doce. El formulario documental compartido calcula la fecha final y permite adelantarla; persiste archivos, código, alta, historial y versiones con el contexto existente. No aprueba documentos. Listados con evidencias descargables, estados, observaciones, recuentos y filtros Aplicar/Cancelar.
+- Consolidado modal con ocho columnas y desplazamiento horizontal. Muestra todos los documentos asociados con evaluación, vigencia y observaciones. Inspección se identifica como adaptación funcional propuesta para AYTANA. La habilitación permanece pendiente de verificación, incluso si hay archivos: no existe un flujo de autorización confirmado.
+- Consolidado PDF: Todos predeterminado, selección múltiple opcional, actividad, Descargar/Cancelar. Se reutilizó la utilidad PDF de Puestos extrayendo `crearPdfFicha`, conservando la API y presentación anterior de Puestos. PDF identificado como demostración, con detalle por equipo y paginación automática para textos largos. No acredita acceso ni aprobación.
+- Pruebas focalizadas: registros, documentos, filtros, duplicados, relaciones, dependencias, permisos, aislamiento, consolidado sin habilitación automática y generación PDF multipágina. Regresión de Vehículos/Conductores por los componentes compartidos. Pendiente la validación visual/móvil y la descarga interactiva mientras Chromium no esté disponible.
+- Pendiente de definición: flujo de evaluación/autorización efectiva. No se implementaron backend ni almacenamiento adicional.
+
+## Pendiente de confirmación / integración
+
+- Los once apartados documentales pendientes mantienen sus rutas y no tienen formularios inventados. Fotocheck y sanciones siguen sin fuente; prevencionista se registra en la ficha y la condición de conductor se deriva del módulo Conductores.
+- Criterios y denominador del porcentaje de cumplimiento: se indica no calculable; no se interpreta asignación ni carga de archivos como cumplimiento.
+- Habilitación efectiva, reglas de aprobación documental y cálculo de cumplimiento pendientes. Los trabajos de alto riesgo se asignan, pero no acreditan capacitación ni autorización.
+- Tipo Certificado: texto libre provisional claramente rotulado; no se inventan opciones del catálogo. Solo se ofrece el plazo inicial confirmado de un mes, sin asumir otros plazos.
+- Confirmar relación entre contratista y empresa; actualmente la contratista es una denominación del proyecto, sin acceso cruzado a otras empresas.
+- Confirmar si el procedimiento adicional IPERC debe ser obligatorio; en esta implementación se exige junto con la evidencia. Se mantiene el límite compartido de cinco archivos y 10 MB por archivo para el envío completo.
+- Validación PROMPT 3: pruebas dirigidas de trabajadores y proyectos, lint (sin errores, dos avisos previos) y build/TypeScript correctos. Chromium no pudo conectarse; interacción visual, móvil y descarga real desde navegador pendientes de comprobación.
+
+Los permisos frontend y la persistencia en memoria no son seguridad ni persistencia de producción. Los cambios sobreviven a la navegación, pero se reinician al recargar.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
-import { modulos, rutaSeccion } from "@/modulos/catalogo";
+import { gruposModulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
 import { PanelSeguimiento } from "@/componentes/modulos/seguimiento";
 
 export default function InicioGestionPage() {
@@ -39,7 +39,7 @@ export default function InicioGestionPage() {
           <section className="nero-tarjeta"><span className="nero-etiqueta">Explora el frontend</span><h2>Gestión documental</h2><p className="nero-texto-secundario">Prueba la biblioteca, registra documentos y revisa sus datos y adjuntos durante esta sesión.</p><Link className="nero-enlace" href="/gestion/documentos/controlados">Abrir biblioteca</Link></section>
         </div>
       </div>
-      <section className="nero-seccion-modulos"><h2>Módulos del sistema</h2><p className="nero-texto-secundario">Explora las pestañas y sus flujos de demostración.</p><div className="nero-modulos-grid">{modulos.map((modulo) => <Link className="nero-tarjeta nero-modulo-enlace" key={modulo.id} href={rutaSeccion(modulo.id, modulo.secciones[0].id)}><span className="nero-etiqueta">{modulo.secciones.length} apartados</span><h3>{modulo.titulo}</h3><p>{modulo.descripcion}</p></Link>)}</div></section>
+      {gruposModulos.map(grupo => <section key={grupo.titulo} className="nero-seccion-modulos"><h2>{grupo.titulo === "Gestión de contratistas" ? "Gestión de contratistas" : "Módulos del sistema"}</h2><p className="nero-texto-secundario">{grupo.titulo === "Gestión de contratistas" ? "Ocho módulos en fase de estructura y navegación. Funcionalidades pendientes de implementación." : "Explora las pestañas y sus flujos de demostración."}</p><div className="nero-modulos-grid">{grupo.modulos.map((modulo) => <Link className="nero-tarjeta nero-modulo-enlace" key={modulo.id} href={rutaSeccion(modulo.id, modulo.secciones[0].id)}><span className="nero-etiqueta">{seccionesPrincipales(modulo).length} apartados</span><h3>{modulo.titulo}</h3><p>{modulo.descripcion}</p></Link>)}</div></section>)}
     </main>
   );
 }

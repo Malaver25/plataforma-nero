@@ -5,7 +5,7 @@ export type SeccionPuesto = {
   campos: [etiqueta: string, valor: string][];
 };
 
-export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
+export function crearPdfFicha(nombre: string, secciones: SeccionPuesto[], opciones = { titulo: "Ficha de puesto", pie: "Personas | Puestos" }) {
   const pdf = new jsPDF({ unit: "pt", format: "a4", compress: true, putOnlyUsedFonts: true });
   const margen = 48;
   const ancho = pdf.internal.pageSize.getWidth();
@@ -13,7 +13,7 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
   const limite = alto - 58;
   let y = margen;
 
-  pdf.setProperties({ title: `AYTANA | Ficha de puesto - ${nombre}`, creator: "AYTANA" });
+  pdf.setProperties({ title: `AYTANA | ${opciones.titulo} - ${nombre}`, creator: "AYTANA" });
 
   function reservar(espacio: number) {
     if (y + espacio <= limite) return;
@@ -33,7 +33,7 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
     }
   }
 
-  escribir("AYTANA | Ficha de puesto", 12, true);
+  escribir("AYTANA | " + opciones.titulo, 12, true);
   y += 6;
   escribir(nombre, 22, true);
   y += 14;
@@ -60,10 +60,15 @@ export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(9);
     pdf.setTextColor("#52667A");
-    pdf.text("Personas | Puestos", margen, alto - 32);
+    pdf.text(opciones.pie, margen, alto - 32);
     pdf.text(`${pagina} / ${paginas}`, ancho - margen, alto - 32, { align: "right" });
   }
 
+  return pdf;
+}
+
+export function descargarPdfPuesto(nombre: string, secciones: SeccionPuesto[]) {
+  const pdf = crearPdfFicha(nombre, secciones);
   const nombreArchivo = nombre.normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   pdf.save(`aytana-puesto-${nombreArchivo || "documento"}.pdf`);
 }

@@ -1,0 +1,18 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+const exportsModulo = {};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync("modulos/vigencia-documental.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: exportsModulo });
+const { finVigencia, estadoVigencia } = exportsModulo;
+assert.equal(finVigencia("2024-01-31", 1), "2024-02-29");
+assert.equal(finVigencia("2024-02-29", 12), "2025-02-28");
+assert.equal(finVigencia("2025-12-15", 3), "2026-03-15");
+for (const fecha of ["", "2025-02-29", "2026-13-01"]) assert.equal(finVigencia(fecha, 1), "");
+for (const meses of [0, -1, 1.5, NaN, 1201]) assert.equal(finVigencia("2026-01-01", meses), "");
+assert.equal(estadoVigencia("2026-01-01", "2026-02-01", "2025-12-31"), "Futura");
+for (const hoy of ["2026-01-01", "2026-01-15", "2026-02-01"]) assert.equal(estadoVigencia("2026-01-01", "2026-02-01", hoy), "Vigente");
+assert.equal(estadoVigencia("2026-01-01", "2026-02-01", "2026-02-02"), "Vencida");
+assert.equal(estadoVigencia("2026-01-01", "2026-02-01", ""), "Sin definir");
+assert.equal(estadoVigencia("2026-02-01", "2026-01-01", "2026-01-15"), "Fechas inválidas");
+console.log("Vigencia: límites inclusivos, fechas inválidas, meses naturales e hidratación inicial correctos.");

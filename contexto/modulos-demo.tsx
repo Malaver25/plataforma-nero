@@ -7,6 +7,12 @@ import { stock, registroProtegido, transiciones, validarTransicion } from "@/mod
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 import { claveConfiguracionPuestos, escalasRiesgoPuesto } from "@/modulos/configuracion-puestos";
 import { catalogosDocumento, registrosInternosPersonas } from "@/modulos/personas-pendientes";
+import { catalogoTrabajadores, claveTrabajador, edadTrabajador, ids, validarDocumentoTrabajador } from "@/modulos/trabajadores-contratistas";
+import { claveClinica } from "@/modulos/clinica-contratista";
+import { claveConductor } from "@/modulos/conductores-contratistas";
+import { claveEquipo, codigoEquipo } from "@/modulos/equipos-contratistas";
+import { claveVehiculo, placaNormalizada } from "@/modulos/vehiculos-contratistas";
+import { fechaValida, finVigencia } from "@/modulos/vigencia-documental";
 
 export type Valores = Record<string, string>;
 export type Registro = {
@@ -62,6 +68,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
   const deEmpresa = registros.filter((item) => item.empresaId === empresaActual);
 
   function opcionesCampo(campo: Campo, valores: Valores = {}): Opcion[] {
+    if (campo.referencia === "trabajadores-compatibles") return catalogoTrabajadores(deEmpresa, usuarios, empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "puestos") return (puestos || []).filter(p => p.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "usuarios") return usuarios.filter((item) => item.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
     if (campo.referencia === "sedes") return sedes.filter((item) => item.empresaId === empresaActual).map(({ id, nombre }) => ({ id, nombre }));
@@ -90,6 +97,101 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     const seccion = buscarSeccion(clave);
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
+    if (clave.startsWith("gosst-vehiculos/") || clave.startsWith("gosst-equipos/")) {
+      const equipos = clave.startsWith("gosst-equipos/");
+      const claveRegistro = equipos ? claveEquipo : claveVehiculo;
+      const identificador = equipos ? "codigo" : "placa";
+      const normalizar = equipos ? codigoEquipo : placaNormalizada;
+      const vinculo = equipos ? "equipo" : "vehiculo";
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
+      const permiso = permisos?.[clave] || permisos?.[equipos ? "gosst-equipos" : "gosst-vehiculos"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar este módulo." };
+      if (clave === claveRegistro) {
+        if (!normalizar(datos.valores[identificador] || "")) return { error: "Escribe el código o placa." };
+        if (deEmpresa.some(r => r.clave === claveRegistro && r.id !== datos.id && normalizar(r.valores[identificador] || "") === normalizar(datos.valores[identificador] || ""))) return { error: "El código o placa ya está registrado en esta empresa." };
+        if (!Number.isInteger(Number(datos.valores.anio)) || Number(datos.valores.anio) > new Date().getUTCFullYear()) return { error: "Revisa el año de fabricación." };
+        const proyecto = deEmpresa.find(r => r.id === datos.valores.proyecto && r.clave === "gosst-proyectos/proyectos");
+        if (!proyecto || (proyecto.archivado && actual?.valores.proyecto !== proyecto.id)) return { error: "Selecciona un proyecto activo de esta empresa." };
+        datos = { ...datos, nombre: datos.valores[identificador].trim().toLocaleUpperCase(), valores: { ...datos.valores, [identificador]: datos.valores[identificador].trim().toLocaleUpperCase() } };
+      } else {
+        const vehiculo = deEmpresa.find(r => r.id === datos.valores[vinculo] && r.clave === claveRegistro && !r.archivado);
+        if (!vehiculo) return { error: "Selecciona un registro de este módulo y empresa." };
+        const meses = Number(datos.valores.meses), fin = finVigencia(datos.valores.inicioVigencia, meses);
+        if (!fin || !fechaValida(datos.valores.finVigencia) || datos.valores.finVigencia < datos.valores.inicioVigencia || datos.valores.finVigencia > fin) return { error: "El vencimiento debe estar entre el inicio y el fin calculado de la vigencia." };
+        const evidencia = Number(datos.valores.evidencias), pagos = Number(datos.valores.pagos || 0);
+        if (!Number.isInteger(evidencia) || evidencia < 1 || !Number.isInteger(pagos) || pagos < 0 || evidencia + pagos !== datos.archivos.length) return { error: "Adjunta las evidencias requeridas." };
+        if (clave.endsWith("/poliza-todo-riesgo") ? pagos < 1 : pagos !== 0) return { error: "Revisa el comprobante de pago de la póliza contra todo riesgo." };
+        if (datos.estado !== "Pendiente de evaluación" || (actual && actual.estado !== "Pendiente de evaluación")) return { error: "El documento debe quedar pendiente de evaluación." };
+        datos = { ...datos, nombre: seccion.titulo, valores: { ...datos.valores, codigo: actual?.valores.codigo || "DEMO-" + crypto.randomUUID().slice(0, 8), fechaRegistro: actual?.valores.fechaRegistro || new Date().toISOString(), fechaEvaluacion: "", observaciones: actual?.valores.observaciones || "" } };
+      }
+    }
+    if (clave.startsWith("gosst-conductores/")) {
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
+      const permiso = permisos?.[clave] || permisos?.["gosst-conductores"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar conductores." };
+      if (clave === claveConductor) {
+        if (deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.valores.trabajador === datos.valores.trabajador)) return { error: "El trabajador ya está registrado como conductor." };
+        const documentos = deEmpresa.filter(r => r.clave.startsWith("gosst-conductores/") && r.valores.conductor === actual?.id && !!actual);
+        if (documentos.length && actual?.valores.trabajador !== datos.valores.trabajador) return { error: "No se puede cambiar de trabajador con documentos asociados." };
+        const licencias = ids(datos.valores.licencias);
+        if (documentos.some(r => !licencias.includes(r.valores.tipoLicencia))) return { error: "No puedes retirar un tipo de licencia con documentos asociados." };
+        datos = { ...datos, nombre: "Conductor de demostración", valores: { trabajador: datos.valores.trabajador, licencias: licencias.join("|") }, archivos: [] };
+      } else {
+        const conductor = deEmpresa.find(r => r.clave === claveConductor && r.id === datos.valores.conductor && !r.archivado);
+        if (!conductor || !ids(conductor.valores.licencias).includes(datos.valores.tipoLicencia)) return { error: "Selecciona un conductor y uno de sus tipos de licencia registrados." };
+        if (!fechaValida(datos.valores.inicioVigencia) || !fechaValida(datos.valores.finVigencia) || datos.valores.finVigencia < datos.valores.inicioVigencia || (!Number.isInteger(Number(datos.valores.meses)) || Number(datos.valores.meses) < 1 || Number(datos.valores.meses) > 1200)) return { error: "Revisa las fechas y la duración en meses." };
+        if (!datos.archivos.length) return { error: "Adjunta la evidencia documental." };
+        if (datos.estado !== "Pendiente de evaluación" || (actual && actual.estado !== "Pendiente de evaluación")) return { error: "El documento debe quedar pendiente de evaluación." };
+        datos = { ...datos, nombre: seccion.titulo, valores: { ...datos.valores, codigo: actual?.valores.codigo || "DEMO-" + crypto.randomUUID().slice(0, 8), fechaRegistro: actual?.valores.fechaRegistro || new Date().toISOString(), fechaEvaluacion: "", observaciones: actual?.valores.observaciones || "" } };
+      }
+    }
+    if (clave === claveClinica) {
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
+      const nivel = permisos?.[clave] || permisos?.["gosst-documentos"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(nivel || ""))) return { error: "No tienes permiso para modificar certificados DIGESA." };
+      if (!fechaValida(datos.valores.inicioVigencia) || datos.valores.meses !== "12" || datos.valores.finVigencia !== finVigencia(datos.valores.inicioVigencia, 12)) return { error: "La vigencia debe ser de un año con fin calculado." };
+      if (datos.archivos.length !== 1) return { error: "Adjunta un certificado DIGESA." };
+      if (datos.estado !== "Pendiente de evaluación" || (actual && actual.estado !== "Pendiente de evaluación")) return { error: "Este formulario solo permite certificados pendientes de evaluación." };
+      const razonSocial = (datos.valores.razonSocial || "").trim();
+      if (deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.valores.razonSocial?.trim().toLocaleLowerCase() === razonSocial.toLocaleLowerCase() && r.valores.inicioVigencia === datos.valores.inicioVigencia)) return { error: "Ya existe un certificado de esa clínica para el mismo inicio de vigencia." };
+      datos = { ...datos, nombre: razonSocial, valores: { ...datos.valores, razonSocial, codigo: actual?.valores.codigo || "DEMO-" + crypto.randomUUID().slice(0, 8), fechaRegistro: actual?.valores.fechaRegistro || new Date().toISOString(), fechaEvaluacion: "", observaciones: actual?.valores.observaciones || "" } };
+    }
+    if (clave.startsWith("gosst-trabajadores/")) {
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permiso = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos[clave] || puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos["gosst-trabajadores"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar trabajadores." };
+      if (clave === claveTrabajador) {
+        const asignaciones = deEmpresa.filter(r => r.clave === "gosst-proyectos/proyectos" && ids(r.valores.trabajadores).some(id => id === actual?.id || id === datos.valores.persona));
+        if (datos.valores.proyectos === undefined) datos = { ...datos, valores: { ...datos.valores, proyectos: asignaciones.map(r => r.id).join("|") } };
+        if (actual?.valores.persona && actual.valores.persona !== datos.valores.persona) return { error: "No se puede cambiar el vínculo con Personas de un perfil existente." };
+        const normal = (v = "") => v.trim().toLocaleUpperCase().replace(/\s/g, "");
+        if (deEmpresa.some(r => r.clave === claveTrabajador && r.id !== datos.id && ((r.valores.tipoDocumento === datos.valores.tipoDocumento && normal(r.valores.numeroDocumento) === normal(datos.valores.numeroDocumento)) || (datos.valores.persona && r.valores.persona === datos.valores.persona)))) return { error: "Ya existe ese documento o un perfil vinculado a esa persona." };
+        if (edadTrabajador(datos.valores.nacimiento, new Date().toISOString().slice(0, 10)) === "") return { error: "Revisa la fecha de nacimiento." };
+        if (ids(datos.valores.proyectos).some(id => !deEmpresa.some(r => r.id === id && r.clave === "gosst-proyectos/proyectos" && (!r.archivado || asignaciones.some(a => a.id === r.id))))) return { error: "Selecciona proyectos activos de esta empresa." };
+      } else {
+        const problema = validarDocumentoTrabajador(clave.split("/")[1], datos.valores, datos.archivos);
+        if (problema) return { error: problema };
+        if (datos.estado !== "Pendiente de evaluación") return { error: "Los documentos se guardan pendientes de evaluación." };
+        datos = { ...datos, valores: { ...datos.valores, trabajadores: ids(datos.valores.trabajadores).join("|"), codigo: actual?.valores.codigo || "DEMO-" + crypto.randomUUID().slice(0, 8), fechaRegistro: actual?.valores.fechaRegistro || new Date().toISOString(), fechaEvaluacion: "" } };
+      }
+    }
+    if (clave.startsWith("gosst-proyectos/")) {
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permiso = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos["gosst-proyectos"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar proyectos de contratistas." };
+      if (clave === "gosst-proyectos/proyectos") {
+        if (deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.valores.codigo?.trim().toLocaleLowerCase() === datos.valores.codigo?.trim().toLocaleLowerCase())) return { error: "El código del proyecto ya existe." };
+        datos = { ...datos, valores: { ...datos.valores, trabajadores: [...new Set((datos.valores.trabajadores || "").split("|").filter(Boolean))].join("|") } };
+      } else {
+        if (!deEmpresa.some(r => r.id === datos.valores.proyecto && r.clave === "gosst-proyectos/proyectos" && !r.archivado)) return { error: "Selecciona un proyecto activo de esta empresa." };
+        const evidencias = Number(datos.valores.cantidadEvidencias);
+        if (!Number.isInteger(evidencias) || evidencias < 1 || evidencias > datos.archivos.length || (clave.endsWith("/iperc") && datos.archivos.length <= evidencias)) return { error: "Adjunta las evidencias requeridas y el procedimiento adicional para IPERC." };
+        if (datos.estado !== "Pendiente de evaluación" || datos.valores.fechaEvaluacion) return { error: "El envío debe quedar pendiente de evaluación." };
+      }
+    }
     if (datos.id && !actual) return { error: "El registro no pertenece a esta empresa." };
     if (actual && registroProtegido(actual)) return { error: "El registro está formalizado. Utiliza su flujo de corrección o versiones." };
     if (clave === "personas/planes-documentales" || clave === "personas/documentacion") {
@@ -152,7 +254,21 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
       historial: [...(actual?.historial || []), { fecha: new Date().toISOString(), accion: actual ? "Registro editado en demo" : "Registro creado en demo" }],
       versiones: actual ? [...(actual.versiones || []), { fecha: new Date().toISOString(), nombre: actual.nombre, estado: actual.estado, valores: { ...actual.valores }, archivos: [...actual.archivos] }] : [],
     };
-    setRegistros((actuales) => actual ? actuales.map((item) => item.id === registro.id ? registro : item) : [...actuales, registro]);
+    const proyectosSolicitados = ids(registro.valores.proyectos);
+    if (clave === claveTrabajador) delete registro.valores.proyectos;
+    setRegistros((actuales) => {
+      const siguientes = actual ? actuales.map((item) => item.id === registro.id ? registro : item) : [...actuales, registro];
+      if (clave !== claveTrabajador) return siguientes;
+      // Una sola fuente para asignaciones: la lista del proyecto, nunca copias en el perfil.
+      return siguientes.map(item => {
+        if (item.empresaId !== empresaActual || item.clave !== "gosst-proyectos/proyectos") return item;
+        const anteriores = ids(item.valores.trabajadores);
+        const resto = anteriores.filter(id => id !== registro.id && id !== registro.valores.persona);
+        const asignar = proyectosSolicitados.includes(item.id);
+        const trabajadores = [...resto, ...(asignar ? [registro.id] : [])].join("|");
+        return trabajadores === (item.valores.trabajadores || "") ? item : { ...item, valores: { ...item.valores, trabajadores }, historial: [...item.historial, { fecha: new Date().toISOString(), accion: "Asignación actualizada desde el perfil del trabajador" }] };
+      });
+    });
     return { id: registro.id };
   }
 
