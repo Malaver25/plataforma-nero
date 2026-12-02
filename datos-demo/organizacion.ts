@@ -17,7 +17,7 @@ export const funcionesPuesto = [
   { id: "organizacion", nombre: "Estructura de la organización" },
   { id: "personas", nombre: "Gestión de personas" },
   { id: "documentos", nombre: "Gestión documental" },
-  ...modulos.filter(m => m.id.startsWith("gosst-")).map(m => ({ id: m.id, nombre: "GOSST · " + m.titulo + " (implementación pendiente)" })),
+  ...modulos.filter(m => m.id.startsWith("gosst-")).map(m => ({ id: m.id, nombre: "Gestión de contratistas · " + m.titulo + " (implementación pendiente)" })),
   ...modulos.flatMap(m => m.secciones.filter(s => !["informacion", "lectura"].includes(s.modo || "")).map(s => ({ id: m.id + "/" + s.id, nombre: m.titulo + " · " + s.titulo }))),
 ];
 export const nivelesAcceso = ["Sin acceso", "Lectura", "Edición", "Revisión", "Aprobación"] as const;

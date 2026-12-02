@@ -36,7 +36,7 @@ export function seccionesPrincipales(modulo: Modulo) {
 }
 export const gruposModulos = [
   { titulo: "Módulos", modulos: modulos.filter(m => !m.id.startsWith("gosst-")) },
-  { titulo: "GOSST", modulos: modulos.filter(m => m.id.startsWith("gosst-")) },
+  { titulo: "Gestión de contratistas", modulos: modulos.filter(m => m.id.startsWith("gosst-")) },
 ];
 export function rutaSeccion(modulo: string, seccion: string) {
   return "/gestion/" + modulo + (seccion ? "/" + seccion : "");

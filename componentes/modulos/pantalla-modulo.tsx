@@ -1,4 +1,5 @@
 "use client";
+import { ArchivosDemo } from "./archivos-demo";
 
 import { useRef, useState, type FormEvent } from "react";
 import { modulos, configuracionesEspecializadas, rutaSeccion, type Campo, type Modulo, type Seccion } from "@/modulos/catalogo";
@@ -134,7 +135,7 @@ function ContenidoModulo({ modulo, seccion }: { modulo: Modulo; seccion: Seccion
   </main>;
 }
 
-function FormularioRegistro({ clave, seccion, registro, iniciales, cancelar, guardado }: { clave: string; seccion: Seccion; registro?: Registro; iniciales?: Valores; cancelar: () => void; guardado: (id: string) => void }) {
+export function FormularioRegistro({ clave, seccion, registro, iniciales, cancelar, guardado }: { clave: string; seccion: Seccion; registro?: Registro; iniciales?: Valores; cancelar: () => void; guardado: (id: string) => void }) {
   const { guardar, configuraciones } = useModulosDemo();
   const { empresaActual } = useDemo();
   const parametros = useSearchParams();
@@ -173,12 +174,7 @@ function FormularioRegistro({ clave, seccion, registro, iniciales, cancelar, gua
     {["comunicaciones/cuestionarios", "infinity/procesos"].includes(clave) && <Disenador valores={valores} cambiar={cambiar} />}
     {clave === "riesgos/registro" && <ResultadoRiesgo valores={valores} />}
     {clave === "organizacion/activos" && <div className="nero-campo"><label htmlFor="agrupacion-activo">Agrupación de la sede seleccionada</label><select id="agrupacion-activo" disabled><option>No hay catálogo de agrupaciones de sedes</option></select><small>Esta relación queda pendiente de definición; no se asignan agrupaciones ficticias.</small></div>}
-    {!esPlanDocumental && clave !== "organizacion/activos" && <><div className="nero-campo"><label htmlFor="archivos-modulo">Adjuntos de prueba</label><input id="archivos-modulo" type="file" multiple aria-describedby="ayuda-adjuntos" onChange={(event) => {
-      const seleccion = Array.from(event.target.files || []);
-      if (seleccion.length + archivos.length > 5 || seleccion.some((archivo) => archivo.size > 10 * 1024 * 1024)) { setError("Adjunta hasta 5 archivos de un máximo de 10 MB cada uno."); event.target.value = ""; return; }
-      setArchivos((actual) => [...actual, ...seleccion]); setError(""); event.target.value = "";
-    }} /><small id="ayuda-adjuntos">Hasta 5 archivos, 10 MB cada uno. Permanecen en memoria durante esta sesión; no se suben a un servidor.</small></div>
-    <ul className="nero-archivos">{archivos.map((archivo, indice) => <li key={indice}><span>{archivo.name}</span><button className="nero-enlace" type="button" onClick={() => setArchivos((actuales) => actuales.filter((_, posicion) => posicion !== indice))} aria-label={"Quitar " + archivo.name}>Quitar</button></li>)}</ul></>}
+    {!esPlanDocumental && clave !== "organizacion/activos" && <ArchivosDemo archivos={archivos} cambiar={setArchivos} error={setError} etiqueta="Adjuntos de prueba" />}
     {error && <p role="alert" className="nero-error">{error}</p>}
     <div className="nero-acciones"><button className="nero-boton" type="submit">Guardar registro</button><button className="nero-boton nero-secundario" type="button" onClick={cancelar}>Cancelar</button></div>
   </form>;

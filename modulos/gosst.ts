@@ -2,7 +2,7 @@ import { informacion, type Modulo } from "./definiciones";
 
 const pendiente = (id: string, titulo: string) => informacion(id, titulo, [{
   titulo: "Implementación pendiente",
-  texto: "Este apartado de GOSST dispone únicamente de navegación. Sus formularios, registros y operaciones se incorporarán en una fase posterior.",
+  texto: "Este apartado de Gestión de contratistas dispone únicamente de navegación. Sus formularios, registros y operaciones se incorporarán en una fase posterior.",
 }]);
 
 export const capacitacionesGosst = {
@@ -22,7 +22,7 @@ export function grupoGosst(modulo: string, seccion: string) {
 
 function modulo(id: string, titulo: string, apartados: [string, string][]): Modulo {
   return {
-    id: "gosst-" + id, titulo, descripcion: "GOSST · Gestión de contratistas. Estructura de navegación en demostración.",
+    id: "gosst-" + id, titulo, descripcion: "Gestión de contratistas. Estructura de navegación en demostración.",
     secciones: apartados.map(([clave, nombre]) => pendiente(clave, nombre)),
   };
 }
