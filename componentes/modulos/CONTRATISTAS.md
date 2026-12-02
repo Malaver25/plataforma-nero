@@ -1,6 +1,6 @@
 # Componentes para Gestión de contratistas
 
-Frontend progresivo: Proyectos, Documentación de trabajadores, Clínica (Certificación DIGESA), Conductores y Vehículos/maquinarias tienen flujos demo. Los apartados sin especificación conservan pantallas informativas o listados sin formulario, según corresponda.
+Frontend progresivo: Proyectos, Documentación de trabajadores, Clínica (Certificación DIGESA), Conductores, Vehículos/maquinarias y Equipos/herramientas tienen flujos demo. Los apartados sin especificación conservan pantallas informativas o listados sin formulario, según corresponda.
 
 - `pantalla-modulo.tsx`: listado, filtros, paginación y formulario `FormularioRegistro` exportado. Usa `guardar` del contexto demo; no crear un almacén adicional.
 - `campos-formulario.tsx`: campos y referencias del catálogo. `leerValores` conserva el formato múltiple separado por `|`.
@@ -75,6 +75,17 @@ Archivos principales: `trabajadores-contratistas.tsx`, `modulos/trabajadores-con
 - Permisos por sección/módulo, aislamiento por empresa y bloqueo de dependencias reutilizan el contexto demo. Los documentos bloquean eliminar el vehículo y los vehículos bloquean eliminar el proyecto vinculado. Códigos/alta se conservan al editar; no hay aprobación ni habilitación automática.
 - Pruebas focalizadas: nueve documentos, plazos, pago, archivos/versiones, edición, filtros, placas duplicadas, vínculos, dependencias, permisos, aislamiento y bloqueo del formulario TREC. Verificada también la regresión de Conductores por compartir el flujo de formulario.
 - Pendiente: formulario TREC, flujo de evaluación real y comprobación visual/móvil con Chromium cuando el host esté disponible. Sin backend ni persistencia adicional.
+
+## Equipos y herramientas
+
+- Tres apartados funcionales: Equipos/Herramientas (`/gestion/gosst-equipos/inicio`, ruta original conservada), Certificado de operatividad (`operatividad`) e Inspección (`inspeccion`). Configuración sigue al final.
+- Se parametrizó la vista de Vehículos para reutilizar listado, formulario base, acciones, filtros, paginación y editor documental. Equipos usa claves, referencias y campos propios: código, Equipo/Herramienta, descripción, año de fabricación y proyecto existente. No se crean vehículos para representar equipos.
+- Código único por empresa (comparación sin espacios y sin distinguir mayúsculas), año entero no futuro, proyectos de la empresa y eliminación bloqueada por documentos/dependencias. Búsqueda por código o descripción desde tres caracteres; sin búsqueda se muestra el listado completo. Los selectores documentales buscan por código desde tres caracteres.
+- Operatividad parte de seis meses e Inspección de doce. El formulario documental compartido calcula la fecha final y permite adelantarla; persiste archivos, código, alta, historial y versiones con el contexto existente. No aprueba documentos. Listados con evidencias descargables, estados, observaciones, recuentos y filtros Aplicar/Cancelar.
+- Consolidado modal con ocho columnas y desplazamiento horizontal. Muestra todos los documentos asociados con evaluación, vigencia y observaciones. Inspección se identifica como adaptación funcional propuesta para AYTANA. La habilitación permanece pendiente de verificación, incluso si hay archivos: no existe un flujo de autorización confirmado.
+- Consolidado PDF: Todos predeterminado, selección múltiple opcional, actividad, Descargar/Cancelar. Se reutilizó la utilidad PDF de Puestos extrayendo `crearPdfFicha`, conservando la API y presentación anterior de Puestos. PDF identificado como demostración, con detalle por equipo y paginación automática para textos largos. No acredita acceso ni aprobación.
+- Pruebas focalizadas: registros, documentos, filtros, duplicados, relaciones, dependencias, permisos, aislamiento, consolidado sin habilitación automática y generación PDF multipágina. Regresión de Vehículos/Conductores por los componentes compartidos. Pendiente la validación visual/móvil y la descarga interactiva mientras Chromium no esté disponible.
+- Pendiente de definición: flujo de evaluación/autorización efectiva. No se implementaron backend ni almacenamiento adicional.
 
 ## Pendiente de confirmación / integración
 

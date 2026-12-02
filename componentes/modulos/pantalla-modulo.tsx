@@ -44,6 +44,7 @@ export default function PantallaModulo({ moduloId, seccionId }: { moduloId: stri
   const query = useSearchParams().toString();
   const modulo = modulos.find((item) => item.id === moduloId)!;
   const seccion = modulo.secciones.find((item) => item.id === seccionId)!;
+  if (moduloId === "gosst-equipos" && seccionId !== "configuracion") return <VehiculosContratistas equipos key={empresaActual + seccionId} seccion={seccionId} />;
   if (moduloId === "gosst-vehiculos" && seccionId !== "configuracion") return <VehiculosContratistas key={empresaActual + seccionId} seccion={seccionId} />;
   if (moduloId === "gosst-conductores" && seccionId !== "configuracion") return <ConductoresContratistas key={empresaActual + seccionId} seccion={seccionId} />;
   if (moduloId === "gosst-documentos" && seccionId === "clinica") return <ClinicaContratista key={empresaActual} />;

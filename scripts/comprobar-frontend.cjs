@@ -21,13 +21,17 @@ const { capacitacionesGosst, grupoGosst } = cargar("gosst");
 assert.equal(modulos.length, 24);
 assert.equal(new Set(modulos.map(m => m.id)).size, 24);
 assert.equal(modulos.filter(m => !m.id.startsWith("gosst-")).length, 16);
-const cantidadesGosst = { indicadores: 5, proyectos: 6, trabajadores: 15, documentos: 2, conductores: 6, vehiculos: 12, equipos: 2, comunicacion: 2 };
+const cantidadesGosst = { indicadores: 5, proyectos: 6, trabajadores: 15, documentos: 2, conductores: 6, vehiculos: 12, equipos: 4, comunicacion: 2 };
 for (const [id, cantidad] of Object.entries(cantidadesGosst)) {
   const modulo = modulos.find(m => m.id === "gosst-" + id);
   assert(modulo, "Módulo GOSST ausente: " + id);
   assert.equal(seccionesPrincipales(modulo).length, cantidad);
   for (const s of modulo.secciones) {
     if (id === "proyectos" && s.id !== "configuracion") continue;
+    if (id === "equipos" && s.id !== "configuracion") {
+      assert(s.campos.length > 0 && !s.modo && !s.ejemplos.length);
+      continue;
+    }
     if (id === "vehiculos" && s.id !== "configuracion") {
       if (s.id === "poliza-trec") assert.equal(s.modo, "lectura");
       else assert(s.campos.length > 0 && !s.modo && !s.ejemplos.length);

@@ -3,6 +3,7 @@ import { seccionTrabajador } from "./trabajadores-contratistas";
 import { seccionClinica } from "./clinica-contratista";
 import { seccionConductor } from "./conductores-contratistas";
 import { seccionVehiculo } from "./vehiculos-contratistas";
+import { seccionesEquipos } from "./equipos-contratistas";
 import { informacion, type Modulo } from "./definiciones";
 
 const pendiente = (id: string, titulo: string) => informacion(id, titulo, [{
@@ -66,7 +67,8 @@ export const modulosGosst: Modulo[] = [
     ["permiso-transporte", "Permiso especial para transporte de mercancía"], ["poliza-trec", "Póliza TREC"],
     ["circulacion-mtc", "Tarjeta de circulación MTC"],
   ]),
-  ...[["equipos", "Equipos y herramientas"], ["comunicacion", "Comunicación con el cliente"]].map(([id, titulo]) => ({
+  { ...modulo("equipos", "Equipos y herramientas", []), secciones: seccionesEquipos },
+  ...[["comunicacion", "Comunicación con el cliente"]].map(([id, titulo]) => ({
     ...modulo(id, titulo, []),
     secciones: [informacion("inicio", "Vista inicial informativa", [{ titulo: "Levantamiento funcional pendiente", texto: "Los apartados y funcionalidades de este módulo todavía están pendientes de definición. Esta fase incorpora únicamente su acceso y navegación." }])],
   })),

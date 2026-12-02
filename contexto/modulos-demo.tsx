@@ -10,6 +10,7 @@ import { catalogosDocumento, registrosInternosPersonas } from "@/modulos/persona
 import { catalogoTrabajadores, claveTrabajador, edadTrabajador, ids, validarDocumentoTrabajador } from "@/modulos/trabajadores-contratistas";
 import { claveClinica } from "@/modulos/clinica-contratista";
 import { claveConductor } from "@/modulos/conductores-contratistas";
+import { claveEquipo, codigoEquipo } from "@/modulos/equipos-contratistas";
 import { claveVehiculo, placaNormalizada } from "@/modulos/vehiculos-contratistas";
 import { fechaValida, finVigencia } from "@/modulos/vigencia-documental";
 
@@ -96,21 +97,26 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     const seccion = buscarSeccion(clave);
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
-    if (clave.startsWith("gosst-vehiculos/")) {
+    if (clave.startsWith("gosst-vehiculos/") || clave.startsWith("gosst-equipos/")) {
+      const equipos = clave.startsWith("gosst-equipos/");
+      const claveRegistro = equipos ? claveEquipo : claveVehiculo;
+      const identificador = equipos ? "codigo" : "placa";
+      const normalizar = equipos ? codigoEquipo : placaNormalizada;
+      const vinculo = equipos ? "equipo" : "vehiculo";
       const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
       const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
-      const permiso = permisos?.[clave] || permisos?.["gosst-vehiculos"];
-      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar vehículos." };
-      if (clave === claveVehiculo) {
-        if (!placaNormalizada(datos.valores.placa || "")) return { error: "Escribe la placa." };
-        if (deEmpresa.some(r => r.clave === claveVehiculo && r.id !== datos.id && placaNormalizada(r.valores.placa) === placaNormalizada(datos.valores.placa))) return { error: "La placa ya está registrada en esta empresa." };
+      const permiso = permisos?.[clave] || permisos?.[equipos ? "gosst-equipos" : "gosst-vehiculos"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar este módulo." };
+      if (clave === claveRegistro) {
+        if (!normalizar(datos.valores[identificador] || "")) return { error: "Escribe el código o placa." };
+        if (deEmpresa.some(r => r.clave === claveRegistro && r.id !== datos.id && normalizar(r.valores[identificador] || "") === normalizar(datos.valores[identificador] || ""))) return { error: "El código o placa ya está registrado en esta empresa." };
         if (!Number.isInteger(Number(datos.valores.anio)) || Number(datos.valores.anio) > new Date().getUTCFullYear()) return { error: "Revisa el año de fabricación." };
         const proyecto = deEmpresa.find(r => r.id === datos.valores.proyecto && r.clave === "gosst-proyectos/proyectos");
         if (!proyecto || (proyecto.archivado && actual?.valores.proyecto !== proyecto.id)) return { error: "Selecciona un proyecto activo de esta empresa." };
-        datos = { ...datos, nombre: datos.valores.placa.trim().toLocaleUpperCase(), valores: { ...datos.valores, placa: datos.valores.placa.trim().toLocaleUpperCase() } };
+        datos = { ...datos, nombre: datos.valores[identificador].trim().toLocaleUpperCase(), valores: { ...datos.valores, [identificador]: datos.valores[identificador].trim().toLocaleUpperCase() } };
       } else {
-        const vehiculo = deEmpresa.find(r => r.id === datos.valores.vehiculo && r.clave === claveVehiculo && !r.archivado);
-        if (!vehiculo) return { error: "Selecciona un vehículo de esta empresa." };
+        const vehiculo = deEmpresa.find(r => r.id === datos.valores[vinculo] && r.clave === claveRegistro && !r.archivado);
+        if (!vehiculo) return { error: "Selecciona un registro de este módulo y empresa." };
         const meses = Number(datos.valores.meses), fin = finVigencia(datos.valores.inicioVigencia, meses);
         if (!fin || !fechaValida(datos.valores.finVigencia) || datos.valores.finVigencia < datos.valores.inicioVigencia || datos.valores.finVigencia > fin) return { error: "El vencimiento debe estar entre el inicio y el fin calculado de la vigencia." };
         const evidencia = Number(datos.valores.evidencias), pagos = Number(datos.valores.pagos || 0);
