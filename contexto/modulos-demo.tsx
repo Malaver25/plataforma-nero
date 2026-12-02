@@ -90,6 +90,20 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     const seccion = buscarSeccion(clave);
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
+    if (clave.startsWith("gosst-proyectos/")) {
+      const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
+      const permiso = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos["gosst-proyectos"];
+      if (usuario?.rol !== "Administrador" && !(usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""))) return { error: "No tienes permiso para modificar proyectos de contratistas." };
+      if (clave === "gosst-proyectos/proyectos") {
+        if (deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.valores.codigo?.trim().toLocaleLowerCase() === datos.valores.codigo?.trim().toLocaleLowerCase())) return { error: "El código del proyecto ya existe." };
+        datos = { ...datos, valores: { ...datos.valores, trabajadores: [...new Set((datos.valores.trabajadores || "").split("|").filter(Boolean))].join("|") } };
+      } else {
+        if (!deEmpresa.some(r => r.id === datos.valores.proyecto && r.clave === "gosst-proyectos/proyectos" && !r.archivado)) return { error: "Selecciona un proyecto activo de esta empresa." };
+        const evidencias = Number(datos.valores.cantidadEvidencias);
+        if (!Number.isInteger(evidencias) || evidencias < 1 || evidencias > datos.archivos.length || (clave.endsWith("/iperc") && datos.archivos.length <= evidencias)) return { error: "Adjunta las evidencias requeridas y el procedimiento adicional para IPERC." };
+        if (datos.estado !== "Pendiente de evaluación" || datos.valores.fechaEvaluacion) return { error: "El envío debe quedar pendiente de evaluación." };
+      }
+    }
     if (datos.id && !actual) return { error: "El registro no pertenece a esta empresa." };
     if (actual && registroProtegido(actual)) return { error: "El registro está formalizado. Utiliza su flujo de corrección o versiones." };
     if (clave === "personas/planes-documentales" || clave === "personas/documentacion") {

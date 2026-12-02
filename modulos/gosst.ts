@@ -1,3 +1,4 @@
+import { seccionesProyectosContratistas } from "./proyectos-contratistas";
 import { informacion, type Modulo } from "./definiciones";
 
 const pendiente = (id: string, titulo: string) => informacion(id, titulo, [{
@@ -34,11 +35,7 @@ export const modulosGosst: Modulo[] = [
     ["documentos-pendientes", "Documentos por completar"],
     ["verificacion-acceso", "Verificación de acceso de trabajadores y vehículos"],
   ]),
-  modulo("proyectos", "Proyectos de contratistas", [
-    ["proyectos", "Proyectos en curso"], ["trabajadores", "Trabajadores asignados"],
-    ["iperc", "Matriz de riesgos (IPERC)"], ["plan-emergencia", "Plan de emergencia"],
-    ["pets", "Procedimiento escrito de trabajo seguro (PETS)"],
-  ]),
+  { ...modulo("proyectos", "Proyectos de contratistas", []), secciones: seccionesProyectosContratistas },
   modulo("trabajadores", "Trabajadores", [
     ["registro", "Registro de trabajadores"], ["hoja-vida", "Hoja de vida"], ["sctr", "SCTR"],
     ["cargo-reglamento", "Cargo reglamento del cliente"], ["epp", "Equipos de protección personal"],

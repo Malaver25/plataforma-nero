@@ -1,4 +1,5 @@
 "use client";
+import ProyectosContratistas from "./proyectos-contratistas";
 import { ArchivosDemo } from "./archivos-demo";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -21,7 +22,7 @@ import ConfiguracionPuestos from "./configuracion-puestos";
 import { SelectorCatalogo } from "./gestor-personas";
 import { etiquetaCatalogo } from "@/modulos/personas-pendientes";
 
-function descargar(archivo: Blob, nombre: string) {
+export function descargar(archivo: Blob, nombre: string) {
   const url = URL.createObjectURL(archivo);
   const enlace = document.createElement("a");
   enlace.href = url;
@@ -38,6 +39,7 @@ export default function PantallaModulo({ moduloId, seccionId }: { moduloId: stri
   const query = useSearchParams().toString();
   const modulo = modulos.find((item) => item.id === moduloId)!;
   const seccion = modulo.secciones.find((item) => item.id === seccionId)!;
+  if (moduloId === "gosst-proyectos" && seccionId !== "configuracion") return <ProyectosContratistas key={empresaActual + seccionId} seccion={seccionId} />;
   return <ContenidoModulo key={empresaActual + moduloId + seccionId + query} modulo={modulo} seccion={seccion} />;
 }
 
