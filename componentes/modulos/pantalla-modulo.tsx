@@ -1,5 +1,10 @@
 "use client";
 import ProyectosContratistas from "./proyectos-contratistas";
+import TrabajadoresContratistas from "./trabajadores-contratistas";
+import ClinicaContratista from "./clinica-contratista";
+import ConductoresContratistas from "./conductores-contratistas";
+import VehiculosContratistas from "./vehiculos-contratistas";
+import { idsDocumentosTrabajador } from "@/modulos/trabajadores-contratistas";
 import { ArchivosDemo } from "./archivos-demo";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -39,7 +44,11 @@ export default function PantallaModulo({ moduloId, seccionId }: { moduloId: stri
   const query = useSearchParams().toString();
   const modulo = modulos.find((item) => item.id === moduloId)!;
   const seccion = modulo.secciones.find((item) => item.id === seccionId)!;
+  if (moduloId === "gosst-vehiculos" && seccionId !== "configuracion") return <VehiculosContratistas key={empresaActual + seccionId} seccion={seccionId} />;
+  if (moduloId === "gosst-conductores" && seccionId !== "configuracion") return <ConductoresContratistas key={empresaActual + seccionId} seccion={seccionId} />;
+  if (moduloId === "gosst-documentos" && seccionId === "clinica") return <ClinicaContratista key={empresaActual} />;
   if (moduloId === "gosst-proyectos" && seccionId !== "configuracion") return <ProyectosContratistas key={empresaActual + seccionId} seccion={seccionId} />;
+  if (moduloId === "gosst-trabajadores" && (seccionId === "registro" || idsDocumentosTrabajador.includes(seccionId))) return <TrabajadoresContratistas key={empresaActual + seccionId} seccion={seccionId} />;
   return <ContenidoModulo key={empresaActual + moduloId + seccionId + query} modulo={modulo} seccion={seccion} />;
 }
 

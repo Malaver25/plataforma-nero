@@ -1,4 +1,8 @@
 import { seccionesProyectosContratistas } from "./proyectos-contratistas";
+import { seccionTrabajador } from "./trabajadores-contratistas";
+import { seccionClinica } from "./clinica-contratista";
+import { seccionConductor } from "./conductores-contratistas";
+import { seccionVehiculo } from "./vehiculos-contratistas";
 import { informacion, type Modulo } from "./definiciones";
 
 const pendiente = (id: string, titulo: string) => informacion(id, titulo, [{
@@ -24,7 +28,7 @@ export function grupoGosst(modulo: string, seccion: string) {
 function modulo(id: string, titulo: string, apartados: [string, string][]): Modulo {
   return {
     id: "gosst-" + id, titulo, descripcion: "Gestión de contratistas. Estructura de navegación en demostración.",
-    secciones: apartados.map(([clave, nombre]) => pendiente(clave, nombre)),
+    secciones: apartados.map(([clave, nombre]) => (id === "trabajadores" ? seccionTrabajador(clave, nombre) : id === "conductores" ? seccionConductor(clave, nombre) : id === "vehiculos" ? seccionVehiculo(clave, nombre) : undefined) || pendiente(clave, nombre)),
   };
 }
 
@@ -46,7 +50,7 @@ export const modulosGosst: Modulo[] = [
     ["identidad", "Documento de identidad"], ["induccion-ssoma", "Inducción SSOMA del cliente"],
     ...capacitacionesGosst.vistas.map(v => [v.id, v.titulo] as [string, string]),
   ]),
-  modulo("documentos", "Documentos generales", [["clinica", "Clínica (Certificación DIGESA)"]]),
+  { ...modulo("documentos", "Documentos generales", []), secciones: [seccionClinica] },
   modulo("conductores", "Conductores", [
     ["registro", "Registro de conductores"], ["licencia", "Licencia de conducir"],
     ["capacitacion-vial", "Certificado de capacitación en normas de tránsito y manejo defensivo"],
