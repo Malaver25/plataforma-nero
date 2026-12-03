@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Registro, type Valores } from "@/contexto/modulos-demo";
@@ -31,7 +32,9 @@ export default function VehiculosContratistas({ seccion, equipos = false }: { se
   const editar = usuario?.rol === "Administrador" || (usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(nivel || ""));
   const esRegistro = (equipos ? seccion === "inicio" : seccion === "registro"), trec = seccion === "poliza-trec";
   const titulo = modulos.find(m => m.id === moduloId)!.secciones.find(s => s.id === seccion)!.titulo;
-  const [editor, setEditor] = useState<{ registro?: Registro } | null>(null);
+  const parametros = useSearchParams();
+  const solicitado = parametros.get("registrar");
+    const [editor, setEditor] = useState<{ inicial?: string; registro?: Registro } | null>(() => editar && !esRegistro && !trec && solicitado && registros.some(r => !r.archivado && r.clave === claveRegistro && r.id === solicitado) ? { inicial: solicitado } : null);
   const [filtro, setFiltro] = useState(filtroVacio), [borrador, setBorrador] = useState(filtroVacio);
   const [pagina, setPagina] = useState(1);
   const [error, setError] = useState("");
@@ -61,18 +64,18 @@ export default function VehiculosContratistas({ seccion, equipos = false }: { se
       <td><AccionesRegistro nombre={esRegistro ? r.valores[identificador] : `${r.valores.codigo || titulo} · ${vehiculoDe(r)?.valores[identificador] || ""}`} detalle={<DetalleDatos datos={detalle(r)} />} editar={!trec && editar && (esRegistro || r.estado === "Pendiente de evaluación") ? () => setEditor({ registro: r }) : undefined} eliminar={usuario?.rol === "Administrador" ? () => eliminar(r.id) : undefined} /></td>
     </tr>)}</tbody></table></div>{!filtrados.length && <p>No hay registros que coincidan con los filtros.</p>}
     <div className="nero-acciones"><span>{filtrados.length} de {propios.length} registros · Página {actual} de {paginas}</span><button className="nero-boton nero-secundario" disabled={actual <= 1} onClick={() => setPagina(actual - 1)}>Anterior</button><button className="nero-boton nero-secundario" disabled={actual >= paginas} onClick={() => setPagina(actual + 1)}>Siguiente</button></div>
-    {editor && !trec && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{titulo}</h2><EditorVehiculo equipos={equipos} seccion={seccion} registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje(esRegistro ? "Registro guardado en demo." : "Documento guardado, pendiente de evaluación."); }} /></ModalRegistro>}
+    {editor && !trec && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{titulo}</h2><EditorVehiculo inicial={editor.inicial} equipos={equipos} seccion={seccion} registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje(esRegistro ? "Registro guardado en demo." : "Documento guardado, pendiente de evaluación."); }} /></ModalRegistro>}
   </section>;
 }
 
-function EditorVehiculo({ seccion, registro, cancelar, guardado, equipos }: { equipos: boolean; seccion: string; registro?: Registro; cancelar: () => void; guardado: () => void }) {
+function EditorVehiculo({ inicial, seccion, registro, cancelar, guardado, equipos }: { inicial?: string; equipos: boolean; seccion: string; registro?: Registro; cancelar: () => void; guardado: () => void }) {
   const { registros, guardar } = useModulosDemo();
   const moduloId = equipos ? "gosst-equipos" : "gosst-vehiculos";
   const claveRegistro = equipos ? claveEquipo : claveVehiculo;
   const identificador = equipos ? "codigo" : "placa";
   const vinculo = equipos ? "equipo" : "vehiculo";
   const etiqueta = equipos ? "Equipo/Herramienta" : "Vehículo/Maquinaria";
-  const [valores, setValores] = useState<Valores>({ ...registro?.valores });
+  const [valores, setValores] = useState<Valores>({ [vinculo]: inicial || "", ...registro?.valores });
   const [error, setError] = useState("");
   const vehiculos = registros.filter(r => r.clave === claveRegistro && !r.archivado);
   const proyectos = registros.filter(r => r.clave === "gosst-proyectos/proyectos" && (!r.archivado || r.id === valores.proyecto));

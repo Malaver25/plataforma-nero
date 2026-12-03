@@ -29,7 +29,7 @@ export function grupoGosst(modulo: string, seccion: string) {
 function modulo(id: string, titulo: string, apartados: [string, string][]): Modulo {
   return {
     id: "gosst-" + id, titulo, descripcion: "Gestión de contratistas. Estructura de navegación en demostración.",
-    secciones: apartados.map(([clave, nombre]) => (id === "trabajadores" ? seccionTrabajador(clave, nombre) : id === "conductores" ? seccionConductor(clave, nombre) : id === "vehiculos" ? seccionVehiculo(clave, nombre) : undefined) || pendiente(clave, nombre)),
+    secciones: apartados.map(([clave, nombre]) => id === "indicadores" ? { id: clave, titulo: nombre, modo: "lectura" } : (id === "trabajadores" ? seccionTrabajador(clave, nombre) : id === "conductores" ? seccionConductor(clave, nombre) : id === "vehiculos" ? seccionVehiculo(clave, nombre) : undefined) || pendiente(clave, nombre)),
   };
 }
 
@@ -68,8 +68,5 @@ export const modulosGosst: Modulo[] = [
     ["circulacion-mtc", "Tarjeta de circulación MTC"],
   ]),
   { ...modulo("equipos", "Equipos y herramientas", []), secciones: seccionesEquipos },
-  ...[["comunicacion", "Comunicación con el cliente"]].map(([id, titulo]) => ({
-    ...modulo(id, titulo, []),
-    secciones: [informacion("inicio", "Vista inicial informativa", [{ titulo: "Levantamiento funcional pendiente", texto: "Los apartados y funcionalidades de este módulo todavía están pendientes de definición. Esta fase incorpora únicamente su acceso y navegación." }])],
-  })),
+  { ...modulo("comunicacion", "Comunicación con el cliente", []), secciones: [{ id: "inicio", titulo: "Comunicados", modo: "lectura" }] },
 ];

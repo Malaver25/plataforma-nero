@@ -89,6 +89,8 @@ Archivos principales: `trabajadores-contratistas.tsx`, `modulos/trabajadores-con
 
 ## Pendiente de confirmación / integración
 
+Comunicación con el cliente ofrece una consulta en `/gestion/gosst-comunicacion/inicio`, seguida de Configuración. Cada lista tiene un contador y se puede desplegar de manera independiente. Lee los registros de la empresa activa con permiso de lectura. Los informativos usan el tipo «Informativo». Los de tipo «Requiere respuesta» se agrupan por su estado almacenado. Un grupo vacío muestra «Sin comunicados» al desplegarlo. La carga de comunicados, el envío de respuestas y el proceso de evaluación quedan pendientes de definición.
+
 - Los once apartados documentales pendientes mantienen sus rutas y no tienen formularios inventados. Fotocheck y sanciones siguen sin fuente; prevencionista se registra en la ficha y la condición de conductor se deriva del módulo Conductores.
 - Criterios y denominador del porcentaje de cumplimiento: se indica no calculable; no se interpreta asignación ni carga de archivos como cumplimiento.
 - Habilitación efectiva, reglas de aprobación documental y cálculo de cumplimiento pendientes. Los trabajos de alto riesgo se asignan, pero no acreditan capacitación ni autorización.
@@ -98,3 +100,11 @@ Archivos principales: `trabajadores-contratistas.tsx`, `modulos/trabajadores-con
 - Validación PROMPT 3: pruebas dirigidas de trabajadores y proyectos, lint (sin errores, dos avisos previos) y build/TypeScript correctos. Chromium no pudo conectarse; interacción visual, móvil y descarga real desde navegador pendientes de comprobación.
 
 Los permisos frontend y la persistencia en memoria no son seguridad ni persistencia de producción. Los cambios sobreviven a la navegación, pero se reinician al recargar.
+
+## Indicadores de contratistas
+
+Las cuatro vistas consultan los registros sin archivar de la empresa activa y las secciones autorizadas. La preferencia local de próximos vencimientos admite entre 1 y 30 días, inicialmente 14. El último día de vigencia está incluido. Registrar y Renovar abren el formulario existente para crear una nueva evidencia vinculada al recurso. Las fichas laborales y formularios pendientes se identifican en la consulta.
+
+El cumplimiento global sigue sin denominador confirmado. La cobertura parcial de proyecto se calcula como 100 × tipos visibles con al menos una versión conforme / tipos documentales de proyecto visibles (IPERC, plan de emergencia y PETS). Se redondea al entero. Los otros niveles muestran cantidades de documentos distintos. Para ser conforme se exige aprobación y vigencia en la fecha consultada, salvo los tipos sin plazo definido (documentación de proyecto y hoja de vida). Una carga pendiente y las renovaciones duplicadas no incrementan la cobertura.
+
+El seguimiento identifica ausencias del catálogo, sin establecer obligaciones legales o particulares. Un documento puede estar aprobado y vencido, por lo que los cuatro grupos pueden solaparse. La verificación consulta la documentación del recurso y, para trabajadores, su documentación como conductor. La asignación procede de los proyectos actuales. No hay historial completo de asignaciones ni fuente de autorizaciones efectivas. Los Excel de demostración incluyen empresa, fecha y datos visibles del informe general, vencimientos o acceso filtrado.

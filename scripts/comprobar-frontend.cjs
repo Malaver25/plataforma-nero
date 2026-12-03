@@ -27,6 +27,10 @@ for (const [id, cantidad] of Object.entries(cantidadesGosst)) {
   assert(modulo, "Módulo GOSST ausente: " + id);
   assert.equal(seccionesPrincipales(modulo).length, cantidad);
   for (const s of modulo.secciones) {
+    if ((id === "comunicacion" && s.id === "inicio") || (id === "indicadores" && s.id !== "configuracion")) {
+      assert.equal(s.modo, "lectura");
+      continue;
+    }
     if (id === "proyectos" && s.id !== "configuracion") continue;
     if (id === "equipos" && s.id !== "configuracion") {
       assert(s.campos.length > 0 && !s.modo && !s.ejemplos.length);

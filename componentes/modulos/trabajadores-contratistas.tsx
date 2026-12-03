@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Registro, type Valores } from "@/contexto/modulos-demo";
@@ -25,7 +26,9 @@ export default function TrabajadoresContratistas({ seccion }: { seccion: string 
   const permiso = permisos?.["gosst-trabajadores/" + seccion] || permisos?.["gosst-trabajadores"];
   const editar = usuario?.rol === "Administrador" || (usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""));
   const personas = catalogoTrabajadores(registros, usuarios, empresaActual);
-  const [formulario, setFormulario] = useState<{ persona?: TrabajadorVista; documento?: Registro } | null>(null);
+  const parametros = useSearchParams();
+  const solicitado = parametros.get("registrar");
+    const [formulario, setFormulario] = useState<{ inicial?: string; persona?: TrabajadorVista; documento?: Registro } | null>(() => editar && seccion !== "registro" && solicitado && registros.some(r => !r.archivado && r.clave === claveTrabajador && r.id === solicitado) ? { inicial: solicitado } : null);
   const [filtro, setFiltro] = useState<FiltroDocumental>({ busqueda: "", evaluacion: "", vigencia: "", actividad: "", desde: "", hasta: "" });
   const [pagina, setPagina] = useState(1);
   const [mensaje, setMensaje] = useState("");
@@ -60,7 +63,7 @@ export default function TrabajadoresContratistas({ seccion }: { seccion: string 
       {seccion === "registro" ? paginaDe(visibles).map(p => <tr key={p.id}><td>{p.nombre}{!p.registro && <small>Vinculado a Personas; ficha laboral por completar</small>}</td><td>{p.valores.tipoDocumento} {p.valores.numeroDocumento || "Sin registrar"}</td><td><span className="nero-estado">{p.estado}</span></td><td>{empresa}</td><td>{String(detallesPersona(p)["Puesto de trabajo"] || "Sin puesto")}</td><td>{edadTrabajador(p.valores.nacimiento || "", hoy) || "Sin registrar"}</td><td><AccionesRegistro nombre={p.nombre} detalle={<DetalleDatos datos={detallesPersona(p)} />} editar={editar ? () => setFormulario({ persona: p }) : undefined} eliminar={p.registro && usuario?.rol === "Administrador" ? () => eliminar(p.id) : undefined} /></td></tr>) : paginaDe(documentos).map(r => <tr key={r.id}><td>{r.valores.codigo}</td><td>{r.valores.fechaRegistro}</td><td>{ids(r.valores.trabajadores).length} trabajador(es)<ul>{personas.filter(p => ids(r.valores.trabajadores).includes(p.id)).map(p => <li key={p.id}>{p.nombre} · {p.estado}</li>)}</ul></td><td>{seccion === "hoja-vida" ? "No aplica" : <>{r.valores.inicioVigencia} — {r.valores.finVigencia}<IndicadoresDocumento evaluacion={r.estado} inicio={r.valores.inicioVigencia} fin={r.valores.finVigencia} /></>}</td><td><DetalleDatos datos={Object.fromEntries(r.archivos.map((f, i) => [(i < Number(r.valores.evidencias) ? "Evidencia " : i < Number(r.valores.evidencias) + Number(r.valores.auxiliares) ? "Auxiliar " : "Comprobante de pago ") + (i + 1), f]))} /></td><td>{r.estado}</td><td>{r.valores.fechaEvaluacion || "Sin evaluar"}</td><td>{r.valores.observaciones || "Sin observaciones"}<p>{r.valores.detalle}</p></td><td><AccionesRegistro nombre={r.nombre} detalle={<DetalleDatos datos={detallesDocumento(r)} />} editar={editar && r.estado === "Pendiente de evaluación" ? () => setFormulario({ documento: r }) : undefined} eliminar={usuario?.rol === "Administrador" ? () => eliminar(r.id) : undefined} /></td></tr>)}
     </tbody></table></div>{!total && <p>No hay registros que coincidan con los filtros.</p>}
     <div className="nero-acciones"><span>{total} registros · Página {actual} de {Math.max(1, Math.ceil(total / 10))}</span><button className="nero-boton nero-secundario" disabled={actual <= 1} onClick={() => setPagina(actual - 1)}>Anterior</button><button className="nero-boton nero-secundario" disabled={actual * 10 >= total} onClick={() => setPagina(actual + 1)}>Siguiente</button></div>
-    {formulario && <ModalRegistro tituloId={id} cerrar={() => setFormulario(null)}><h2 id={id}>{titulo}</h2>{seccion === "registro" ? <FormularioTrabajador persona={formulario.persona} empresa={empresa} cerrar={() => setFormulario(null)} guardado={() => { setFormulario(null); setMensaje("Trabajador y asignaciones guardados en demo."); }} /> : <FormularioDocumentoTrabajador seccion={seccion} registro={formulario.documento} cerrar={() => setFormulario(null)} guardado={() => { setFormulario(null); setMensaje("Documento guardado, pendiente de evaluación."); }} />}</ModalRegistro>}
+    {formulario && <ModalRegistro tituloId={id} cerrar={() => setFormulario(null)}><h2 id={id}>{titulo}</h2>{seccion === "registro" ? <FormularioTrabajador persona={formulario.persona} empresa={empresa} cerrar={() => setFormulario(null)} guardado={() => { setFormulario(null); setMensaje("Trabajador y asignaciones guardados en demo."); }} /> : <FormularioDocumentoTrabajador inicial={formulario.inicial} seccion={seccion} registro={formulario.documento} cerrar={() => setFormulario(null)} guardado={() => { setFormulario(null); setMensaje("Documento guardado, pendiente de evaluación."); }} />}</ModalRegistro>}
   </section>;
 }
 
@@ -96,9 +99,9 @@ function FormularioTrabajador({ persona, empresa, cerrar, guardado }: { persona?
   </form>;
 }
 
-function FormularioDocumentoTrabajador({ seccion, registro, cerrar, guardado }: { seccion: string; registro?: Registro; cerrar: () => void; guardado: () => void }) {
+function FormularioDocumentoTrabajador({ inicial, seccion, registro, cerrar, guardado }: { inicial?: string; seccion: string; registro?: Registro; cerrar: () => void; guardado: () => void }) {
   const { registros, guardar } = useModulosDemo();
-  const [valores, setValores] = useState<Valores>({ meses: ["cargo-reglamento", "epp"].includes(seccion) ? "12" : "1", ...registro?.valores });
+  const [valores, setValores] = useState<Valores>({ trabajadores: inicial || "", meses: ["cargo-reglamento", "epp"].includes(seccion) ? "12" : "1", ...registro?.valores });
   const [actividad, setActividad] = useState(seccion === "inducciones-sst" ? "Activo" : "");
   const cantidad = Number(registro?.valores.evidencias || 0), auxiliares = Number(registro?.valores.auxiliares || 0);
   const [evidencias, setEvidencias] = useState<File[]>(registro?.archivos.slice(0, cantidad) || []);
