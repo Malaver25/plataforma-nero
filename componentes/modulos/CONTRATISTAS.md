@@ -25,6 +25,52 @@ La evaluación se guarda separada de inicio, duración y fin; la vigencia se cal
 - `ModalRegistro` extrae el diálogo existente de acciones, reutilizado para los formularios nuevos; conserva las acciones anteriores.
 - Validación en el contexto demo: permisos de edición, referencias de empresa, documentos requeridos y bloqueo de eliminación por dependencias.
 
+
+
+### Piloto visual de Proyectos de contratistas — 3 de diciembre de 2026
+
+Aplicado únicamente a las cinco vistas operativas. Tabla general de proyectos con búsqueda por código/título, filtro de estado, acciones compartidas y paginación. Indicadores de totales, en curso, finalizados y personas asignadas distintas (sin porcentajes ficticios). Encabezados y acciones superiores; selector explícito en asignaciones/documentos; formularios existentes reutilizados en ModalRegistro. Documentación con recuento, paginación, búsqueda, estados, archivos e historial/versiones en detalles. Tablas desplazables con ancho mínimo para evitar columnas comprimidas en móvil.
+
+Evidencia ejecutada en Chromium aislado, con datos ficticios en memoria y cierre del contexto al terminar: alta y edición de proyecto, edición SST, asignación, resumen, descarga CSV, búsqueda con/sin coincidencias, alta IPERC/plan/PETS con archivos ficticios, detalles documentales, apertura/cancelación de modales y capturas de las cinco vistas en escritorio/móvil. Capturas en evidencias/piloto-proyectos. Los estados sin proyecto seleccionado y sin documentos también están capturados. No se incorporaron semillas permanentes al catálogo.
+
+comprobar-proyectos-contratistas.cjs pasó (relaciones, duplicados, evidencias, fechas, permisos, aislamiento, dependencias y CSV). ESLint sin errores y con dos avisos previos en detalle-operativo.tsx/seguimiento.tsx. TypeScript independiente y build correctos. git diff --check correcto.
+
+Cierre interactivo del piloto verificado en Chromium: descarga individual de evidencias IPERC, plan de emergencia y PETS; filtro Pendiente de evaluación; filtro Vigente sin resultados para documentos sin fechas; restauración del filtro; cancelación y eliminación de los tres documentos; bloqueo de eliminación del proyecto con documentos asociados y eliminación posterior al retirar dependencias. Se usaron registros ficticios temporales en un contexto aislado. No hay estados aprobados disponibles mediante este flujo para probar combinaciones adicionales. La documentación del proyecto no tiene vigencias definidas y conserva el filtro compartido existente. El flujo de corrección documental sigue siendo un nuevo envío; la edición de documentos evaluados no se ha inventado. Configuración propia, habilitación efectiva, fotocheck y sanciones siguen pendientes. El piloto no acredita finalización integral del módulo.
+
+
+
+### Correcciones de legibilidad del piloto — 3 de diciembre de 2026
+
+Se corrigen exclusivamente las vistas de Proyectos de contratistas. Tablas documentales con columnas legibles, observaciones resumidas y recuento de adjuntos; tarjetas documentales en móvil. Detalles conserva el texto completo, archivos (incluso nombres repetidos), metadatos, historial y versiones. Fechas civiles dd/MM/yyyy; instantes con hora local del navegador después de hidratar. Los valores originales y las vigencias permanecen en el contexto.
+
+SelectorBuscable incorpora una presentación compacta opcional con búsqueda, teclado y retirada de selección. Trabajadores asignados muestra directamente identificación disponible, nombre, puesto, asignación y actividad; mantiene resumen, modificación y consolidado. Las pestañas del piloto se distribuyen en filas, sin cortes y con Configuración accesible. Se corrigen títulos, filtros y plurales.
+
+La validación existente de eliminación se expone como motivoNoEliminar en el contexto, se reutiliza antes de confirmar y vuelve a ejecutarse al eliminar. AccionesRegistro admite el motivo de bloqueo opcional. Esta presentación se consume solo en el piloto. No se agregaron condiciones de negocio ni estados de aprobación.
+
+Verificado en Chromium con datos ficticios aislados: búsqueda y cierre del selector, tabla de asignados, fechas legibles, plural de una asignación, recuento de tres archivos (dos con el mismo nombre) y descarga de los tres, filas compactas, tarjetas móviles, ausencia de desbordamiento de página, acciones accesibles, navegación a Configuración y confirmación deshabilitada por dependencia. Las capturas anteriores se conservan; las cuatro nuevas están en evidencias/piloto-proyectos/correcciones (01-proyectos-escritorio.png, 02-trabajadores-escritorio.png, 03-iperc-escritorio.png, 04-iperc-movil.png).
+
+Pruebas de proyectos y regresión de flujos correctas tras extraer la validación compartida. Lint, compilación y TypeScript del build correctos, con los dos avisos de ESLint previos. Sin nuevas reglas de acceso, evaluación o Configuración. Los pendientes funcionales anteriores siguen documentados.
+
+
+
+### Centralización de presentación del piloto — 3 de diciembre de 2026
+
+La navegación de Proyectos de contratistas distribuye sus seis apartados en seis columnas en escritorio; Configuración comparte la fila. En tamaños menores usa dos/tres columnas con etiquetas completas. El cambio se limita al piloto.
+
+| Patrón | Implementación reutilizada o centralizada |
+|---|---|
+| Encabezados e indicadores | EncabezadoApartado e IndicadoresApartado en presentacion-compartida.tsx |
+| Filtros | BarraFiltros en presentacion-compartida.tsx; FiltrosDocumentales conserva controles y semántica existentes |
+| Tablas y tarjetas móviles | TablaResponsiva y TarjetaRegistro en presentacion-compartida.tsx; columnas y datos siguen definidos por el módulo |
+| Estados vacíos y paginación | EstadoVacio, Paginacion y paginaVisible en presentacion-compartida.tsx |
+| Fechas | useFormatoFechas y fechaVisible en formato-fechas.ts; se conserva la distinción entre fecha civil e instante local |
+| Adjuntos | ResumenAdjuntos y datosAdjuntos en presentacion-compartida.tsx; DetalleDatos mantiene las descargas de File |
+| Selectores, acciones y formularios | SelectorBuscable compacto, AccionesRegistro, ModalRegistro, ArchivosDemo y FormularioRegistro existentes |
+
+Las cinco vistas operativas consumen estos patrones según su función. Se extrajeron elementos visuales y formato; los cálculos de indicadores, filtros de datos, permisos, relaciones y operaciones permanecen en la vista y contexto existentes. No hay adopción visual en los otros módulos.
+
+Validación ejecutada: prueba de Proyectos de contratistas; pruebas focalizadas de límites y botones de paginación (cero, diez, once y treinta registros), fechas civiles/instantes/hidratación y archivos homónimos. Chromium verificó las cinco vistas con datos ficticios, selección, asignación, alta documental, detalles, descargas, tarjetas móviles y bloqueo de eliminación. Las seis pestañas comparten fila a 1024 y 1440 px; Configuración accesible a 390 px. Lint sin errores (dos avisos anteriores), TypeScript y build correctos; git diff --check correcto. Los pendientes de negocio previamente documentados conservan su estado.
+
 ## Documentación de trabajadores — PROMPT 3
 
 - Conservados los 18 apartados funcionales y Configuración al final (19 rutas; las cinco capacitaciones conservan su navegación interna).

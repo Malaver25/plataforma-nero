@@ -25,6 +25,7 @@ export type Opcion = { id: string; nombre: string };
 export type RevisionLocal = { id: string; empresaId: string; usuarioId: string; revisorId: string; fecha: string; nota: string };
 type Contexto = {
   eliminarEstructura: (tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) => string | undefined;
+  motivoNoEliminar: (id: string) => string | undefined;
   eliminar: (id: string) => string | undefined;
   revisiones: RevisionLocal[];
   registrarRevision: (usuarioId: string, nota: string) => string | undefined;
@@ -277,7 +278,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     if (deEmpresa.some(r => contiene(r.valores) || contiene(r.versiones)) || revisiones.some(r => r.empresaId === empresaActual && contiene(r)) || Object.entries(configuraciones).some(([k,v]) => k.startsWith(empresaActual + ":") && contiene(v))) return "El registro tiene documentos, configuraciones o actividad vinculados. No se puede eliminar.";
     return eliminarEntidad(tipo, id).error;
   }
-  function eliminar(id: string) {
+  function motivoNoEliminar(id: string) {
     const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
     if (usuario?.rol !== "Administrador") return "Solo el administrador de esta empresa puede eliminar registros.";
     const registro = deEmpresa.find(r => r.id === id);
@@ -288,6 +289,10 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     const dependiente = deEmpresa.find(r => r.id !== id && (contiene(r.valores) || contiene(r.versiones)));
     if (dependiente) return `No se puede eliminar: «${dependiente.nombre}» conserva una referencia a este registro, incluso si está archivado.`;
     if (Object.entries(configuraciones).some(([k,v]) => k.startsWith(empresaActual + ":") && contiene(v))) return "Este registro se utiliza en la configuración de la empresa.";
+  }
+  function eliminar(id: string) {
+    const motivo = motivoNoEliminar(id);
+    if (motivo) return motivo;
     setRegistros(actuales => actuales.filter(r => !(r.id === id && r.empresaId === empresaActual)));
   }
   function archivar(id: string) {
@@ -361,7 +366,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     return { id: mapa.get(id) };
   }
 
-  return <DatosModulos.Provider value={{ eliminarEstructura, eliminar, revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
+  return <DatosModulos.Provider value={{ eliminarEstructura, eliminar, motivoNoEliminar, revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
 }
 export function useModulosDemo() {
   const contexto = useContext(DatosModulos);

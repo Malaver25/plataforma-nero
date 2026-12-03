@@ -16,7 +16,7 @@ export default function PestanasModulo() {
   const idActiva = grupo?.id ?? (activa?.modo === "configuracion" ? "configuracion" : activa?.id);
   const vistaActiva = modulo.id === "organizacion" ? vistaOrganizacion(activa?.id || "") : activa?.id === "configuracion-puestos" ? "configuracion" : activa?.id;
   return <>
-    <nav className="nero-pestanas" aria-label={"Apartados de " + modulo.titulo}>{seccionesPrincipales(modulo).map((seccion) => <Link key={seccion.id} href={rutaSeccion(modulo.id, seccion.id)} aria-current={idActiva === seccion.id ? "page" : undefined}>{seccion.titulo}</Link>)}</nav>
+    <nav className={modulo.id === "gosst-proyectos" ? "nero-pestanas grid grid-cols-2 overflow-visible sm:grid-cols-3 lg:grid-cols-6" : "nero-pestanas"} aria-label={"Apartados de " + modulo.titulo}>{seccionesPrincipales(modulo).map((seccion) => <Link className={modulo.id === "gosst-proyectos" ? "flex min-w-0 items-center justify-center break-words text-center whitespace-normal" : undefined} key={seccion.id} href={rutaSeccion(modulo.id, seccion.id)} aria-current={idActiva === seccion.id ? "page" : undefined}>{seccion.titulo}</Link>)}</nav>
     {grupo?.vistas && <section className="nero-tarjeta nero-seccion" aria-label={"Vistas de " + grupo.titulo}>
       <p className="nero-sobretitulo">{grupo.titulo}</p>
       <nav className="nero-acciones" aria-label={"Vistas de " + grupo.titulo}>{grupo.vistas.map(vista => <Link key={vista.id} href={rutaSeccion(modulo.id, vista.id)} className={vistaActiva === vista.id ? "nero-boton" : "nero-boton nero-secundario"} aria-current={vistaActiva === vista.id ? "page" : undefined}>{vista.titulo}</Link>)}</nav>
