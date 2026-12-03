@@ -89,6 +89,8 @@ Archivos principales: `trabajadores-contratistas.tsx`, `modulos/trabajadores-con
 
 ## Pendiente de confirmación / integración
 
+Comunicación con el cliente ofrece una consulta en `/gestion/gosst-comunicacion/inicio`, seguida de Configuración. Cada lista tiene un contador y se puede desplegar de manera independiente. Lee los registros de la empresa activa con permiso de lectura. Los informativos usan el tipo «Informativo». Los de tipo «Requiere respuesta» se agrupan por su estado almacenado. Un grupo vacío muestra «Sin comunicados» al desplegarlo. La carga de comunicados, el envío de respuestas y el proceso de evaluación quedan pendientes de definición.
+
 - Los once apartados documentales pendientes mantienen sus rutas y no tienen formularios inventados. Fotocheck y sanciones siguen sin fuente; prevencionista se registra en la ficha y la condición de conductor se deriva del módulo Conductores.
 - Criterios y denominador del porcentaje de cumplimiento: se indica no calculable; no se interpreta asignación ni carga de archivos como cumplimiento.
 - Habilitación efectiva, reglas de aprobación documental y cálculo de cumplimiento pendientes. Los trabajos de alto riesgo se asignan, pero no acreditan capacitación ni autorización.

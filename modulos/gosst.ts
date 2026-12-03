@@ -68,8 +68,5 @@ export const modulosGosst: Modulo[] = [
     ["circulacion-mtc", "Tarjeta de circulación MTC"],
   ]),
   { ...modulo("equipos", "Equipos y herramientas", []), secciones: seccionesEquipos },
-  ...[["comunicacion", "Comunicación con el cliente"]].map(([id, titulo]) => ({
-    ...modulo(id, titulo, []),
-    secciones: [informacion("inicio", "Vista inicial informativa", [{ titulo: "Levantamiento funcional pendiente", texto: "Los apartados y funcionalidades de este módulo todavía están pendientes de definición. Esta fase incorpora únicamente su acceso y navegación." }])],
-  })),
+  { ...modulo("comunicacion", "Comunicación con el cliente", []), secciones: [{ id: "inicio", titulo: "Comunicados", modo: "lectura" }] },
 ];
