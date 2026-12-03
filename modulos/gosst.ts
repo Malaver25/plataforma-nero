@@ -29,7 +29,7 @@ export function grupoGosst(modulo: string, seccion: string) {
 function modulo(id: string, titulo: string, apartados: [string, string][]): Modulo {
   return {
     id: "gosst-" + id, titulo, descripcion: "Gestión de contratistas. Estructura de navegación en demostración.",
-    secciones: apartados.map(([clave, nombre]) => (id === "trabajadores" ? seccionTrabajador(clave, nombre) : id === "conductores" ? seccionConductor(clave, nombre) : id === "vehiculos" ? seccionVehiculo(clave, nombre) : undefined) || pendiente(clave, nombre)),
+    secciones: apartados.map(([clave, nombre]) => id === "indicadores" ? { id: clave, titulo: nombre, modo: "lectura" } : (id === "trabajadores" ? seccionTrabajador(clave, nombre) : id === "conductores" ? seccionConductor(clave, nombre) : id === "vehiculos" ? seccionVehiculo(clave, nombre) : undefined) || pendiente(clave, nombre)),
   };
 }
 

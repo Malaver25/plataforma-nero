@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
@@ -18,7 +19,10 @@ export default function ClinicaContratista() {
   const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
   const nivel = permisos?.[claveClinica] || permisos?.["gosst-documentos"];
   const editar = usuario?.rol === "Administrador" || (usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(nivel || ""));
-  const [editor, setEditor] = useState<{ registro?: Registro } | null>(null);
+  const parametros = useSearchParams();
+  const solicitado = parametros.get("registrar");
+  const anterior = registros.find(r => !r.archivado && r.clave === claveClinica && r.id === parametros.get("anterior"));
+    const [editor, setEditor] = useState<{ inicial?: string; registro?: Registro } | null>(() => editar && solicitado === empresaActual ? { inicial: anterior?.valores.razonSocial } : null);
   const [borrador, setBorrador] = useState(filtroInicial);
   const [aplicado, setAplicado] = useState(filtroInicial);
   const [error, setError] = useState("");
@@ -48,14 +52,14 @@ export default function ClinicaContratista() {
     </tr>)}</tbody></table></div>
     {!resultado.registros.length && <p>No hay certificados que coincidan con los filtros aplicados.</p>}
     <div className="nero-acciones"><span>{resultado.registros.length} de {resultado.total} registros · Página {actual} de {paginas}</span><button className="nero-boton nero-secundario" disabled={actual <= 1} onClick={() => setPagina(actual - 1)}>Anterior</button><button className="nero-boton nero-secundario" disabled={actual >= paginas} onClick={() => setPagina(actual + 1)}>Siguiente</button></div>
-    {editor && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{editor.registro ? "Editar" : "Registrar"} certificado DIGESA</h2><FormularioClinica registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje("Certificado guardado en la demostración, pendiente de evaluación."); }} /></ModalRegistro>}
+    {editor && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{editor.registro ? "Editar" : "Registrar"} certificado DIGESA</h2><FormularioClinica inicial={editor.inicial} registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje("Certificado guardado en la demostración, pendiente de evaluación."); }} /></ModalRegistro>}
   </section>;
 }
 
-function FormularioClinica({ registro, cancelar, guardado }: { registro?: Registro; cancelar: () => void; guardado: () => void }) {
+function FormularioClinica({ inicial, registro, cancelar, guardado }: { inicial?: string; registro?: Registro; cancelar: () => void; guardado: () => void }) {
   const { guardar } = useModulosDemo();
   const [inicio, setInicio] = useState(registro?.valores.inicioVigencia || "");
-  const [razonSocial, setRazonSocial] = useState(registro?.valores.razonSocial || "");
+  const [razonSocial, setRazonSocial] = useState(registro?.valores.razonSocial || inicial || "");
   const [archivos, setArchivos] = useState<File[]>(registro?.archivos || []);
   const [error, setError] = useState("");
   const id = useId();

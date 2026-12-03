@@ -1,4 +1,5 @@
 "use client";
+import IndicadoresContratistas from "./indicadores-contratistas";
 import ProyectosContratistas from "./proyectos-contratistas";
 import TrabajadoresContratistas from "./trabajadores-contratistas";
 import ClinicaContratista from "./clinica-contratista";
@@ -45,6 +46,7 @@ export default function PantallaModulo({ moduloId, seccionId }: { moduloId: stri
   const query = useSearchParams().toString();
   const modulo = modulos.find((item) => item.id === moduloId)!;
   const seccion = modulo.secciones.find((item) => item.id === seccionId)!;
+  if (moduloId === "gosst-indicadores" && seccionId !== "configuracion") return <IndicadoresContratistas key={empresaActual + seccionId} seccion={seccionId} titulo={seccion.titulo} />;
   if (moduloId === "gosst-comunicacion" && seccionId === "inicio") return <ComunicacionContratistas key={empresaActual} />;
   if (moduloId === "gosst-equipos" && seccionId !== "configuracion") return <VehiculosContratistas equipos key={empresaActual + seccionId} seccion={seccionId} />;
   if (moduloId === "gosst-vehiculos" && seccionId !== "configuracion") return <VehiculosContratistas key={empresaActual + seccionId} seccion={seccionId} />;

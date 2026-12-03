@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
@@ -20,7 +21,9 @@ export default function ConductoresContratistas({ seccion }: { seccion: string }
   const permisos = puestos.find(p => p.id === usuario?.puestoId && p.empresaId === empresaActual)?.permisos;
   const permiso = permisos?.["gosst-conductores/" + seccion] || permisos?.["gosst-conductores"];
   const editar = usuario?.rol === "Administrador" || (usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(permiso || ""));
-  const [editor, setEditor] = useState<{ registro?: Registro } | null>(null);
+  const parametros = useSearchParams();
+  const solicitado = parametros.get("registrar");
+    const [editor, setEditor] = useState<{ inicial?: string; registro?: Registro } | null>(() => editar && seccion !== "registro" && solicitado && registros.some(r => !r.archivado && r.clave === claveConductor && r.id === solicitado) ? { inicial: solicitado } : null);
   const [filtro, setFiltro] = useState<FiltroDocumental>({ busqueda: "", evaluacion: "", vigencia: "", actividad: "", desde: "", hasta: "" });
   const [pagina, setPagina] = useState(1);
   const [mensaje, setMensaje] = useState("");
@@ -51,14 +54,14 @@ export default function ConductoresContratistas({ seccion }: { seccion: string }
       <td><AccionesRegistro nombre={personaDe(r)?.nombre || r.nombre} detalle={<DetalleDatos datos={detalle(r)} />} editar={editar && (esRegistro || r.estado === "Pendiente de evaluación") ? () => setEditor({ registro: r }) : undefined} eliminar={usuario?.rol === "Administrador" ? () => eliminar(r.id) : undefined} /></td>
     </tr>)}</tbody></table></div>{!filtrados.length && <p>No hay registros que coincidan con los filtros.</p>}
     <div className="nero-acciones"><span>{filtrados.length} de {propios.length} registros · Página {actual} de {paginas}</span><button className="nero-boton nero-secundario" disabled={actual <= 1} onClick={() => setPagina(actual - 1)}>Anterior</button><button className="nero-boton nero-secundario" disabled={actual >= paginas} onClick={() => setPagina(actual + 1)}>Siguiente</button></div>
-    {editor && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{titulo}</h2><FormularioConductor seccion={seccion} registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje(esRegistro ? "Conductor guardado en demo." : "Documento guardado, pendiente de evaluación."); }} /></ModalRegistro>}
+    {editor && <ModalRegistro tituloId={id} cerrar={() => setEditor(null)}><h2 id={id}>{titulo}</h2><FormularioConductor inicial={editor.inicial} seccion={seccion} registro={editor.registro} cancelar={() => setEditor(null)} guardado={() => { setEditor(null); setMensaje(esRegistro ? "Conductor guardado en demo." : "Documento guardado, pendiente de evaluación."); }} /></ModalRegistro>}
   </section>;
 }
 
-function FormularioConductor({ seccion, registro, cancelar, guardado }: { seccion: string; registro?: Registro; cancelar: () => void; guardado: () => void }) {
+function FormularioConductor({ inicial, seccion, registro, cancelar, guardado }: { inicial?: string; seccion: string; registro?: Registro; cancelar: () => void; guardado: () => void }) {
   const { registros, guardar } = useModulosDemo();
   const esRegistro = seccion === "registro";
-  const [seleccion, setSeleccion] = useState(registro?.valores[esRegistro ? "trabajador" : "conductor"] || "");
+  const [seleccion, setSeleccion] = useState(registro?.valores[esRegistro ? "trabajador" : "conductor"] || inicial || "");
   const [licencias, setLicencias] = useState(ids(registro?.valores.licencias));
   const [tipo, setTipo] = useState(registro?.valores.tipoLicencia || "");
   const [actividad, setActividad] = useState("Activo");
