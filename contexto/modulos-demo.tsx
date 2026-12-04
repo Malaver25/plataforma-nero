@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useCallback, useState, type ReactNode } from "react";
 import { useDemo } from "./demostracion";
-import { buscarSeccion, modulos, type Campo } from "@/modulos/catalogo";
+import { buscarSeccion, type Campo } from "@/modulos/catalogo";
 import { stock, registroProtegido, transiciones, validarTransicion } from "@/modulos/flujos";
 import { destinatariosDocumento } from "@/modulos/documentacion-personas";
 import { claveConfiguracionPuestos, escalasRiesgoPuesto } from "@/modulos/configuracion-puestos";
@@ -13,6 +13,8 @@ import { claveConductor } from "@/modulos/conductores-contratistas";
 import { claveEquipo, codigoEquipo } from "@/modulos/equipos-contratistas";
 import { claveVehiculo, placaNormalizada } from "@/modulos/vehiculos-contratistas";
 import { fechaValida, finVigencia } from "@/modulos/vigencia-documental";
+import { registrosIniciales } from "@/datos-demo/registros";
+import type { ModulosDemo } from "@/almacenamiento/modelo-demo";
 
 export type Valores = Record<string, string>;
 export type Registro = {
@@ -24,6 +26,8 @@ export type Registro = {
 export type Opcion = { id: string; nombre: string };
 export type RevisionLocal = { id: string; empresaId: string; usuarioId: string; revisorId: string; fecha: string; nota: string };
 type Contexto = {
+  persistencia: ModulosDemo;
+  restaurarPersistencia: (datos: ModulosDemo) => void;
   eliminarEstructura: (tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) => string | undefined;
   motivoNoEliminar: (id: string) => string | undefined;
   eliminar: (id: string) => string | undefined;
@@ -39,33 +43,15 @@ type Contexto = {
   clonarProyecto: (id: string, nombre: string, inicio: string) => { id?: string; error?: string };
 };
 
-function idEjemplo(clave: string, indice = 0) { return "norte-" + clave.replace("/", "-") + "-" + indice; }
-const registrosIniciales: Registro[] = modulos.flatMap((modulo) => modulo.secciones.flatMap((seccion) =>
-  (seccion.ejemplos || []).map((nombre, indice) => {
-    const valores: Valores = {};
-    for (const campo of seccion.campos || []) {
-      if (campo.referencia) {
-        const fijas: Record<string, string> = { usuarios: "admin-norte", sedes: "lima-norte", procesos: "gestion-norte" };
-        valores[campo.id] = fijas[campo.referencia] || (buscarSeccion(campo.referencia)?.ejemplos?.length ? idEjemplo(campo.referencia) : "");
-      } else if (campo.opciones) valores[campo.id] = campo.opciones[0];
-      else if (campo.tipo === "casilla") valores[campo.id] = "no";
-      else if (campo.tipo === "numero") valores[campo.id] = String(campo.minimo || 0);
-      else if (campo.tipo === "fecha") valores[campo.id] = campo.id === "fechaFin" ? "2026-12-18" : "2026-11-19";
-      else if (campo.id === "version") valores[campo.id] = "1.0";
-      else if (campo.id === "codigo") valores[campo.id] = "DEMO-" + (indice + 1);
-      else if (campo.tipo === "area") valores[campo.id] = "Contenido ficticio para revisar el flujo de trabajo.";
-      else valores[campo.id] = "";
-    }
-    return { id: idEjemplo(modulo.id + "/" + seccion.id, indice), empresaId: "norte", clave: modulo.id + "/" + seccion.id, nombre, estado: seccion.estados?.[0] || "Pendiente", valores, archivado: false, archivos: [], historial: [] };
-  })
-));
-
 const DatosModulos = createContext<Contexto | null>(null);
 export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
   const { empresaActual, usuarios, sedes, procesos, usuarioActual, puestos, eliminarEntidad } = useDemo();
   const [revisiones, setRevisiones] = useState<RevisionLocal[]>([]);
   const [registros, setRegistros] = useState<Registro[]>(registrosIniciales);
   const [configuraciones, setConfiguraciones] = useState<Record<string, Valores>>({});
+  const restaurarPersistencia = useCallback((datos: ModulosDemo) => {
+    setRegistros(datos.registros); setRevisiones(datos.revisiones); setConfiguraciones(datos.configuraciones);
+  }, []);
   const deEmpresa = registros.filter((item) => item.empresaId === empresaActual);
 
   function opcionesCampo(campo: Campo, valores: Valores = {}): Opcion[] {
@@ -366,7 +352,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     return { id: mapa.get(id) };
   }
 
-  return <DatosModulos.Provider value={{ eliminarEstructura, eliminar, motivoNoEliminar, revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
+  return <DatosModulos.Provider value={{ persistencia: { registros, revisiones, configuraciones }, restaurarPersistencia, eliminarEstructura, eliminar, motivoNoEliminar, revisiones: revisiones.filter(r => r.empresaId === empresaActual), registrarRevision, registros: deEmpresa, configuraciones, opcionesCampo, guardar, archivar, configurar, actuar, nuevaVersion, clonarProyecto }}>{children}</DatosModulos.Provider>;
 }
 export function useModulosDemo() {
   const contexto = useContext(DatosModulos);

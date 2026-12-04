@@ -100,7 +100,7 @@ export default function VistaConsulta({ clave }: { clave: string }) {
     columnas = ["Archivo adjunto", "Apartado", "Tamaño temporal"];
     filas = registros.flatMap((item) => item.archivos.map((archivo) => [archivo.name, item.clave, datosTamano(archivo.size)]));
     const total = registros.reduce((acumulado, item) => acumulado + item.archivos.reduce((suma, archivo) => suma + archivo.size, 0), 0);
-    descripcion = "Archivos actualmente en memoria: " + datosTamano(total) + ". Se perderán al recargar; no es espacio usado en un servidor.";
+    descripcion = "Archivos actualmente en memoria: " + datosTamano(total) + ". Se conservan localmente al completar el guardado; esta cifra no mide la cuota de IndexedDB ni espacio usado en un servidor.";
   }
 
   return <section className="nero-tarjeta">

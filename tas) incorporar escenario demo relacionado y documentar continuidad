@@ -1,0 +1,12 @@
+ AGENTS.md                                       |  1 [32m+[m
+ README.md                                       |  2 [32m+[m[31m-[m
+ componentes/modulos/CONTRATISTAS.md             |  8 [32m++++++++[m
+ contexto/modulos-demo.tsx                       | 11 [32m++++++++++[m[31m-[m
+ scripts/comprobar-clinica-contratista.cjs       |  2 [32m++[m
+ scripts/comprobar-conductores-contratistas.cjs  |  2 [32m++[m
+ scripts/comprobar-equipos-contratistas.cjs      |  2 [32m++[m
+ scripts/comprobar-flujos.cjs                    |  2 [32m++[m
+ scripts/comprobar-proyectos-contratistas.cjs    |  2 [32m++[m
+ scripts/comprobar-trabajadores-contratistas.cjs |  2 [32m++[m
+ scripts/comprobar-vehiculos-contratistas.cjs    |  2 [32m++[m
+ 11 files changed, 34 insertions(+), 2 deletions(-)

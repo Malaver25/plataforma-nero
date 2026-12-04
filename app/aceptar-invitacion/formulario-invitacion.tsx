@@ -33,7 +33,7 @@ export default function FormularioInvitacion() {
   if (!empresa || !invitado || invitado.estado !== "Pendiente") return (
     <section className="nero-tarjeta">
       <h1>Invitación no disponible</h1>
-      <p>La invitación de prueba no existe, ya fue aceptada o se reinició al recargar.</p>
+      <p>La invitación de prueba no existe, ya fue aceptada o se restablecieron los datos demo.</p>
       <Link className="nero-enlace" href="/plataforma/empresas">Volver a empresas</Link>
     </section>
   );

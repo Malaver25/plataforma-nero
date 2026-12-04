@@ -2,6 +2,8 @@
 
 Corte 3 de diciembre de 2026. Rama nero. Revisión estática del catálogo final, despachadores, componentes compartidos, documentación y fuentes de pruebas. El árbol estaba limpio al inicio.
 
+Actualización de infraestructura del 4 de diciembre: se incorpora persistencia local demo en IndexedDB. Las menciones a archivos o datos solo en memoria describen el corte original y quedan sustituidas, para persistencia, por [almacenamiento/README.md](almacenamiento/README.md). No cambian las clasificaciones funcionales ni se acredita validación visual adicional. Estado vigente: [ESTADO-PROYECTO.md](ESTADO-PROYECTO.md).
+
 ## Criterio y límites
 
 FUNCIONAL acredita operaciones demo respaldadas por código y pruebas existentes. PARCIAL indica operaciones presentes con límites o cobertura incompleta. VACÍO identifica contenido únicamente informativo, incluso cuando es intencional. PENDIENTE DE CONFIRMACIÓN requiere especificaciones. NO VERIFICADO conserva explícitamente la incertidumbre de vistas especializadas sin suficiente comprobación individual. Las pruebas mencionadas son evidencia de código de prueba; no se ejecutaron en esta auditoría. No se auditó navegación masiva ni se usó HTTP 200 como validación.

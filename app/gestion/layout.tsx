@@ -6,7 +6,7 @@ export default function GestionLayout({ children }: { children: React.ReactNode 
   return (
     <EstructuraAplicacion area="empresa">
       <div className="nero-contenido">
-        <p className="nero-demo">Demostración · Solo datos ficticios. Los cambios se reinician al recargar; acceso y permisos reales pendientes.</p>
+        <p className="nero-demo">Demostración · Solo datos ficticios. Los cambios se guardan en este navegador; acceso y permisos reales pendientes.</p>
         <Suspense fallback={null}><PestanasModulo /></Suspense>
         {children}
       </div>

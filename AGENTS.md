@@ -8,6 +8,7 @@
 - Current development phase: complete and validate the frontend in demo mode.
 - Future development phase: backend, API and database integration.
 - Active development branch: `nero`.
+- Al iniciar cada sesión, consultar `ESTADO-PROYECTO.md`; al finalizar cada tarea de desarrollo, actualizarlo con avances, validaciones, limitaciones y la siguiente tarea concreta.
 - Preserve existing routes, module structure and data relationships.
 - Preserve internal identifiers, including `nero-*` and existing CSS variables, unless explicitly requested otherwise.
 
@@ -151,7 +152,9 @@ All action buttons must include accessible labels and tooltips.
 ## 9. Current frontend phase
 
 - Do not implement backend services, APIs or database connections unless explicitly requested.
-- Preserve existing demo persistence behavior.
+- Conservar la persistencia local demo mediante `almacenamiento/` y el enlace a los contextos existentes. IndexedDB guarda datos estructurados y adjuntos; localStorage se limita a preferencias no sensibles.
+- Inicializar semillas solo si no existe una instantánea local; nunca regenerar registros eliminados al recargar. Restablecer únicamente con confirmación y alcance explícito de todas las empresas locales.
+- Mantener versionado, migraciones, transacciones atómicas, control de revisiones entre pestañas y avisos visibles ante fallos de capacidad o acceso. No declarar guardado antes de confirmar la transacción.
 - Maintain consistency between related modules.
 - Validate required fields and references.
 - Prevent invalid records and unintended duplicates.
@@ -166,6 +169,7 @@ These restrictions remain active until the project owner explicitly starts the b
 ## 10. Security
 
 - Never expose credentials, secrets, tokens or sensitive environment variables.
+- La persistencia de desarrollo admite exclusivamente datos y archivos ficticios. No almacenar contraseñas, credenciales, tokens ni información personal o empresarial real. El aislamiento local no proporciona seguridad de producción.
 - Do not introduce hardcoded production credentials.
 - Respect existing company isolation and permission rules.
 - Validate user input.

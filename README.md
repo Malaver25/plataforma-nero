@@ -12,13 +12,24 @@ Las antiguas rutas /panel, /panel/configuracion y /panel/usuarios redirigen a su
 
 ## Estado del proyecto
 
-Hay 16 módulos de gestión y una página de inicio. El catálogo incluye pantallas adicionales para cubrir apartados del documento SOFIDYA; el número de pestañas se obtiene del catálogo. Las pantallas de gestión permiten crear y editar registros ficticios, buscar, filtrar, consultar detalles, archivar, restaurar y exportar CSV. Los campos y estados están definidos por módulo. Los archivos se mantienen como objetos File en memoria y se pueden descargar durante la sesión.
+Hay 24 módulos de gestión (16 generales y 8 de Gestión de contratistas) y una página de inicio. El catálogo incluye 187 apartados auditados; este recuento no acredita su finalización. Consulta [ESTADO-PROYECTO.md](ESTADO-PROYECTO.md) para retomar el desarrollo y [AUDITORIA-FRONTEND.md](AUDITORIA-FRONTEND.md) para el estado por apartado. Las pantallas de gestión permiten crear y editar registros ficticios, buscar, filtrar, consultar detalles, archivar, restaurar y exportar CSV. Los campos y estados están definidos por módulo. Los archivos demo se recuperan como objetos File desde IndexedDB y pueden descargarse tras recargar.
 
 Las sedes, procesos, puestos y usuarios forman la base de organización. Las referencias entre módulos permiten relacionar documentos y registros, auditorías y hallazgos, proyectos e hitos, entre otros.
 
-Todo sigue siendo una demostración: los datos se conservan al navegar y se reinician al recargar. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. No hay autenticación, autorización en el servidor, base de datos, almacenamiento de archivos ni correo real.
+Todo sigue siendo una demostración: los datos ficticios y adjuntos se conservan localmente en IndexedDB al navegar, recargar o reabrir el mismo navegador, una vez confirmado el guardado. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. No hay autenticación, autorización en el servidor, base de datos remota, almacenamiento de archivos en servidor ni correo real.
 
 Los portales de terceros y el canal de denuncias tienen vistas internas de simulación; todavía no se publican ni autentican externos. Campus permite recursos propios temporales, matrícula y progreso de prueba; no integra un proveedor ni emite certificados oficiales. Analytics y verificación de accesos continúan sin servicio real. La sección de facturas registra información; no emite comprobantes.
+
+
+## Almacenamiento de demostración
+
+Los 24 módulos comparten la capa documentada en [almacenamiento/README.md](almacenamiento/README.md). IndexedDB guarda ambos contextos y sus archivos en una transacción. localStorage solo se utiliza para preferencias no sensibles. Los datos iniciales se crean una vez: los registros eliminados no reaparecen al recargar.
+
+Espera a «Cambios guardados en este navegador» antes de cerrar. Ante errores de cuota o acceso, la última copia permanece intacta y los cambios pendientes se mantienen en memoria con un aviso y opción de reintento. Dos pestañas no sobrescriben silenciosamente sus cambios: una revisión desactualizada bloquea el guardado.
+
+«Restablecer datos de demostración» solicita confirmación y reemplaza los datos y archivos de todas las empresas de este origen/perfil por los ejemplos iniciales. No afecta otros navegadores ni preferencias visuales. El almacenamiento puede desaparecer si el navegador lo borra; no es un respaldo permanente. Usa únicamente información y archivos ficticios: no guardes datos reales, contraseñas, credenciales ni tokens. La separación local por empresa no es seguridad de producción.
+
+Prueba focalizada: `node scripts/comprobar-persistencia-demo.cjs`. La prueba usa IndexedDB simulado; la comprobación real de cierre/reapertura del navegador se registra por separado en ESTADO-PROYECTO.md.
 
 ## Flujos ampliados del frontend
 
@@ -36,7 +47,7 @@ Los portales de terceros y el canal de denuncias tienen vistas internas de simul
 - Proyectos: avance consolidado, vínculos de hitos y tareas, calendario y copia como plantilla con fechas desplazadas y progreso reiniciado.
 - Formación y ayuda: asistencia, catálogo interno, matrícula, videos temporales, recursos de lectura y validación del formulario de cambio de contraseña sin almacenar credenciales.
 
-Los detalles y formularios aceptan enlaces con `?registro=ID` y `?crear=1`. Los enlaces dejan de encontrar registros creados en la sesión después de recargar, porque todavía no existe persistencia.
+Los detalles y formularios aceptan enlaces con `?registro=ID` y `?crear=1`. Los enlaces siguen resolviendo registros guardados en este origen y perfil del navegador, salvo eliminación o restablecimiento de la demo.
 
 ## Recorridos para revisar
 
@@ -69,8 +80,8 @@ Las validaciones del proveedor comprueban formato y duplicados de correo/RUC de 
 - componentes/estructura: cabecera, menú lateral y pestañas.
 - componentes/organizacion: formularios de sedes, procesos y puestos.
 - componentes/modulos: listados, detalle, formularios y configuración compartidos.
-- contexto/demostracion.tsx: estado temporal de empresas, organización y usuarios.
-- contexto/modulos-demo.tsx: estado temporal de los registros de los demás módulos.
+- contexto/demostracion.tsx: estado de interfaz de empresas, organización y usuarios, conectado a la persistencia local.
+- contexto/modulos-demo.tsx: estado de interfaz de los registros de los demás módulos, conectado a la misma persistencia.
 - datos-demo: datos ficticios iniciales de la estructura.
 - modulos/definiciones.ts: tipos de campos y constructores sencillos.
 - modulos/gestion-interna.ts y modulos/operaciones.ts: campos, estados y apartados de cada módulo.

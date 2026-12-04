@@ -1,5 +1,17 @@
 # Componentes para Gestión de contratistas
 
+## Persistencia local demo — 4 de diciembre de 2026
+
+Los contextos existentes se recuperan y guardan en IndexedDB, incluidos adjuntos, versiones y estructura de las empresas. Las semillas se crean solo en la primera inicialización o al confirmar «Restablecer datos de demostración»; recargar ya no reinicia la demo. Fechas relativas permanecen ancladas a esa inicialización. Véase [arquitectura, errores y migraciones](../../almacenamiento/README.md). Las referencias a persistencia exclusivamente en memoria en los avances históricos de este documento corresponden a la fase anterior.
+
+## Escenario integrado de demostración — 4 de diciembre de 2026
+
+`datos-demo/contratistas.ts` genera registros relacionados en el contexto demo existente, exclusivamente para Norte: 3 proyectos, 10 trabajadores (incluidas las tres personas existentes), 3 conductores, 4 vehículos/maquinarias y 4 equipos/herramientas. Incluye clínica, IPERC/plan/PETS, los seis tipos laborales implementados, los cuatro documentos de conductores, nueve de vehículos y dos de equipos; no llena los formularios pendientes. Comunicación dispone de un informativo y cuatro respuestas con estados precargados.
+
+Todos los archivos son TXT ficticios descargables. Aprobados y observados son ejemplos identificados, no evaluaciones ejecutadas por el sistema. Fechas relativas a la inicialización incluyen vigentes, vencidos y próximos a vencer. No se modifica la habilitación ni se añaden autorizaciones. Los indicadores consultan los mismos registros.
+
+El tercer proyecto carece de asignaciones/documentos y la décima ficha está inactiva y sin documentos. Costa y empresas nuevas conservan escenarios vacíos. Los cambios sobreviven a la navegación y a la recarga mediante IndexedDB. El piloto histórico descrito abajo utilizó datos aislados; esta incorporación es posterior. Continuidad y validación actual: [ESTADO-PROYECTO.md](../../ESTADO-PROYECTO.md).
+
 Frontend progresivo: Proyectos, Documentación de trabajadores, Clínica (Certificación DIGESA), Conductores, Vehículos/maquinarias y Equipos/herramientas tienen flujos demo. Los apartados sin especificación conservan pantallas informativas o listados sin formulario, según corresponda.
 
 - `pantalla-modulo.tsx`: listado, filtros, paginación y formulario `FormularioRegistro` exportado. Usa `guardar` del contexto demo; no crear un almacén adicional.
@@ -145,7 +157,7 @@ Comunicación con el cliente ofrece una consulta en `/gestion/gosst-comunicacion
 - Confirmar si el procedimiento adicional IPERC debe ser obligatorio; en esta implementación se exige junto con la evidencia. Se mantiene el límite compartido de cinco archivos y 10 MB por archivo para el envío completo.
 - Validación PROMPT 3: pruebas dirigidas de trabajadores y proyectos, lint (sin errores, dos avisos previos) y build/TypeScript correctos. Chromium no pudo conectarse; interacción visual, móvil y descarga real desde navegador pendientes de comprobación.
 
-Los permisos frontend y la persistencia en memoria no son seguridad ni persistencia de producción. Los cambios sobreviven a la navegación, pero se reinician al recargar.
+Los permisos frontend y el almacenamiento local no son seguridad ni persistencia de producción. Los cambios confirmados se recuperan al recargar; el navegador puede borrar su almacenamiento y el restablecimiento explícito sustituye todos los datos demo locales.
 
 ## Indicadores de contratistas
 
