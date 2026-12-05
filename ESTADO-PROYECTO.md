@@ -1,6 +1,6 @@
 # Estado de AYTANA
 
-Actualizado: 4 de diciembre de 2026. Base confirmada: `f2343fe`; cambios posteriores locales, sin commit ni despliegue.
+Actualizado: 4 de diciembre de 2026. Base actual confirmada: `0d87107` en `nero` (persistencia local incorporada); integración Graphify posterior local, sin commit ni despliegue en esta tarea.
 
 ## Contexto y continuidad
 
@@ -52,4 +52,50 @@ Validación de la tarea de persistencia local:
 
 ## Siguiente tarea concreta
 
+La integración de Graphify no cambia el siguiente pendiente funcional:
+
 Con Chromium disponible, comprobar el almacenamiento real en el mismo origen y perfil: crear/editar/eliminar y archivar registros, recargar, cerrar y reabrir el navegador, recuperar/descargar adjuntos y versiones, cambiar empresa, verificar ausencia de duplicados, cancelar/confirmar restablecimiento y probar conflictos entre dos pestañas. Revisar los avisos y el diálogo en escritorio/móvil. El resultado esperado ahora es conservar los datos guardados; recargar no restablece la demo. Después, abordar los avisos de dependencias y una tarea frontend de la auditoría con alcance explícito.
+
+## Graphify: herramienta local de desarrollo
+
+Autorización empresarial confirmada por el usuario el 4 de diciembre de 2026. Se conserva la skill existente en `.codex/skills/graphify/` y las instrucciones previas de AGENTS. No existía `graphify-out/graph.json` al comenzar. No se modifican funcionalidades ni dependencias npm.
+
+Compatibilidad: el [repositorio oficial](https://github.com/Graphify-Labs/graphify) documenta Codex, Windows y extracción AST de TypeScript/TSX/JavaScript. React y Next.js se analizan como código; esto no verifica renderizado, rutas dinámicas, permisos ni comportamiento de ejecución. AGENTS y este documento complementan el grafo sin indexarse.
+
+Instalación aislada: paquete oficial `graphifyy==0.9.126` (doble y), Python 3.13.18 y uv 0.13.13 bajo `.tools/graphify/`, excluido de Git. Python global 3.15 no cumple el requisito oficial `>=3.11.5,<3.15`. No se cambia PATH ni se instalan paquetes globales. Versiones transitivas fijadas en `.codex/graphify/requirements.lock`. Se usaron wheels, sin extras LLM/MCP. Licencia declarada Apache-2.0; revisar también LICENSE-MIT y NOTICE del proveedor para redistribución.
+
+Reinstalación desde la raíz, con acceso a Internet solo para descargar herramientas y paquetes públicos:
+
+```powershell
+python -m pip install --disable-pip-version-check --no-cache-dir --target .tools/graphify/bootstrap --only-binary=:all: --no-deps uv==0.13.13
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.tools/graphify/python'
+$env:UV_CACHE_DIR = Join-Path $PWD '.tools/graphify/cache'
+$env:UV_PYTHON_BIN_DIR = Join-Path $PWD '.tools/graphify/bin'
+& .tools/graphify/bootstrap/bin/uv.exe python install 3.13.18
+& .tools/graphify/bootstrap/bin/uv.exe venv --python 3.13.18 .tools/graphify/venv
+& .tools/graphify/bootstrap/bin/uv.exe pip install --python .tools/graphify/venv/Scripts/python.exe --only-binary :all: -r .codex/graphify/requirements.lock
+& .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py update
+```
+
+Ejecutar en una sesión PowerShell dedicada; las variables UV son de esa sesión. No ejecutar `graphify install` sobre las instrucciones existentes. El lock fija versiones, no hashes: no ofrece reproducibilidad criptográfica ni garantía de procedencia por sí solo.
+
+Alcance: `.codex/graphify/local.py` selecciona archivos Git existentes `.ts/.tsx/.js/.jsx` en `app`, `componentes`, `contexto`, `modulos`, `datos-demo` y `almacenamiento`. Rechaza enlaces y omite declaraciones `.d.ts`. Copia únicamente esos archivos a un directorio temporal, añade configuración sintética del alias `@/*`, ejecuta AST sin paralelismo y elimina esa copia al terminar. No indexa documentación, credenciales, variables de entorno, evidencias, `.git`, `.next`, `node_modules`, herramientas ni salidas generadas. Cualquier código confidencial dentro de las carpetas permitidas debe excluirse explícitamente antes de ampliar el uso; la selección por ruta no es un detector de secretos.
+
+El ejecutor bloquea eventos de sockets y creación de procesos externos durante análisis/consulta; solo usa Git local antes de activar ese bloqueo para listar archivos y obtener HEAD. No ejecuta código de AYTANA, no importa proveedores LLM, no usa claves API, no inicia servidores ni genera HTML con recursos CDN. El bloqueo Python es defensa adicional, no una sandbox frente a dependencias nativas maliciosas. La instalación, documentación y consulta de avisos públicos requieren red; el código no se envía a esos servicios. Política del proveedor: [SECURITY.md](https://github.com/Graphify-Labs/graphify/blob/v8/SECURITY.md).
+
+Uso desde la raíz:
+
+```powershell
+& .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py query "PersistenciaDemo"
+& .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py explain "PersistenciaDemo"
+& .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py path "PersistenciaDemo" "crearEstadoDemo"
+& .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py update
+```
+
+Actualizar después de cambiar código. Se reconstruye la selección completa, sin caché persistente ni hooks: reduce complejidad y evita conservar entradas eliminadas. Una reducción de nodos se rechaza; revisar la causa antes de repetir con `update --force`. Archivos nuevos sin seguimiento quedan fuera hasta incorporarse por el flujo normal del proyecto. `manifest.json` registra hashes de fuentes y commit, que por sí solo no identifica cambios locales. Consultas: profundidad 1 y presupuesto orientativo 1500; Graphify puede excederlo para preservar relaciones. Confirmar hallazgos en el código y usar búsquedas dirigidas si el grafo no responde. No se han medido ahorros de tokens.
+
+Actualizar la herramienta es una tarea explícita: revisar release, requisitos, licencias y avisos; elegir versión exacta, instalarla en el entorno local, renovar `requirements.lock` y repetir extracción/consultas/verificaciones. No usar actualizaciones automáticas ni inferir que futuras versiones mantienen estas APIs internas.
+
+Desinstalar: cerrar procesos Graphify, verificar que las rutas resueltas sean exactamente `C:\plataforma-nero\.tools\graphify` y `C:\plataforma-nero\graphify-out`, y borrar únicamente esas carpetas con `Remove-Item -LiteralPath <ruta-verificada> -Recurse`. Retirar `.codex/graphify` y las instrucciones añadidas solo si se abandona la integración; conservar la skill preexistente y otras instrucciones salvo decisión expresa. No usar el desinstalador global del proveedor.
+
+Validación: grafo inicial final con 102 archivos, 640 nodos y 2177 relaciones. Control de fuentes contra la lista permitida y protección contra extracción vacía/reducción. Consulta PyPI de las 31 versiones instaladas sin avisos reportados en esa consulta; no constituye auditoría exhaustiva ni garantía futura. La resolución inicial del alias produjo referencias externas aparentes: se corrigió antes de aceptar el grafo final. Verificadas query, explain y path, hashes de fuentes, nodos únicos, extremos de relaciones, TSX y bloqueo de sockets/procesos; git diff --check correcto (aviso de conversión LF/CRLF). Sin pruebas masivas de AYTANA por no cambiar código funcional. Permanecen las limitaciones y pendientes de persistencia descritos arriba.

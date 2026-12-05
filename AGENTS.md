@@ -292,3 +292,25 @@ If no code changes were requested, provide analysis or recommendations without m
 - Los componentes de presentación reciben datos y callbacks. Los permisos, validaciones y relaciones pertenecen a la vista y al contexto existentes.
 - En la navegación del piloto, distribuir los seis apartados en una fila de escritorio con ajuste del texto dentro de cada pestaña; usar columnas adaptables en tamaños menores.
 - La adopción en otros módulos requiere una tarea explícita; la existencia de componentes compartidos no autoriza su rediseño global.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+### Alcance local autorizado para AYTANA
+
+- Consultar `.codex/skills/graphify/SKILL.md`; para este proyecto usar exclusivamente `.tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py query "símbolo o pregunta"` antes de exploraciones extensas. `path "A" "B"` y `explain "símbolo"` usan el mismo ejecutor.
+- La actualización indicada arriba se ejecuta aquí con `local.py update`: reconstrucción AST del código permitido, sin LLM ni servicios. Revisar una reducción antes de aceptar `--force`. No ejecutar instaladores globales, hooks, ingestión de documentos, autoactualización de skills ni extracción semántica.
+- El ejecutor usa solo código versionado de las carpetas permitidas; los archivos nuevos sin seguimiento no aparecen. Revisar alcance y frescura en `graphify-out/manifest.json`. No añadir archivos al índice Git solo para satisfacer al grafo.
+- Usar nombres encontrados en el grafo para consultas focalizadas y después comprobar las líneas pertinentes del código. El código fuente sigue siendo la fuente de verdad; ampliar búsquedas dirigidas cuando falte información o el grafo esté desactualizado.
+- `AGENTS.md` y `ESTADO-PROYECTO.md` siguen siendo documentos de continuidad, no entradas del grafo. Instalación, mantenimiento, exclusiones y limitaciones: sección Graphify de `ESTADO-PROYECTO.md`.
