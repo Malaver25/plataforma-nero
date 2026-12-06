@@ -119,7 +119,7 @@ async function main() {
   IDBObjectStore.prototype.put = function () { throw new DOMException('cuota', 'QuotaExceededError'); };
   try {
     await assert.rejects(repositorio().guardar(persistidaCosta.datos, revisionCosta), e => e.name === 'QuotaExceededError');
-    await assert.rejects(repositorio().restablecer(crearEstadoDemo()), e => e.name === 'QuotaExceededError');
+    await assert.rejects(repositorio().restablecer('costa', revisionCosta), e => e.name === 'QuotaExceededError');
   } finally { IDBObjectStore.prototype.put = put; }
   assert.equal((await repositorio().cargarOInicializar(crear)).revision, revisionCosta);
   assert(mensajeAlmacenamiento(new DOMException('cuota', 'QuotaExceededError')).includes('siguen en memoria'));
@@ -136,19 +136,88 @@ async function main() {
   await escribirSobre('corrupto', { esquema: 2, revision: 'rota', datos: {} });
   await assert.rejects(repositorio('corrupto').cargarOInicializar(crear), /incompatibles o incompletos/);
   const insegura = crearEstadoDemo(); insegura.modulos.configuraciones.demo = { password: 'ficticia' };
-  await assert.rejects(repositorio('secretos').restablecer(insegura), /contraseñas, credenciales ni tokens/);
+  await assert.rejects(repositorio('secretos').cargarOInicializar(() => insegura), /contraseñas, credenciales ni tokens/);
   const cruzada = crearEstadoDemo(); cruzada.estructura.procesos[0].sedeId = 'sede-costa';
-  await assert.rejects(repositorio('cruzada').restablecer(cruzada), /incompatibles o incompletos/);
+  await assert.rejects(repositorio('cruzada').cargarOInicializar(() => cruzada), /incompatibles o incompletos/);
   const vacia = crearEstadoDemo(); vacia.modulos.registros = [];
-  await repositorio('vacio').restablecer(vacia);
+  await repositorio('vacio').cargarOInicializar(() => vacia);
   assert.equal((await repositorio('vacio').cargarOInicializar(crear)).datos.modulos.registros.length, 0, 'Vacío no significa sin inicializar');
   const antesReset = await repositorio().cargarOInicializar(crear);
-  const revisionReset = await repositorio().restablecer(crearEstadoDemo());
-  assert.notEqual(revisionReset, antesReset.revision);
+  const revisionReset = await repositorio().restablecer(antesReset.datos.estructura.empresaActual, antesReset.revision);
+  assert.notEqual(revisionReset.revision, antesReset.revision);
   const inicial = await repositorio().cargarOInicializar(crear);
-  assert.equal(inicial.datos.estructura.empresaActual, 'norte');
+  assert.equal(inicial.datos.estructura.empresaActual, antesReset.datos.estructura.empresaActual);
   assert.equal(inicial.datos.modulos.registros.filter(r => r.clave === 'gosst-proyectos/proyectos').length, 3);
   await assert.rejects(repositorio().guardar(antesReset.datos, antesReset.revision), ConflictoDemo);
+  // Alcance por empresa, preservación de estructura y archivos de terceros.
+  const porEmpresa = repositorio('por-empresa');
+  let base = await porEmpresa.cargarOInicializar(crearEstadoDemo);
+  const extra = { ...base.datos.modulos.registros[0], id: 'costa-extra', empresaId: 'costa', valores: {},
+    archivos: [new File(['contenido costa'], 'costa.txt')], versiones: [], historial: [] };
+  base.datos.modulos.registros.push(extra);
+  base.datos.modulos.configuraciones = { 'costa:demo': { valor: 'conservar' }, 'norte:demo': { valor: 'reiniciar' }, global: { valor: 'compartido' } };
+  base.datos.modulos.revisiones.push({ id: 'revision-costa', empresaId: 'costa', usuarioId: 'demo', revisorId: 'demo', fecha: '2026-12-04', nota: 'conservar' });
+  base.revision = await porEmpresa.guardar(base.datos, base.revision);
+  const estructuraAntes = base.datos.estructura;
+  let reset = await porEmpresa.restablecer('norte', base.revision);
+  assert.deepEqual(reset.datos.estructura, estructuraAntes);
+  assert.deepEqual(reset.datos.modulos.configuraciones, { 'costa:demo': { valor: 'conservar' }, global: { valor: 'compartido' } });
+  assert.equal(reset.datos.modulos.revisiones[0].id, 'revision-costa');
+  const registroCosta = reset.datos.modulos.registros.find(r => r.id === 'costa-extra');
+  assert.equal(await registroCosta.archivos[0].text(), 'contenido costa');
+  await assert.rejects(porEmpresa.restablecer('norte', base.revision), ConflictoDemo);
+  await assert.rejects(porEmpresa.restablecer('costa', reset.revision), /empresa activa/);
+  const ids = reset.datos.modulos.registros.map(r => r.id).sort();
+  reset = await porEmpresa.restablecer('norte', reset.revision);
+  assert.deepEqual(reset.datos.modulos.registros.map(r => r.id).sort(), ids);
+  assert.equal(new Set(ids).size, ids.length);
+  let abierta = await repositorio('por-empresa').cargarOInicializar(() => { throw Error('No resembrar'); });
+  assert.equal(await abierta.datos.modulos.registros.find(r => r.id === 'costa-extra').archivos[0].text(), 'contenido costa');
+  // Una empresa creada por el usuario conserva identidad y administrador, sin heredar Norte.
+  const nueva = { ...abierta.datos.estructura.empresas[0], id: 'nueva', nombreComercial: 'Empresa creada', perfil: { demo: 'conservar' } };
+  abierta.datos.estructura.empresas.push(nueva);
+  abierta.datos.estructura.usuarios.push({ ...abierta.datos.estructura.usuarios[0], id: 'admin-nueva', empresaId: 'nueva', puestoId: '' });
+  abierta.datos.estructura.empresaActual = 'nueva'; abierta.datos.estructura.usuarioActual = 'admin-nueva';
+  abierta.datos.modulos.registros.push({ ...extra, id: 'nueva-extra', empresaId: 'nueva' });
+  abierta.datos.modulos.configuraciones['nueva:demo'] = { dato: 'borrar' };
+  abierta.revision = await porEmpresa.guardar(abierta.datos, abierta.revision);
+  const otrasAntes = abierta.datos.modulos.registros.filter(r => r.empresaId !== 'nueva').map(r => r.id);
+  reset = await porEmpresa.restablecer('nueva', abierta.revision);
+  assert.deepEqual(reset.datos.estructura.empresas.find(e => e.id === 'nueva'), nueva);
+  assert.equal(reset.datos.estructura.usuarioActual, 'admin-nueva');
+  assert(!reset.datos.modulos.registros.some(r => r.empresaId === 'nueva'));
+  assert.deepEqual(reset.datos.modulos.registros.map(r => r.id), otrasAntes);
+  assert(!reset.datos.modulos.configuraciones['nueva:demo']);
+  // Referencia opaca compartida: bloqueo conservador, sin borrar.
+  reset.datos.modulos.registros.push({ ...extra, id: 'nueva-vinculada', empresaId: 'nueva' });
+  reset.datos.modulos.configuraciones.global = { referencia: 'nueva-vinculada' };
+  reset.revision = await porEmpresa.guardar(reset.datos, reset.revision);
+  await assert.rejects(porEmpresa.restablecer('nueva', reset.revision), /referencias conservadas/);
+  assert.equal((await porEmpresa.cargarOInicializar(crearEstadoDemo)).revision, reset.revision);
+  // Estructura válida pero sin una persona usada por la semilla: bloqueo atómico.
+  const sinPersona = crearEstadoDemo();
+  sinPersona.modulos.registros = [];
+  sinPersona.estructura.usuarios = sinPersona.estructura.usuarios.filter(u => u.id === sinPersona.estructura.usuarioActual || u.empresaId !== 'norte');
+  const incompatible = repositorio('sin-persona');
+  const previa = await incompatible.cargarOInicializar(() => sinPersona);
+  await assert.rejects(incompatible.restablecer('norte', previa.revision), /no son compatibles/);
+  assert.equal((await incompatible.cargarOInicializar(crearEstadoDemo)).revision, previa.revision);
+  // Cuota durante reset: rollback y preservación de la revisión anterior.
+  reset.datos.modulos.configuraciones.global = { valor: 'compartido' };
+  reset.revision = await porEmpresa.guardar(reset.datos, reset.revision);
+  const originalPut = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function () { throw new DOMException('cuota', 'QuotaExceededError'); };
+  try {
+    await assert.rejects(porEmpresa.restablecer('nueva', reset.revision), { name: 'QuotaExceededError' });
+  } finally { IDBObjectStore.prototype.put = originalPut; }
+  assert.equal((await porEmpresa.cargarOInicializar(crearEstadoDemo)).revision, reset.revision);
+  // Dos restablecimientos con la misma revisión: solo uno puede confirmar.
+  const simultaneos = await Promise.allSettled([
+    porEmpresa.restablecer('nueva', reset.revision),
+    repositorio('por-empresa').restablecer('nueva', reset.revision),
+  ]);
+  assert.equal(simultaneos.filter(r => r.status === 'fulfilled').length, 1);
+  assert(simultaneos.some(r => r.status === 'rejected' && r.reason instanceof ConflictoDemo));
   console.log('OK: inicialización única, reapertura de conexiones/contextos, CRUD, archivo, Files y versiones, relaciones, empresas, migración, conflicto, cuota/rollback/reintento, datos incompatibles, secretos y restablecimiento atómico.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

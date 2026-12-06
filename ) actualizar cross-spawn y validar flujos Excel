@@ -1,0 +1,19 @@
+warning: in the working copy of 'almacenamiento/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'almacenamiento/indexeddb-demo.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'almacenamiento/modelo-demo.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'componentes/estructura/persistencia-demo.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'datos-demo/estado-inicial.ts', LF will be replaced by CRLF the next time Git touches it
+ .codex/hooks.json                            |  14 [32m+[m[31m-[m
+ .codex/skills/graphify/SKILL.md              | 816 [32m+[m[31m--------------------------[m
+ AGENTS.md                                    |  34 [32m+[m[31m-[m
+ ESTADO-PROYECTO.md                           |  49 [32m+[m[31m-[m
+ README.md                                    |   2 [32m+[m[31m-[m
+ almacenamiento/README.md                     |  18 [32m+[m[31m-[m
+ almacenamiento/indexeddb-demo.ts             |  15 [32m+[m[31m-[m
+ almacenamiento/modelo-demo.ts                |   2 [32m+[m[31m-[m
+ componentes/estructura/persistencia-demo.tsx |  19 [32m+[m[31m-[m
+ datos-demo/estado-inicial.ts                 |  31 [32m+[m
+ package-lock.json                            |   6 [32m+[m[31m-[m
+ scripts/comprobar-enlace-persistencia.cjs    |  16 [32m+[m[31m-[m
+ scripts/comprobar-persistencia-demo.cjs      |  83 [32m++[m[31m-[m
+ 13 files changed, 245 insertions(+), 860 deletions(-)

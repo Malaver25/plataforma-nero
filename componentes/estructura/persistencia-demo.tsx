@@ -29,8 +29,8 @@ export function PersistenciaDemo({ children }: { children: ReactNode }) {
   const cola = useRef<Promise<void>>(Promise.resolve());
   const bloqueado = useRef(false);
   const pendientes = useRef(0);
-  // El reset es una herramienta local de recuperación, no una eliminación por módulo.
-  const puedeRestablecer = !listo || usuarios.some(u => u.id === usuarioActual && u.empresaId === empresaActual && u.rol === "Administrador");
+  // Sin una lectura válida no se puede garantizar el aislamiento del restablecimiento.
+  const puedeRestablecer = listo && usuarios.some(u => u.id === usuarioActual && u.empresaId === empresaActual && u.rol === "Administrador");
 
   useEffect(() => {
     if (listo) return;
@@ -81,14 +81,15 @@ export function PersistenciaDemo({ children }: { children: ReactNode }) {
     setError(""); setEstado(listo ? mismoEstado(ultimo.current, datos) ? "guardado" : "guardando" : "cargando"); setIntento(i => i + 1);
   }
   async function restablecer() {
-    if (!puedeRestablecer) return;
+    if (!puedeRestablecer || restableciendo || bloqueado.current) return;
     setRestableciendo(true);
     try {
       await cola.current;
-      const inicial = crearEstadoDemo();
-      const nuevaRevision = await almacen.restablecer(inicial);
+      if (bloqueado.current) throw new Error("Hay cambios sin guardar. Reintenta el almacenamiento antes de restablecer.");
+      const lectura = await almacen.restablecer(empresaActual, revision.current);
+      const inicial = lectura.datos;
       // No sustituir la interfaz hasta confirmar la transacción completa.
-      revision.current = nuevaRevision; ultimo.current = inicial; encolado.current = null; bloqueado.current = false;
+      revision.current = lectura.revision; ultimo.current = inicial; encolado.current = null; bloqueado.current = false;
       restaurarEstructura(inicial.estructura); restaurarModulos(inicial.modulos);
       setListo(true); setEstado("guardado"); setError(""); setConfirmar(false); setGeneracion(g => g + 1);
     } catch (problema) {
@@ -102,15 +103,15 @@ export function PersistenciaDemo({ children }: { children: ReactNode }) {
         <p className="text-sm">Este navegador conserva la demo. La separación por empresa no ofrece seguridad de producción.</p>
         <p role="status" aria-live="polite">{restableciendo ? "Restableciendo…" : estado === "guardado" ? "Cambios guardados en este navegador." : estado === "guardando" ? "Guardando… Espera antes de cerrar." : estado === "cargando" ? "Recuperando datos locales…" : "Cambios sin guardar. No cierres esta pestaña."}</p>
       </div>
-      {puedeRestablecer && <button type="button" className="nero-boton nero-secundario" disabled={estado === "guardando" || estado === "cargando" || restableciendo} onClick={() => setConfirmar(true)}>Restablecer datos de demostración</button>}
+      {puedeRestablecer && <button type="button" className="nero-boton nero-secundario" disabled={estado !== "guardado" || restableciendo} onClick={() => setConfirmar(true)}>Restablecer datos de demostración</button>}
     </aside>
     {error && <div role="alert" className="nero-error m-4"><p>{error}</p><p>La aplicación está bloqueada para evitar acumular cambios sin guardar. No se han eliminado los datos anteriores.</p><button type="button" className="nero-boton nero-secundario mt-2" disabled={restableciendo} onClick={reintentar}>Reintentar almacenamiento</button></div>}
     {listo && <div key={generacion} inert={!!error || restableciendo} className="flex min-h-0 flex-1 flex-col">{children}</div>}
     {confirmar && <ModalRegistro tituloId="restablecer-demo" cerrar={() => { if (!restableciendo) setConfirmar(false); }}>
       <h2 id="restablecer-demo" className="text-xl font-semibold">Restablecer datos de demostración</h2>
-      <p className="my-4">Se reemplazarán todos los datos demo de todas las empresas de AYTANA en este navegador y dirección: empresas, personas, estructura, registros, archivos, versiones, historial y configuraciones. También se descartarán los cambios pendientes en esta pestaña. Se recuperarán los ejemplos iniciales y la empresa Norte.</p>
+      <p className="my-4">Se restablecerán únicamente los registros, adjuntos, versiones, historial, revisiones y configuraciones de módulos de la empresa activa: <strong>{empresas.find(e => e.id === empresaActual)?.nombreComercial}</strong>. Se conservarán su identidad, perfil, personas, sedes, procesos, puestos y los datos de las demás empresas. Si esta empresa no tiene ejemplos iniciales, sus módulos quedarán vacíos. Si las relaciones no permiten restaurar los ejemplos, la operación se bloqueará sin borrar datos.</p>
       <p>Esta acción no se puede deshacer. No afecta a otros navegadores ni a las preferencias visuales de localStorage. Las demás pestañas deberán recargarse.</p>
-      <div className="mt-6 flex justify-end gap-3"><button autoFocus type="button" className="nero-boton nero-secundario" disabled={restableciendo} onClick={() => setConfirmar(false)}>Cancelar</button><button type="button" className="nero-boton" disabled={restableciendo} onClick={restablecer}>Confirmar restablecimiento de todas las empresas</button></div>
+      <div className="mt-6 flex justify-end gap-3"><button autoFocus type="button" className="nero-boton nero-secundario" disabled={restableciendo} onClick={() => setConfirmar(false)}>Cancelar</button><button type="button" className="nero-boton" disabled={restableciendo || estado !== "guardado"} onClick={restablecer}>Confirmar restablecimiento de la empresa activa</button></div>
       {error && <p role="alert" className="nero-error mt-4">{error}</p>}
     </ModalRegistro>}
   </>;

@@ -15,7 +15,7 @@ export type LecturaDemo = { datos: EstadoDemo; revision: string };
 export interface AlmacenDemo {
   cargarOInicializar: (crear: () => EstadoDemo) => Promise<LecturaDemo>;
   guardar: (datos: EstadoDemo, revision: string) => Promise<string>;
-  restablecer: (datos: EstadoDemo) => Promise<string>;
+  restablecer: (empresaId: string, revision: string) => Promise<LecturaDemo>;
 }
 
 export function mismoEstado(a: EstadoDemo | null, b: EstadoDemo) {

@@ -18,7 +18,7 @@ async function main() {
   const wrapper = {
     cargarOInicializar: crear => almacen.cargarOInicializar(crear),
     guardar: async (...args) => { if (espera) await espera; if (errorGuardar) throw new DOMException('Cuota simulada', 'QuotaExceededError'); return almacen.guardar(...args); },
-    restablecer: async datos => { resets++; return almacen.restablecer(datos); },
+    restablecer: async (...args) => { resets++; return almacen.restablecer(...args); },
   };
   const iguales = (a, b) => !!a && a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
   const react = {
@@ -59,6 +59,7 @@ async function main() {
   const guardado = () => texto(arbol).includes('Cambios guardados en este navegador.');
   render();
   assert(!texto(arbol).includes('PANTALLAS'), 'No expone los datos iniciales antes de recuperar la copia');
+  assert(!nodos(arbol).some(n => n.tipo === 'button' && texto(n) === 'Restablecer datos de demostración'), 'Sin lectura válida no ofrece un borrado de recuperación');
   await hasta(() => guardado() && texto(arbol).includes('PANTALLAS'));
   const editar = nombre => { datos = { ...datos, modulos: { ...datos.modulos, registros: datos.modulos.registros.map((r, i) => i ? r : { ...r, nombre }) } }; necesitaRender = true; };
   editar('Edición guardada');
@@ -89,15 +90,24 @@ async function main() {
   await hasta(guardado);
   assert.equal((await almacen.cargarOInicializar(crearEstadoDemo)).datos.modulos.registros[0].nombre, 'Cambio rápido B');
   boton('Restablecer datos de demostración').props.onClick(); render();
-  assert(texto(arbol).includes('todas las empresas'));
+  assert(texto(arbol).includes('empresa activa'));
   boton('Cancelar').props.onClick(); render();
   assert.equal(resets, 0, 'Cancelar no toca IndexedDB');
   boton('Restablecer datos de demostración').props.onClick(); render();
-  await boton('Confirmar restablecimiento de todas las empresas').props.onClick();
+  await boton('Confirmar restablecimiento de la empresa activa').props.onClick();
   await hasta(guardado);
   assert.equal(resets, 1);
   assert.notEqual(datos.modulos.registros[0].nombre, 'Cambio rápido B');
   assert.equal(datos.estructura.empresaActual, 'norte');
+  const antesConflicto = datos;
+  const otraPestana = await almacen.cargarOInicializar(crearEstadoDemo);
+  otraPestana.datos.modulos.configuraciones['costa:prueba'] = { valor: 'otra pestaña' };
+  const revisionAjena = await almacen.guardar(otraPestana.datos, otraPestana.revision);
+  boton('Restablecer datos de demostración').props.onClick(); render();
+  await boton('Confirmar restablecimiento de la empresa activa').props.onClick();
+  await hasta(() => texto(arbol).includes('Otra pestaña'));
+  assert.equal(datos, antesConflicto, 'El conflicto no sustituye los contextos');
+  assert.equal((await almacen.cargarOInicializar(crearEstadoDemo)).revision, revisionAjena, 'No sobrescribe la otra pestaña');
   datos = { ...datos, estructura: { ...datos.estructura, usuarioActual: 'marco' } };
   render();
   assert(!nodos(arbol).some(n => n.tipo === 'button' && texto(n) === 'Restablecer datos de demostración'), 'No ofrece reset al operador');

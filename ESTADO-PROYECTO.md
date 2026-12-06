@@ -1,6 +1,6 @@
 # Estado de AYTANA
 
-Actualizado: 4 de diciembre de 2026. Base actual confirmada: `0d87107` en `nero` (persistencia local incorporada); integración Graphify posterior local, sin commit ni despliegue en esta tarea.
+Actualizado: 5 de diciembre de 2026. Base actual confirmada: `2214bbd` en `nero`; persistencia e integración Graphify ya incorporadas. Ajuste de instrucciones Graphify y corrección de restablecimiento por empresa locales, sin commit ni despliegue en esta tarea.
 
 ## Contexto y continuidad
 
@@ -23,7 +23,7 @@ La [tabla de auditoría](AUDITORIA-FRONTEND.md#resumen-cuantitativo) es la refer
 - Fechas relativas a la inicialización, archivos TXT descargables identificados como ficticios y estados precargados de evaluación. No se simulan autorizaciones efectivas. La información se recupera desde IndexedDB. Solo se reconstruye al inicializar el almacenamiento o confirmar el restablecimiento.
 
 - Persistencia local autorizada: adaptador IndexedDB desacoplado, instantánea atómica de los dos contextos, adjuntos con metadatos, migración de esquema 1 → 2, revisión para conflictos entre pestañas y guardado ordenado. No se añaden contextos de negocio ni backend. Arquitectura y límites: [almacenamiento/README.md](almacenamiento/README.md).
-- Aviso de almacenamiento demo, recuperación previa a montar las pantallas, estado de guardado, errores con bloqueo/reintento y restablecimiento confirmado de todas las empresas locales. localStorage se limita a preferencias no sensibles.
+- Aviso de almacenamiento demo, recuperación previa a montar las pantallas, estado de guardado, errores con bloqueo/reintento y restablecimiento confirmado de la empresa activa (corregido el 5 de diciembre; se conserva estructura y otras empresas). localStorage se limita a preferencias no sensibles.
 
 ## Estándar y componentes compartidos
 
@@ -58,13 +58,13 @@ Con Chromium disponible, comprobar el almacenamiento real en el mismo origen y p
 
 ## Graphify: herramienta local de desarrollo
 
-Autorización empresarial confirmada por el usuario el 4 de diciembre de 2026. Se conserva la skill existente en `.codex/skills/graphify/` y las instrucciones previas de AGENTS. No existía `graphify-out/graph.json` al comenzar. No se modifican funcionalidades ni dependencias npm.
+Autorización empresarial confirmada por el usuario el 4 de diciembre de 2026. La skill local en `.codex/skills/graphify/` y la sección Graphify de AGENTS se han unificado para el alcance autorizado; las demás instrucciones de AGENTS permanecen intactas. No existía `graphify-out/graph.json` al comenzar. No se modifican funcionalidades ni dependencias npm.
 
 Compatibilidad: el [repositorio oficial](https://github.com/Graphify-Labs/graphify) documenta Codex, Windows y extracción AST de TypeScript/TSX/JavaScript. React y Next.js se analizan como código; esto no verifica renderizado, rutas dinámicas, permisos ni comportamiento de ejecución. AGENTS y este documento complementan el grafo sin indexarse.
 
 Instalación aislada: paquete oficial `graphifyy==0.9.126` (doble y), Python 3.13.18 y uv 0.13.13 bajo `.tools/graphify/`, excluido de Git. Python global 3.15 no cumple el requisito oficial `>=3.11.5,<3.15`. No se cambia PATH ni se instalan paquetes globales. Versiones transitivas fijadas en `.codex/graphify/requirements.lock`. Se usaron wheels, sin extras LLM/MCP. Licencia declarada Apache-2.0; revisar también LICENSE-MIT y NOTICE del proveedor para redistribución.
 
-Reinstalación desde la raíz, con acceso a Internet solo para descargar herramientas y paquetes públicos:
+Referencia histórica de reinstalación, exclusivamente para una futura tarea explícita de mantenimiento; no ejecutar durante el uso ordinario ni como recuperación automática:
 
 ```powershell
 python -m pip install --disable-pip-version-check --no-cache-dir --target .tools/graphify/bootstrap --only-binary=:all: --no-deps uv==0.13.13
@@ -92,10 +92,49 @@ Uso desde la raíz:
 & .tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py update
 ```
 
-Actualizar después de cambiar código. Se reconstruye la selección completa, sin caché persistente ni hooks: reduce complejidad y evita conservar entradas eliminadas. Una reducción de nodos se rechaza; revisar la causa antes de repetir con `update --force`. Archivos nuevos sin seguimiento quedan fuera hasta incorporarse por el flujo normal del proyecto. `manifest.json` registra hashes de fuentes y commit, que por sí solo no identifica cambios locales. Consultas: profundidad 1 y presupuesto orientativo 1500; Graphify puede excederlo para preservar relaciones. Confirmar hallazgos en el código y usar búsquedas dirigidas si el grafo no responde. No se han medido ahorros de tokens.
+Actualizar una sola vez al finalizar cambios relevantes en código indexado; no por documentación, configuración de herramientas ni cada consulta. Se reconstruye la selección completa, sin caché persistente ni hooks: reduce complejidad y evita conservar entradas eliminadas. Una reducción de nodos se rechaza; revisar la causa antes de repetir con `update --force`. Archivos nuevos sin seguimiento quedan fuera hasta incorporarse por el flujo normal del proyecto. `manifest.json` registra hashes de fuentes y commit, que por sí solo no identifica cambios locales. Consultas: profundidad 1 y presupuesto orientativo 1500; Graphify puede excederlo para preservar relaciones. Confirmar hallazgos en el código y usar búsquedas dirigidas si el grafo no responde. No se han medido ahorros de tokens.
 
 Actualizar la herramienta es una tarea explícita: revisar release, requisitos, licencias y avisos; elegir versión exacta, instalarla en el entorno local, renovar `requirements.lock` y repetir extracción/consultas/verificaciones. No usar actualizaciones automáticas ni inferir que futuras versiones mantienen estas APIs internas.
 
 Desinstalar: cerrar procesos Graphify, verificar que las rutas resueltas sean exactamente `C:\plataforma-nero\.tools\graphify` y `C:\plataforma-nero\graphify-out`, y borrar únicamente esas carpetas con `Remove-Item -LiteralPath <ruta-verificada> -Recurse`. Retirar `.codex/graphify` y las instrucciones añadidas solo si se abandona la integración; conservar la skill preexistente y otras instrucciones salvo decisión expresa. No usar el desinstalador global del proveedor.
 
 Validación: grafo inicial final con 102 archivos, 640 nodos y 2177 relaciones. Control de fuentes contra la lista permitida y protección contra extracción vacía/reducción. Consulta PyPI de las 31 versiones instaladas sin avisos reportados en esa consulta; no constituye auditoría exhaustiva ni garantía futura. La resolución inicial del alias produjo referencias externas aparentes: se corrigió antes de aceptar el grafo final. Verificadas query, explain y path, hashes de fuentes, nodos únicos, extremos de relaciones, TSX y bloqueo de sockets/procesos; git diff --check correcto (aviso de conversión LF/CRLF). Sin pruebas masivas de AYTANA por no cambiar código funcional. Permanecen las limitaciones y pendientes de persistencia descritos arriba.
+
+### Reglas definitivas de uso y ajuste de instrucciones
+
+La única vía autorizada es el intérprete aislado `.tools/graphify/venv/Scripts/python.exe` con `.codex/graphify/local.py` y las operaciones `query`, `path`, `explain`, `update`. La sección Graphify de AGENTS establece las reglas; la skill local proporciona el procedimiento sin recurrir a manuales genéricos. No se permiten CLI global, APIs directas, hooks, instalación automática, extracción semántica, conexiones externas, MCP ni reportes extensos.
+
+Consultar para arquitectura, dependencias y tareas entre módulos. Los cambios pequeños y archivos conocidos admiten búsquedas directas. No cargar el JSON completo en el contexto del agente. Antes de confiar en los resultados, comparar los SHA-256 del manifiesto y el conjunto actual de archivos indexables; reutilizar esa comprobación mientras no cambien las fuentes. Si falta el grafo/manifiesto, está desactualizado o falla una consulta, continuar con búsquedas focalizadas sin reinstalación o reconstrucción automática. El ejecutor no comprueba frescura automáticamente: es una comprobación del flujo de trabajo de la skill.
+
+Se elimina exclusivamente `graphify hook-check` de `.codex/hooks.json` y su contenedor vacío; no había otros hooks. Se conservan el ejecutor, dependencias, exclusiones y recursos auxiliares preexistentes de la skill (sin autorizar su ejecución). No se crea `.graphifyignore` ni se actualiza el grafo por este ajuste documental.
+
+Archivo accidental detectado mediante `git ls-files`: `tas) incorporar escenario demo relacionado y documentar continuidad`. Está versionado y se conserva intacto; su eliminación queda pendiente de decisión expresa. Continúa sin cambios la siguiente tarea funcional de validación de persistencia en Chromium. No se miden ni afirman ahorros de tokens.
+
+Validación del ajuste: hashes y conjunto de las 102 fuentes coincidentes; consultas `query`, `path` y `explain` correctas mediante el ejecutor autorizado; exclusiones de Git comprobadas; skill válida con `quick_validate.py`; instrucciones ajenas a Graphify y archivo accidental sin cambios; `git diff --check` correcto. No se reinstalan herramientas, actualizan dependencias ni ejecutan pruebas generales de AYTANA.
+
+## Restablecimiento por empresa y revisión focalizada — 5 de diciembre de 2026
+
+Se conserva la arquitectura IndexedDB y ambos contextos. El contrato ahora es `restablecer(empresaId, revision)`: dentro de una única transacción lee la instantánea, verifica revisión y empresa activa, compone y valida el resultado y devuelve datos/revisión solo al confirmar. Las pestañas antiguas no pueden forzar un reset ni sobrescribir a otra empresa. El enlace espera escrituras pendientes, no ofrece recuperación destructiva cuando no hubo lectura válida y mantiene confirmación explícita con el nombre y alcance de la empresa.
+
+Se reinician exclusivamente registros operativos, adjuntos/versiones/historial, revisiones locales y configuraciones de módulos de la empresa activa. Se conservan identidad, perfil, personas, estructura organizativa y sus archivos/permisos, selecciones y toda la información ajena. Las empresas creadas por el usuario sin semilla mantienen esas entidades y quedan vacías en módulos. Si la estructura ya no permite restaurar los ejemplos o hay referencias conservadas a registros que desaparecerían, se bloquea sin borrado global. La detección de referencias opacas es conservadora y no interpreta texto libre ni contenido de archivos; véase [alcance detallado](almacenamiento/README.md).
+
+Validaciones de esta corrección:
+
+- `comprobar-persistencia-demo.cjs`: correcto; preservación de estructura y otras empresas, configuraciones/archivos, empresa nueva sin semilla, repetición sin duplicados, reapertura, cuota/rollback, estructura incompatible y referencias compartidas. Dos resets concurrentes con la misma revisión: uno confirma, el otro recibe conflicto. Incluye las pruebas existentes de persistencia y migración.
+- `comprobar-enlace-persistencia.cjs`: correcto; confirmación/cancelación, ausencia de reset antes de lectura válida, permisos demo, cola y errores. Una escritura externa antes del reset provoca conflicto sin sustituir los contextos ni sobrescribir la revisión externa.
+- `npx.cmd --no-install tsc --noEmit`: correcto. `npm.cmd run build`: correcto, 19 páginas generadas. Los procesos iniciados antes de la interrupción no conservaban un resultado final recuperable; se repitieron estas dos comprobaciones.
+- `npm.cmd run lint`: 0 errores, dos avisos previos (`<img>` en `detalle-operativo.tsx` y `hoyISO` sin uso en `seguimiento.tsx`). `git diff --check`: correcto, con avisos de normalización LF/CRLF de Git. No se corrigieron avisos ajenos al alcance.
+- Chromium consultado de nuevo: `The browser access host is unavailable`. No se verificaron recarga, cierre/reapertura real, descargas interactivas, concurrencia real entre pestañas ni presentación responsive. [Pasos manuales pendientes](almacenamiento/README.md#prueba-manual-pendiente-en-chromium).
+- Graphify actualizado una sola vez al cerrar cambios indexados: 102 fuentes, 642 nodos y 2191 relaciones. No se reinstaló ni amplió su alcance.
+
+Vulnerabilidades: [informe focalizado](almacenamiento/REVISION-VULNERABILIDADES.md) con versiones, cadenas, GHSA/CVE, alcance desarrollo/producción y propuestas. Cross-spawn 7.0.6 permite proponer una resolución compatible a 7.1.1; uuid 8.3.2/ExcelJS 4.4.0 requieren evaluación de compatibilidad, sin solución automática aprobada. Dependencias y lockfile intactos; no se usó `audit fix`. No se afirma explotación ni seguridad completa del bundle.
+
+Siguiente tarea concreta: ejecutar el recorrido manual de almacenamiento y reset por empresa en Chromium disponible; después resolver los avisos pendientes de ExcelJS/uuid en una tarea autorizada; cross-spawn ya está corregido según la actualización siguiente. Se preservan los cambios anteriores de Graphify y el archivo accidental documentado, sin commit ni push.
+
+## Corrección focalizada de dependencias — 5 de diciembre de 2026
+
+- Cross-spawn pasó de 7.0.6 a **7.1.2**, compatible con el rango de ESLint. Se confirmó 7.1.1 como corregida antes de actualizar; npm resolvió 7.1.2 y se verificaron sus metadatos y audit posterior. Solo cambian versión, URL e integridad de esa entrada en `package-lock.json`; `package.json` y todas las demás entradas se conservan.
+- Audit antes/después: **9 → 8 paquetes señalados; críticos 1 → 0; altos 0; moderados 7; bajos 1**. Los tres GHSA de cross-spawn dejan de aparecer. ExcelJS 4.4.0 y uuid 8.3.2 permanecen: no hay parche compatible confirmado dentro de los rangos actuales. No se aplicaron degradaciones, sustituciones completas, overrides mayores ni `audit fix --force`. [Informe actualizado y pendientes](almacenamiento/REVISION-VULNERABILIDADES.md).
+- `scripts/comprobar-dependencias-excel.cjs`: correcto con módulos reales; plantilla/lectura de puestos, permisos y relaciones, aislamiento, duplicados, archivo inválido, exportación y reapertura de indicadores y reporte vacío. Cross-spawn: argumentos literales y ENOENT correctos; prueba adicional `npm.cmd --version` correcta en Windows.
+- Lint: cero errores y dos avisos anteriores; TypeScript correcto; build correcto (19 páginas); `git diff --check` correcto. Las pruebas Excel son de Node; no acreditan descargas interactivas ni apertura visual en Microsoft Excel. No se repitió la auditoría frontend ni se cambió código indexado: Graphify no necesitó consulta o actualización.
+- Se preservan cambios locales anteriores, sin commit ni push. Siguiente tarea: validación manual pendiente de almacenamiento/descargas en navegador y decisión independiente sobre la cadena ExcelJS/uuid. Los avisos restantes siguen abiertos; no se declara el proyecto libre de vulnerabilidades.

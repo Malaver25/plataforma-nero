@@ -1,5 +1,6 @@
 import type { AlmacenDemo, EstadoDemo, LecturaDemo } from "./modelo-demo";
 import { codificar, decodificar, objeto, validarEstadoDemo } from "./validacion-demo";
+import { restablecerEmpresaDemo } from "../datos-demo/estado-inicial";
 
 export const NOMBRE_BD_DEMO = "aytana-demo";
 export const VERSION_BD_DEMO = 1;
@@ -98,9 +99,17 @@ export function crearAlmacenIndexedDB(nombre = NOMBRE_BD_DEMO, obtenerFabrica: (
         } catch (problema) { fallar(problema); }
       };
     }),
-    restablecer: datos => transaccion<string>((store, finalizar) => {
-      const nuevo = sobre(datos);
-      store.put(nuevo, clave); finalizar(nuevo.revision);
+    restablecer: (empresaId, revision) => transaccion<LecturaDemo>((store, finalizar, fallar) => {
+      const lectura = store.get(clave);
+      lectura.onsuccess = () => {
+        try {
+          if (!objeto(lectura.result) || lectura.result.revision !== revision) throw new ConflictoDemo();
+          const actual = decodificar(migrarSobre(lectura.result).datos);
+          validarEstadoDemo(actual);
+          const datos = restablecerEmpresaDemo(actual, empresaId), nuevo = sobre(datos);
+          store.put(nuevo, clave); finalizar({ datos, revision: nuevo.revision });
+        } catch (error) { fallar(error); }
+      };
     }),
   };
 }
