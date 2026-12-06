@@ -2,16 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useModulosDemo, type Valores } from "@/contexto/modulos-demo";
+import { useModulosDemo, type Valores, type Registro } from "@/contexto/modulos-demo";
 import { useDemo } from "@/contexto/demostracion";
+import { puedeGestionar } from "@/modulos/gestion-verificada";
 import { hoyISO } from "@/modulos/flujos";
 import { useFechaActual } from "./fecha-actual";
 
-export type Pregunta = { id: string; titulo: string; tipo: "texto" | "numero" | "fecha" | "opcion" | "casilla"; requerida: boolean; opciones: string; depende: string; respuesta: string };
-export function leerDiseno(valores: Valores): Pregunta[] {
-  try { if (valores.diseno) { const datos: Pregunta[] = JSON.parse(valores.diseno); if (Array.isArray(datos)) return datos; } } catch { /* Compatibilidad con propuestas anteriores. */ }
-  return (valores.preguntas || valores.campos || "").split("\n").filter(Boolean).map((titulo, i) => ({ id: "campo-" + i, titulo, tipo: "texto", requerida: true, opciones: "", depende: "", respuesta: "" }));
-}
+import { leerDiseno, procesoDisponible, type Pregunta } from "@/modulos/formulario-digital";
+export { leerDiseno } from "@/modulos/formulario-digital";
 export function Disenador({ valores, cambiar }: { valores: Valores; cambiar: (id: string, valor: string) => void }) {
   const preguntas = leerDiseno(valores);
   function guardar(lista: Pregunta[]) { cambiar("diseno", JSON.stringify(lista)); }
@@ -21,9 +19,9 @@ export function Disenador({ valores, cambiar }: { valores: Valores; cambiar: (id
 
 export function CompletarFormulario({ proceso = false }: { proceso?: boolean }) {
   const { registros, guardar } = useModulosDemo();
-  const { usuarioActual } = useDemo();
+  const { usuarioActual, usuarios, puestos, empresaActual } = useDemo();
   const hoy = useFechaActual();
-  const disponibles = registros.filter(r => !r.archivado && r.clave === (proceso ? "infinity/procesos" : "comunicaciones/encuestas") && (proceso ? r.estado === "Preparado" : r.estado === "Activa en demo") && (!r.valores.fechaFin || r.valores.fechaFin >= hoy));
+  const disponibles = registros.filter(r => !r.archivado && r.clave === (proceso ? "infinity/procesos" : "comunicaciones/encuestas") && (proceso ? procesoDisponible(r, hoy) && puedeGestionar("infinity/solicitudes", usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual), puestos) : r.estado === "Activa en demo") && (!r.valores.fechaFin || r.valores.fechaFin >= hoy));
   const [seleccion, setSeleccion] = useState("");
   const [respuestas, setRespuestas] = useState<Valores>({});
   const [mensaje, setMensaje] = useState("");
@@ -34,9 +32,20 @@ export function CompletarFormulario({ proceso = false }: { proceso?: boolean }) 
   const visibles: Pregunta[] = [];
   for (const p of preguntas) if (!p.depende || (visibles.some(a => a.id === p.depende) && respuestas[p.depende] === p.respuesta)) visibles.push(p);
   return <section className="nero-tarjeta"><h2>{proceso ? "Completar un proceso disponible" : "Responder una encuesta"}</h2><div className="nero-campo"><label htmlFor="form-origen">Seleccionar formulario</label><select id="form-origen" value={seleccion} onChange={e => { setSeleccion(e.target.value); setRespuestas({}); setCreado(""); setMensaje(""); }}><option value="">Seleccionar</option>{disponibles.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></div>{!disponibles.length && <p>No hay formularios disponibles. Prepara un proceso o activa una encuesta con cuestionario.</p>}
-    {origen && preguntas.length > 0 && <form key={seleccion} onSubmit={e => { e.preventDefault(); const datos = new FormData(e.currentTarget); const respuestasGuardadas = visibles.map(p => ({ pregunta: p.titulo, respuesta: p.tipo === "casilla" ? datos.has(p.id) ? "sí" : "no" : String(datos.get(p.id) || "") })); const resultado = guardar(proceso ? "infinity/solicitudes" : "comunicaciones/respuestas", { nombre: origen.nombre + " · respuesta", estado: proceso ? "Borrador" : "Registrada", archivos: [], valores: proceso ? { procesoDigital: origen.id, responsable: usuarioActual, descripcion: respuestasGuardadas.map(r => r.pregunta + ": " + r.respuesta).join("\n"), respuestas: JSON.stringify(respuestasGuardadas) } : { encuesta: origen.id, persona: origen.valores.anonima === "si" ? "" : usuarioActual, fecha: hoyISO(), descripcion: respuestasGuardadas.map(r => r.pregunta + ": " + r.respuesta).join("\n") } }); setMensaje(resultado.error || (proceso ? "Solicitud guardada. Abre el detalle para enviarla a validación." : "Respuesta registrada en esta demostración.")); setCreado(resultado.id || ""); }}>
+    {origen && preguntas.length > 0 && <form key={seleccion} onSubmit={e => { e.preventDefault(); const datos = new FormData(e.currentTarget); const respuestasGuardadas = visibles.map(p => ({ id: p.id, pregunta: p.titulo, respuesta: p.tipo === "casilla" ? datos.has(p.id) ? "sí" : "no" : String(datos.get(p.id) || "") })); const resultado = guardar(proceso ? "infinity/solicitudes" : "comunicaciones/respuestas", { nombre: origen.nombre + " · respuesta", estado: proceso ? "Borrador" : "Registrada", archivos: [], valores: proceso ? { procesoDigital: origen.id, responsable: usuarioActual, descripcion: respuestasGuardadas.map(r => r.pregunta + ": " + r.respuesta).join("\n"), respuestas: JSON.stringify(respuestasGuardadas) } : { encuesta: origen.id, persona: origen.valores.anonima === "si" ? "" : usuarioActual, fecha: hoyISO(), descripcion: respuestasGuardadas.map(r => r.pregunta + ": " + r.respuesta).join("\n") } }); setMensaje(resultado.error || (proceso ? "Solicitud guardada. Abre el detalle para enviarla a validación." : "Respuesta registrada en esta demostración.")); setCreado(resultado.id || ""); }}>
       <p>{origen.valores.anonima === "si" ? "Respuesta sin nombre en la demostración. No constituye un servicio anónimo real." : "Respuesta asociada al participante de demostración."}</p>
       {visibles.map(p => <div className="nero-campo" key={p.id}><label htmlFor={p.id}>{p.titulo}{p.requerida ? " *" : ""}</label>{p.tipo === "opcion" ? <select name={p.id} id={p.id} required={p.requerida} value={respuestas[p.id] || ""} onChange={e => setRespuestas({ ...respuestas, [p.id]: e.target.value })}><option value="">Seleccionar</option>{p.opciones.split(";").map(o => o.trim()).filter(Boolean).map(o => <option key={o}>{o}</option>)}</select> : <input name={p.id} id={p.id} type={p.tipo === "casilla" ? "checkbox" : p.tipo === "fecha" ? "date" : p.tipo === "numero" ? "number" : "text"} required={p.requerida} step={p.tipo === "numero" ? "any" : undefined} onChange={e => setRespuestas({ ...respuestas, [p.id]: p.tipo === "casilla" ? e.target.checked ? "sí" : "no" : e.target.value })} />}</div>)}<button className="nero-boton" disabled={!!creado}>Registrar respuesta</button>
     </form>}{origen && !preguntas.length && <p>El formulario todavía no tiene campos definidos.</p>}<p role="status">{mensaje}</p>{creado && proceso && <Link className="nero-enlace" href={`/gestion/infinity/solicitudes?registro=${creado}`}>Abrir solicitud</Link>}
   </section>;
+}
+
+
+export function EditarRespuestas({ contenido, cambiar, permitido, proceso }: { contenido: string; cambiar: (contenido: string) => void; permitido: boolean; proceso?: Registro }) {
+  let respuestas: { id?: string; pregunta: string; respuesta: string }[] = [];
+  try { const lista = JSON.parse(contenido); if (Array.isArray(lista)) respuestas = lista; } catch { return <p role="alert">No se pueden interpretar las respuestas guardadas.</p>; }
+  const preguntas = proceso ? leerDiseno(proceso.valores) : [];
+  const valores = Object.fromEntries(preguntas.map(p => [p.id, respuestas.find(r => r.id === p.id || (!r.id && r.pregunta === p.titulo))?.respuesta || ""]));
+  const visibles = (datos: Valores) => { const lista: Pregunta[] = []; for (const p of preguntas) if (!p.depende || (lista.some(a => a.id === p.depende) && datos[p.depende] === p.respuesta)) lista.push(p); return lista; };
+  const modificar = (id: string, valor: string) => { const nuevos = { ...valores, [id]: valor }; cambiar(JSON.stringify(visibles(nuevos).map(p => ({ id: p.id, pregunta: p.titulo, respuesta: nuevos[p.id] || "" })))); };
+  return <fieldset disabled={!permitido}><legend>Respuestas registradas</legend><p>La edición requiere un borrador y la preferencia activada en el proceso.</p>{visibles(valores).map(p => <div className="nero-campo" key={p.id}><label htmlFor={"respuesta-" + p.id}>{p.titulo}</label>{p.tipo === "opcion" ? <select id={"respuesta-" + p.id} required={p.requerida} value={valores[p.id]} onChange={e => modificar(p.id, e.target.value)}><option value="">Seleccionar</option>{p.opciones.split(";").map(o => o.trim()).filter(Boolean).map(o => <option key={o}>{o}</option>)}</select> : <input id={"respuesta-" + p.id} required={p.requerida} type={p.tipo === "casilla" ? "checkbox" : p.tipo === "numero" ? "number" : p.tipo === "fecha" ? "date" : "text"} step={p.tipo === "numero" ? "any" : undefined} checked={p.tipo === "casilla" ? valores[p.id] === "sí" : undefined} value={p.tipo === "casilla" ? undefined : valores[p.id]} onChange={e => modificar(p.id, p.tipo === "casilla" ? e.target.checked ? "sí" : "no" : e.target.value)} />}</div>)}</fieldset>;
 }

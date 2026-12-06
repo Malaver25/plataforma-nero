@@ -4,6 +4,8 @@ import { useId, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useModulosDemo, type Registro } from "@/contexto/modulos-demo";
 import { useDemo } from "@/contexto/demostracion";
+import { moduloVerificado } from "@/modulos/gestion-verificada";
+import { useFormatoFechas } from "./formato-fechas";
 import { registroProtegido } from "@/modulos/flujos";
 import { buscarSeccion } from "@/modulos/catalogo";
 
@@ -23,7 +25,9 @@ export function AccionesRegistro({ nombre, detalle, editar, eliminar, motivoBloq
 }
 
 export function AccionesModulo({ registro, editar }: { registro: Registro; editar?: () => void }) {
-  const { opcionesCampo, eliminar } = useModulosDemo();
+  const formatoFecha = useFormatoFechas();
+  const estandar = moduloVerificado(registro.clave);
+  const { opcionesCampo, eliminar, motivoNoEliminar } = useModulosDemo();
   const { usuarios, usuarioActual, empresaActual, puestos } = useDemo();
   const router = useRouter();
   const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
@@ -32,8 +36,8 @@ export function AccionesModulo({ registro, editar }: { registro: Registro; edita
   const puedeEditar = usuario?.rol === "Administrador" || (usuario?.rol === "Operador" && ["Edición", "Revisión", "Aprobación"].includes(nivel || ""));
   const inmutable = registroProtegido(registro);
   const campos = buscarSeccion(registro.clave)?.campos || [];
-  const datos = Object.fromEntries(Object.entries(registro.valores).map(([id, valor]) => { const campo = campos.find(c => c.id === id); return [campo?.etiqueta || id, campo?.referencia ? valor.split("|").map(v => opcionesCampo(campo).find(o => o.id === v)?.nombre || v).join(", ") : campo?.tipo === "casilla" ? valor === "si" ? "Sí" : "No" : valor]; }));
-  return <AccionesRegistro nombre={registro.nombre} detalle={<DetalleDatos datos={{ Nombre: registro.nombre, Estado: registro.estado, Archivado: registro.archivado, ...datos, Archivos: registro.archivos.map(f => f.name).join(", "), Historial: registro.historial, Versiones: registro.versiones?.map(v => ({ ...v, archivos: v.archivos.map(f => f.name) })) }} />} editar={!inmutable && puedeEditar ? editar || (() => router.push(`/gestion/${registro.clave}?editar=${registro.id}`)) : undefined} eliminar={!inmutable && usuario?.rol === "Administrador" ? () => eliminar(registro.id) : undefined} />;
+  const datos = Object.fromEntries(Object.entries(registro.valores).map(([id, valor]) => { const campo = campos.find(c => c.id === id); return [campo?.etiqueta || id, campo?.referencia ? valor.split("|").map(v => opcionesCampo(campo).find(o => o.id === v)?.nombre || v).join(", ") : campo?.tipo === "casilla" ? valor === "si" ? "Sí" : "No" : estandar && campo?.tipo === "fecha" ? formatoFecha(valor) : valor]; }));
+  return <AccionesRegistro motivoBloqueo={motivoNoEliminar(registro.id)} nombre={registro.nombre} detalle={<DetalleDatos datos={{ Nombre: registro.nombre, Estado: registro.estado, Archivado: registro.archivado, ...datos, Archivos: estandar ? registro.archivos.map(f => ({ Archivo: f, Nombre: f.name, Bytes: f.size, Tipo: f.type })) : registro.archivos.map(f => f.name).join(", "), Historial: registro.historial, Versiones: registro.versiones?.map(v => ({ ...v, archivos: estandar ? v.archivos : v.archivos.map(f => f.name) })) }} />} editar={!inmutable && puedeEditar ? editar || (() => router.push(`/gestion/${registro.clave}?editar=${registro.id}`)) : undefined} eliminar={!inmutable && usuario?.rol === "Administrador" ? () => eliminar(registro.id) : undefined} />;
 }
 
 export function AccionesEntidad({ tipo, registro, editar }: { tipo: "usuarios" | "sedes" | "procesos" | "puestos"; registro: { id: string; nombre: string }; editar: () => void }) {

@@ -1,3 +1,4 @@
+import { completarGestionDemo } from "./gestion-verificada";
 import { empresasDemo } from "./empresas";
 import { usuariosDemo } from "./usuarios";
 import { sedesDemo, procesosDemo, puestosDemo } from "./organizacion";
@@ -11,7 +12,7 @@ export function crearEstadoDemo(): EstadoDemo {
   return {
     estructura: structuredClone({ empresas: empresasDemo, usuarios: usuariosDemo, sedes: sedesDemo,
       procesos: procesosDemo, puestos: puestosDemo, empresaActual: "norte", usuarioActual: "admin-norte" }),
-    modulos: { registros: [...structuredClone(registrosIniciales), ...crearContratistasDemo()], revisiones: [], configuraciones: {} },
+    modulos: { registros: [...completarGestionDemo(structuredClone(registrosIniciales)), ...crearContratistasDemo()], revisiones: [], configuraciones: {} },
   };
 }
 

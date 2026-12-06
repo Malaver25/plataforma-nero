@@ -1,6 +1,27 @@
 # Estado de AYTANA
 
-Actualizado: 5 de diciembre de 2026. Base actual confirmada: `2214bbd` en `nero`; persistencia e integración Graphify ya incorporadas. Ajuste de instrucciones Graphify y corrección de restablecimiento por empresa locales, sin commit ni despliegue en esta tarea.
+## Última tarea: módulos 9–11
+
+Actualizado: 5 de diciembre de 2026. Base de esta tarea: 380d2e8 en nero. Cambios locales sin commit ni push. [Tabla de los 21 apartados, cambios y pendientes](VERIFICACION-MODULOS-9-11.md); [auditoría histórica y seguimiento](AUDITORIA-FRONTEND.md).
+
+- Bloque 9 verificado primero: permisos, fechas/horas, dependencias y tipos duplicados; seguimiento por año derivado de planes/resultados, preferencias y avisos locales. Presentación compartida en los tres módulos solicitados.
+- Bloque 10: disponibilidad interna por fechas/permisos, consulta de las tres etapas, validador activo sin suplantación mediante selector, diseño/respuestas validados, edición de borradores según preferencia y referencias de packs/categorías. Stock conserva el mecanismo existente; moneda se muestra en el formulario sin convertir precios.
+- Bloque 11: anonimato/contacto coherentes con configuración, responsable/plazo efectivos, investigaciones relacionadas y estadísticas filtradas. Seguimiento por código muestra únicamente estado/respuesta pública; no es un canal público seguro.
+- Semilla relacionada solo en Norte mediante datos-demo/gestion-verificada.ts y crearEstadoDemo. Incluye resultado con archivo ficticio, proceso/solicitud, categoría/producto/movimiento y comunicación/investigación. No sobrescribe datos recuperados ni regenera eliminaciones. Costa y empresas nuevas conservan escenarios vacíos.
+
+Archivos principales: contexto/modulos-demo.tsx; modulos/gestion-verificada.ts y formulario-digital.ts; pantalla-modulo, seguimiento, vista-consulta, formularios-dinamicos, portales, acciones-registro y documentos. Se reutilizan componentes del piloto sin crear contextos ni almacenes nuevos. La confirmación compartida de eliminación muestra dependencias; detalles de estos módulos conservan adjuntos descargables.
+
+Validaciones ejecutadas:
+- comprobar-modulos-9-11: correcto, reglas con proveedor real/hooks simulados y controladores JSX/FormData de ambos formularios. Los tres bloques tienen pruebas focalizadas; no acreditan todos los campos/recorridos visuales.
+- comprobar-flujos: correcto tras asignar rol explícito al administrador del fixture. Regresiones de referencias, documentos, permisos, inventario y eliminación.
+- comprobar-persistencia-demo y comprobar-enlace-persistencia: correctos. IndexedDB y ciclo React simulados en los scripts existentes; no equivale a cerrar/reabrir un navegador real.
+- npm run lint: sin errores; avisos previos de img en detalle-operativo.tsx y hoyISO sin uso en seguimiento.tsx.
+- npx tsc --noEmit: correcto tras corregir referencias JSX detectadas en la primera ejecución. npm run build: correcto, 19 páginas generadas. git diff --check: correcto.
+- Graphify: update único completado, AST local/red bloqueada/sin LLM, 102 archivos, 651 nodos y 2262 aristas. Nuevos archivos sin seguimiento no están indexados; se revisaron directamente, sin añadirlos a Git para el grafo. No se midieron ahorros de tokens.
+
+Limitaciones: navegador inaccesible (The browser access host is unavailable), sin capturas ni validación visual; pendientes escritorio/móvil, cancelaciones y descargas desde interfaz. La edición de respuestas históricas usa el diseño vigente; un versionado de formularios requiere alcance específico. El historial por registro no es un log inmutable ni seguridad de producción. Los tres módulos siguen pendientes de aceptación completa.
+
+Siguiente tarea concreta: ejecutar el recorrido manual de VERIFICACION-MODULOS-9-11.md en Chromium accesible, una captura por módulo, comprobar también recarga/reapertura y adjuntos; corregir solo los defectos observados. No repetir auditoría general ni reconstruir persistencia. Las dependencias no se modificaron en esta tarea.
 
 ## Contexto y continuidad
 
@@ -27,7 +48,7 @@ La [tabla de auditoría](AUDITORIA-FRONTEND.md#resumen-cuantitativo) es la refer
 
 ## Estándar y componentes compartidos
 
-Aplicar las secciones 6, 7 y 14 de [AGENTS.md](AGENTS.md). `presentacion-compartida.tsx` reúne encabezados, indicadores, filtros, tablas/tarjetas, estados vacíos, paginación y adjuntos; `formato-fechas.ts` formatea fechas. Reutilizar acciones, modales, selectores, archivos y formularios documentales existentes. La adopción visual está limitada al piloto; no autoriza rediseñar los demás módulos.
+Aplicar las secciones 6, 7 y 14 de [AGENTS.md](AGENTS.md). `presentacion-compartida.tsx` reúne encabezados, indicadores, filtros, tablas/tarjetas, estados vacíos, paginación y adjuntos; `formato-fechas.ts` formatea fechas. Reutilizar acciones, modales, selectores, archivos y formularios documentales existentes. La adopción incluye ahora los tres módulos 9–11 en el alcance documentado; no autoriza rediseñar los demás módulos.
 
 ## Fases y requisitos pendientes
 

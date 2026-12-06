@@ -1,4 +1,6 @@
 "use client";
+import { validarDiseno, validarRespuestas, procesoDisponible, validadorEtapa } from "@/modulos/formulario-digital";
+import { moduloVerificado, puedeGestionar, validarFechasHoras } from "../modulos/gestion-verificada";
 
 import { createContext, useContext, useCallback, useState, type ReactNode } from "react";
 import { useDemo } from "./demostracion";
@@ -83,6 +85,30 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
   function guardar(clave: string, datos: { id?: string; nombre: string; estado: string; valores: Valores; archivos: File[] }) {
     const seccion = buscarSeccion(clave);
     if (!seccion || seccion.modo || seccion.propia) return { error: "Esta sección no admite registros." };
+    if (moduloVerificado(clave)) {
+      if (!puedeGestionar(clave, usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual), puestos || [])) return { error: "No tienes permiso para modificar este apartado." };
+      const ajustes = configuraciones[empresaActual + ":" + clave.split("/")[0] + "/configuracion"] || {};
+      if (!datos.id) datos = { ...datos, valores: { ...Object.fromEntries((seccion.campos || []).filter(c => ajustes[c.id] !== undefined).map(c => [c.id, ajustes[c.id]])), ...datos.valores } };
+      const problema = validarFechasHoras(datos.valores);
+      if (problema) return { error: problema };
+      for (const campo of seccion.campos || []) if (campo.multiple && datos.valores[campo.id]) {
+        const ids = datos.valores[campo.id].split("|");
+        if (new Set(ids).size !== ids.length) return { error: "No repitas referencias en " + campo.etiqueta + "." };
+      }
+      if (["auditorias/tipos", "infinity/categorias"].includes(clave) && deEmpresa.some(r => r.clave === clave && r.id !== datos.id && r.nombre.trim().toLocaleLowerCase() === datos.nombre.trim().toLocaleLowerCase())) return { error: "Ya existe un registro con ese nombre." };
+    }
+    if (clave === "denuncias/registro") {
+      const ajustes = configuraciones[empresaActual + ":denuncias/configuracion"] || {};
+      if (datos.valores.origen === "Canal público") {
+        if (ajustes.anonimas === "no" && datos.valores.anonima === "si") return { error: "El canal no permite comunicaciones anónimas." };
+        if (!datos.valores.hechos?.trim()) return { error: "Describe los hechos ficticios." };
+        if (datos.valores.anonima !== "si" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.valores.contacto || "")) return { error: "Indica un correo de contacto ficticio válido." };
+      }
+      if (!datos.id && !datos.valores.fechaFin && ajustes.plazo) {
+        const fecha = new Date(); fecha.setUTCDate(fecha.getUTCDate() + Number(ajustes.plazo));
+        datos = { ...datos, valores: { ...datos.valores, fechaFin: fecha.toISOString().slice(0, 10) } };
+      }
+    }
     const actual = datos.id ? deEmpresa.find((item) => item.id === datos.id && item.clave === clave) : undefined;
     if (clave.startsWith("gosst-vehiculos/") || clave.startsWith("gosst-equipos/")) {
       const equipos = clave.startsWith("gosst-equipos/");
@@ -226,6 +252,17 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     const error = validar(clave, datos.valores);
     if (error) return { error };
     if (datos.archivos.length > 5 || datos.archivos.some((archivo) => archivo.size > 10 * 1024 * 1024)) return { error: "Adjunta hasta 5 archivos de un máximo de 10 MB cada uno." };
+    if (clave === "infinity/procesos") {
+      const problema = validarDiseno(datos.valores);
+      if (problema) return { error: problema };
+    }
+    if (clave === "infinity/solicitudes") {
+      const proceso = deEmpresa.find(r => r.id === datos.valores.procesoDigital && r.clave === "infinity/procesos");
+      if (!proceso || (!actual && !procesoDisponible(proceso, new Date().toISOString().slice(0, 10)))) return { error: "El proceso no está disponible para ejecución interna." };
+      if (actual && (actual.valores.procesoDigital !== datos.valores.procesoDigital || (actual.valores.respuestas !== datos.valores.respuestas && (proceso.valores.edicion !== "si" || actual.estado !== "Borrador")))) return { error: "Solo se pueden editar respuestas en borrador si el proceso lo permite; no se puede cambiar su proceso." };
+      const problema = validarRespuestas(proceso, datos.valores.respuestas || "");
+      if (problema) return { error: problema };
+    }
     if (clave === "infinity/movimientos") {
       if (actual && actual.valores.producto !== datos.valores.producto) return { error: "No se puede cambiar el producto de un movimiento; registra una corrección." };
       const producto = deEmpresa.find(r => r.id === datos.valores.producto);
@@ -282,6 +319,8 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     setRegistros(actuales => actuales.filter(r => !(r.id === id && r.empresaId === empresaActual)));
   }
   function archivar(id: string) {
+    const registro = deEmpresa.find(r => r.id === id);
+    if (registro && moduloVerificado(registro.clave) && !puedeGestionar(registro.clave, usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual), puestos || [])) return;
     // Los movimientos se conservan: las correcciones se registran con un movimiento inverso.
     if (deEmpresa.some(r => r.id === id && r.clave === "infinity/movimientos")) return;
     setRegistros((actuales) => actuales.map((item) => item.id === id && item.empresaId === empresaActual ? {
@@ -295,6 +334,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
     setRevisiones(actuales => [...actuales, { id: crypto.randomUUID(), empresaId: empresaActual, usuarioId, revisorId: usuarioActual, fecha: new Date().toISOString(), nota: nota.trim() }]);
   }
   function configurar(clave: string, valores: Valores) {
+    if (moduloVerificado(clave) && !puedeGestionar(clave, usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual), puestos || [])) return "No tienes permiso para configurar este apartado.";
     if (buscarSeccion(clave)?.modo !== "configuracion") return "Configuración no disponible.";
     if (clave === claveConfiguracionPuestos && valores.nivelesRiesgo) {
       // Una única escala efectiva; la clave anterior se mantiene sincronizada.
@@ -308,6 +348,7 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
   function actuar(id: string, estado: string, nota: string, actor: string) {
     const registro = deEmpresa.find(r => r.id === id && !r.archivado);
     if (!registro) return "Registro no disponible.";
+    if (moduloVerificado(registro.clave) && !puedeGestionar(registro.clave, usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual), puestos || [])) return "No tienes permiso para modificar este apartado.";
     const error = validarTransicion(registro, estado, deEmpresa);
     if (error) return error;
     if (!nota.trim()) return "Escribe el motivo o resultado de la revisión.";
@@ -319,9 +360,9 @@ export function ProveedorModulosDemo({ children }: { children: ReactNode }) {
       if (estado === "En revisión" && !registro.archivos.length) return "Adjunta el documento antes de enviarlo a revisión.";
     }
     if (registro.clave === "infinity/solicitudes") {
-      const proceso = deEmpresa.find(r => r.id === registro.valores.procesoDigital);
-      const campo = registro.estado === "Pendiente de validación" ? "validador" : registro.estado === "Segunda validación" ? "segundoValidador" : registro.estado === "Tercera validación" ? "tercerValidador" : "";
-      esperado = proceso?.valores[campo] || "";
+      if (actor !== usuarioActual) return "Utiliza el usuario activo para esta acción.";
+      esperado = validadorEtapa(registro, deEmpresa);
+      if (["Pendiente de validación", "Segunda validación", "Tercera validación"].includes(registro.estado) && !esperado) return "Falta el validador de esta etapa. Configura el proceso antes de continuar.";
     }
     if (esperado && esperado !== actor) return "Selecciona al responsable asignado para esta etapa.";
     setRegistros(actuales => actuales.map(r => r.id === id && r.empresaId === empresaActual ? { ...r, estado, historial: [...r.historial, { fecha: new Date().toISOString(), accion: `${persona.nombre}: ${r.estado} → ${estado}. ${nota.trim()}` }] } : r));

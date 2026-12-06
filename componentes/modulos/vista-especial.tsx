@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendario } from "./seguimiento";
+import { Calendario, SeguimientoAuditorias } from "./seguimiento";
 import { Biblioteca } from "./documentos";
 import MatrizRiesgos from "./riesgos";
 import { CompletarFormulario } from "./formularios-dinamicos";
@@ -10,6 +10,7 @@ import { AnalyticsPersonas, CampusPersonas, type EditorCampus } from "./personas
 import { LogPersonas, VerificacionPersonas } from "./personas-accesos";
 
 export default function VistaEspecial({ modulo, seccion, formularioCampus }: { modulo: string; seccion: string; formularioCampus?: EditorCampus }) {
+  if (modulo === "auditorias" && seccion === "seguimiento") return <SeguimientoAuditorias />;
   if (seccion === "seguimiento") return <Calendario modulo={modulo} />;
   if (modulo === "personas" && seccion === "campus") return <CampusPersonas formulario={formularioCampus} />;
   if (modulo === "personas" && seccion === "analytics") return <AnalyticsPersonas />;

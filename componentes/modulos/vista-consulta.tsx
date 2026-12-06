@@ -1,5 +1,8 @@
 "use client";
 
+import { procesoDisponible, validadorEtapa } from "@/modulos/formulario-digital";
+import { puedeGestionar } from "@/modulos/gestion-verificada";
+import { BarraFiltros, Paginacion, paginaVisible } from "./presentacion-compartida";
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo } from "@/contexto/modulos-demo";
@@ -25,6 +28,8 @@ export default function VistaConsulta({ clave }: { clave: string }) {
   const { empresaActual, usuarios, usuarioActual, puestos } = useDemo();
   const { registros } = useModulosDemo();
   const hoy = useFechaActual();
+  const [pagina, setPagina] = useState(1);
+  const [estadoProceso, setEstadoProceso] = useState("");
   const [corte, setCorte] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [tipo, setTipo] = useState("");
@@ -80,15 +85,15 @@ export default function VistaConsulta({ clave }: { clave: string }) {
     vacio = "No hay periodos pendientes con las fechas y frecuencias registradas.";
   } else if (clave === "infinity/disponibles") {
     columnas = ["Proceso digital", "Estado"];
-    filas = registros.filter((item) => item.clave === "infinity/procesos" && !item.archivado && item.estado === "Preparado")
+    filas = registros.filter((item) => procesoDisponible(item, hoy) && puedeGestionar("infinity/solicitudes", usuario, puestos))
       .map((item) => [item.nombre, item.estado]);
     descripcion = "Procesos listos en la maqueta, todavía no publicables ni ejecutables por externos.";
     destino = "/gestion/infinity/ejecutar";
   } else if (clave === "infinity/validaciones") {
     columnas = ["Solicitud", "Estado", "Proceso"];
-    filas = registros.filter((item) => item.clave === "infinity/solicitudes" && !item.archivado && item.estado === "Pendiente de validación")
+    filas = registros.filter((item) => item.clave === "infinity/solicitudes" && !item.archivado && validadorEtapa(item, registros) === usuarioActual && puedeGestionar("infinity/solicitudes", usuario, puestos))
       .map((item) => [item.nombre, item.estado, registros.find((r) => r.id === item.valores.procesoDigital)?.nombre || "No encontrado"]);
-    descripcion = "Solicitudes pendientes de validación según su estado manual. No se envían notificaciones ni se aprueban automáticamente.";
+    descripcion = "Solicitudes pendientes de validación asignadas al usuario activo en cualquiera de las tres etapas. No se envían notificaciones ni se aprueban automáticamente.";
     destino = "/gestion/infinity/solicitudes";
   } else if (clave === "ayuda/permisos") {
     columnas = ["Función", "Nivel asignado al puesto"];
@@ -124,7 +129,11 @@ export default function VistaConsulta({ clave }: { clave: string }) {
       <p className="nero-texto-secundario">El rango usa la fecha de alta registrada en la demo. Los documentos antiguos sin fecha conocida se muestran al dejar el rango vacío. Los catálogos se administran desde Documentación Personas.</p>
     </form>}
     <p className="nero-demo">{descripcion}</p>
-    <Tabla columnas={columnas} filas={filas} vacio={vacio} />
+    {clave.startsWith("infinity/") ? (() => {
+      const filtradas = filas.filter(f => f.join(" ").toLocaleLowerCase().includes(busqueda.toLocaleLowerCase()) && (!estadoProceso || f[1] === estadoProceso));
+      const paginaActual = paginaVisible(pagina, filtradas.length, 10);
+      return <><BarraFiltros><div><label htmlFor="consulta-procesos">Buscar</label><input id="consulta-procesos" value={busqueda} onChange={e => { setBusqueda(e.target.value); setPagina(1); }} /></div><div><label htmlFor="consulta-estado">Estado</label><select id="consulta-estado" value={estadoProceso} onChange={e => { setEstadoProceso(e.target.value); setPagina(1); }}><option value="">Todos</option>{[...new Set(filas.map(f => f[1]))].map(e => <option key={e}>{e}</option>)}</select></div></BarraFiltros><Tabla columnas={columnas} filas={filtradas.slice((paginaActual - 1) * 10, paginaActual * 10)} vacio={vacio} /><Paginacion total={filtradas.length} pagina={paginaActual} cambiar={setPagina} singular="registro" plural="registros" /></>;
+    })() : <Tabla columnas={columnas} filas={filas} vacio={vacio} />}
     {destino && <div className="nero-acciones"><Link href={destino} className="nero-boton nero-secundario">{textoEnlace}</Link></div>}
   </section>;
 }

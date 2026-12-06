@@ -10,8 +10,8 @@ const estados = [];
 let cursor = 0;
 const demo = {
   empresaActual: 'norte', usuarioActual: 'autor',
-  usuarios: ['autor', 'revisor', 'aprobador'].map(id => ({ id, nombre: id, empresaId: 'norte' })),
-  sedes: [], procesos: [],
+  usuarios: ['autor', 'revisor', 'aprobador'].map(id => ({ id, nombre: id, empresaId: 'norte', rol: 'Administrador' })),
+  sedes: [], procesos: [], puestos: [],
 };
 const react = {
   createContext: () => ({ Provider: 'provider' }),

@@ -166,6 +166,8 @@ Los recuentos corresponden a apartados del catálogo, no a módulos terminados n
 
 ## Auditorías
 
+**Seguimiento del 5 de diciembre de 2026:** [verificación actual de los 21 apartados](VERIFICACION-MODULOS-9-11.md). Las filas siguientes conservan el corte original; el seguimiento documenta correcciones y pruebas actuales sin declarar aceptación visual.
+
 5 submenús principales; 5 apartados/rutas de catálogo, incluidas vistas internas y compatibilidad.
 
 | Submenú / vista | Ruta | Estado | Funcionalidades existentes | Pendientes / dependencia de datos | Evidencia | Prioridad |
@@ -177,6 +179,8 @@ Los recuentos corresponden a apartados del catálogo, no a módulos terminados n
 | Configuración | /gestion/auditorias/configuracion | PARCIAL | Formulario de preferencias y guardado en contexto demo. Campos definidos: Responsable, Frecuencia, Días de anticipación del aviso, Activar avisos de vencimiento. | Verificar efecto de cada preferencia en sus consumidores; guardar valores no acredita su aplicación. | `componentes/modulos/pantalla-modulo.tsx`; `contexto/modulos-demo.tsx` | P2 |
 
 ## Procesos digitales
+
+**Seguimiento del 5 de diciembre de 2026:** [verificación actual de los 21 apartados](VERIFICACION-MODULOS-9-11.md). Las filas siguientes conservan el corte original; el seguimiento documenta correcciones y pruebas actuales sin declarar aceptación visual.
 
 10 submenús principales; 10 apartados/rutas de catálogo, incluidas vistas internas y compatibilidad.
 
@@ -194,6 +198,8 @@ Los recuentos corresponden a apartados del catálogo, no a módulos terminados n
 | Configuración | /gestion/infinity/configuracion | PARCIAL | Formulario de preferencias y guardado en contexto demo. Campos definidos: Validador por defecto, Permitir editar resultados (preferencia), Moneda. | Verificar efecto de cada preferencia en sus consumidores; guardar valores no acredita su aplicación. | `componentes/modulos/pantalla-modulo.tsx`; `contexto/modulos-demo.tsx` | P2 |
 
 ## Canal de denuncias
+
+**Seguimiento del 5 de diciembre de 2026:** [verificación actual de los 21 apartados](VERIFICACION-MODULOS-9-11.md). Las filas siguientes conservan el corte original; el seguimiento documenta correcciones y pruebas actuales sin declarar aceptación visual.
 
 6 submenús principales; 6 apartados/rutas de catálogo, incluidas vistas internas y compatibilidad.
 
