@@ -5,8 +5,8 @@
 - Project: AYTANA, enterprise management platform with 24 modules.
 - Stack: Next.js, React, TypeScript and Tailwind CSS.
 - Package manager: npm.
-- Current development phase: complete and validate the frontend in demo mode.
-- Future development phase: backend, API and database integration.
+- Current development phase: frontend demo plus authorized implementation of the relational core in `backend/` (PostgreSQL, Prisma, TypeScript).
+- Express endpoints and frontend integration require their subsequent tasks; preserve IndexedDB and existing demo contexts.
 - Active development branch: `nero`.
 - Al iniciar cada sesión, consultar `ESTADO-PROYECTO.md`; al finalizar cada tarea de desarrollo, actualizarlo con avances, validaciones, limitaciones y la siguiente tarea concreta.
 - Preserve existing routes, module structure and data relationships.
@@ -149,7 +149,7 @@ All action buttons must include accessible labels and tooltips.
 - Preserve consolidated navigation and internal tabs.
 - Do not reorganize unrelated modules.
 
-## 9. Current frontend phase
+## 9. Frontend demo and authorized backend phase
 
 - Do not implement backend services, APIs or database connections unless explicitly requested.
 - Conservar la persistencia local demo mediante `almacenamiento/` y el enlace a los contextos existentes. IndexedDB guarda datos estructurados y adjuntos; localStorage se limita a preferencias no sensibles.
@@ -164,7 +164,7 @@ All action buttons must include accessible labels and tooltips.
 - Do not claim that demo authentication or authorization provides production-level security.
 - Do not claim that temporary demo data is permanently stored.
 
-These restrictions remain active until the project owner explicitly starts the backend development phase.
+The owner has authorized backend infrastructure, schema and local development migrations. No remote production databases, endpoints, login integration or automatic demo imports are authorized by this phase. Other restrictions remain active.
 
 ## 10. Security
 
@@ -257,7 +257,7 @@ If no code changes were requested, provide analysis or recommendations without m
 - Estados vacíos con icono, explicación y acción útil cuando corresponda.
 - Evitar espacios excesivos, textos repetidos y controles decorativos; Configuración siempre al final.
 - Reutilizar componentes, parametrizar formularios/listados similares y evitar duplicaciones y almacenes paralelos.
-- Mantener relaciones, permisos, aislamiento y funcionalidades existentes. No inventar reglas de negocio ni introducir backend o base de datos en esta fase.
+- Mantener relaciones, permisos, aislamiento y funcionalidades existentes. No inventar reglas de negocio. El núcleo de backend/base de datos está autorizado únicamente con el alcance de la sección 9.
 
 ### Aceptación del estándar
 
@@ -292,6 +292,43 @@ If no code changes were requested, provide analysis or recommendations without m
 - Los componentes de presentación reciben datos y callbacks. Los permisos, validaciones y relaciones pertenecen a la vista y al contexto existentes.
 - En la navegación del piloto, distribuir los seis apartados en una fila de escritorio con ajuste del texto dentro de cada pestaña; usar columnas adaptables en tamaños menores.
 - La adopción en otros módulos requiere una tarea explícita; la existencia de componentes compartidos no autoriza su rediseño global.
+
+## 15. Estándares obligatorios para la fase backend
+
+Estos criterios rigen cada implementación backend autorizada. Su incorporación no autoriza por sí sola implementar mecanismos pendientes, instalar dependencias ni reorganizar archivos existentes.
+
+### Arquitectura y contratos
+
+- Mantener un monolito modular en `backend/`, organizado por dominios funcionales y dentro del repositorio actual, sin reorganizar el frontend.
+- Separar rutas, controladores, servicios, repositorios y validaciones cuando corresponda: rutas para registrar endpoints; controladores para adaptar HTTP; servicios para casos de uso, autorización y transacciones; repositorios para acceso a datos. Evitar lógica empresarial en rutas y controladores, sin imponer capas vacías a operaciones simples.
+- Usar TypeScript estricto, tipos explícitos en límites y código reutilizable. Evitar archivos monolíticos, duplicación, dependencias innecesarias y sobreingeniería; extraer implementaciones compartidas solo cuando exista una necesidad concreta.
+- Centralizar validaciones de entrada y configuración mediante esquemas Zod reutilizables por dominio. Validar parámetros, consultas y cuerpos en los límites; mantener también las invariantes empresariales en servicios y las restricciones de integridad en PostgreSQL.
+- Gestionar errores mediante un mecanismo centralizado y contratos consistentes de respuesta API, con códigos HTTP apropiados. No devolver errores internos de Prisma/PostgreSQL, trazas ni secretos al cliente.
+- Documentar cada endpoint mediante OpenAPI conforme se implemente, incluyendo entradas, respuestas, errores y requisitos de autenticación/autorización. No documentar endpoints pendientes como disponibles.
+
+### Autenticación, autorización y aislamiento
+
+- Centralizar autenticación y autorización con denegación por defecto. Verificar permisos en el servidor para cada operación; las restricciones visuales del frontend no sustituyen estos controles.
+- Obtener la identidad y la empresa autorizada desde la sesión revocable del servidor y su membresía vigente. No confiar en cuenta, rol, permisos o empresa enviados por el cliente; cualquier identificador solicitado debe contrastarse con ese contexto autorizado.
+- Mantener separados los roles globales y empresariales. El administrador global no obtiene acceso implícito a datos internos empresariales; los flujos globales requieren autorización explícita y no un bypass empresarial genérico.
+- Aplicar aislamiento multiempresa en todas las operaciones, consultas, relaciones, exportaciones y descargas de archivos. Comprobar tanto el recurso principal como sus referencias y evidencias, sin confiar únicamente en que un UUID sea difícil de adivinar.
+- Usar Prisma con contexto empresarial explícito en servicios y repositorios, filtros empresariales, restricciones referenciales compuestas y RLS como defensa adicional. Establecer el contexto RLS mediante SET LOCAL dentro de la misma transacción/conexión que realiza las consultas; evitar que el contexto se filtre entre conexiones reutilizadas.
+- La conexión de aplicación debe tener privilegios mínimos, sin propiedad de tablas, superusuario ni BYPASSRLS, y mantenerse separada del rol migrador. RLS no sustituye la autorización del servidor ni valida por sí sola la identidad de quien establece el contexto.
+- Incorporar pruebas automatizadas de accesos cruzados entre empresas: lecturas, escrituras, referencias, exportaciones y descargas según se implementen; probar ausencia de sesión/contexto, permisos insuficientes y reutilización de conexiones. Verificar RLS en PostgreSQL real con el rol de aplicación, no acreditar aislamiento usando superusuario.
+
+### Operación y evolución
+
+- Emitir logs estructurados con correlación de solicitudes, resultado y contexto mínimo necesario. Excluir contraseñas, tokens, cookies, cabeceras de autorización, cadenas de conexión y demás información sensible; no registrar indiscriminadamente cuerpos, archivos ni errores de dependencias.
+- Mantener migraciones versionadas, revisar restricciones, índices y SQL complementario, y probarlas en bases de desarrollo/prueba antes de avanzar. No editar migraciones ya aplicadas para ocultar diferencias; corregir mediante una nueva migración cuando corresponda, sin restablecer ni borrar datos automáticamente.
+- Revisar necesidad, compatibilidad, versiones fijadas y vulnerabilidades de dependencias al incorporarlas o actualizarlas. Evitar actualizaciones masivas o instalaciones ajenas a la tarea.
+- Preparar progresivamente CI con validación de tipos, lint, pruebas focalizadas y comprobaciones de migraciones/aislamiento. Preparar backups y pruebas reales de restauración antes de manejar datos reales; registrar resultados y limitaciones, sin inventar políticas de retención ni objetivos de recuperación aún no confirmados.
+- Conservar las reglas de Graphify y su alcance autorizado. La evolución del backend no autoriza ampliar automáticamente sus rutas indexadas ni reinstalar herramientas.
+
+### Planificación
+
+- El plazo de entrega está pendiente de confirmación; no tratar estimaciones históricas como compromisos vigentes.
+- Integrar los módulos progresivamente por dominios y dependencias, priorizando calidad, seguridad y funcionalidad. Validar cada incremento antes de ampliar el alcance; no sacrificar verificaciones necesarias para cumplir una fecha no confirmada.
+- Registrar avances, resultados reales, decisiones pendientes y la siguiente tarea concreta en ESTADO-PROYECTO.md. Distinguir estándares definidos, mecanismos implementados y mecanismos efectivamente verificados.
 
 ## Graphify: uso local autorizado
 

@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import pg from 'pg';
+import { cargarEntorno, validarBaseLocal } from '../scripts/local-url.mjs';
+cargarEntorno();
+test('estructura, migraciones, índices y políticas reales en ambas bases', { skip: !process.env.DATABASE_URL || !process.env.TEST_DATABASE_URL }, async t => {
+  const models = [...readFileSync('prisma/schema.prisma', 'utf8').matchAll(/^model (\w+) {/gm)].map(m => m[1]).sort();
+  assert.equal(models.length, 20);
+  const dirs = readdirSync('prisma/migrations').filter(n => /^\d/.test(n)).sort();
+  const sql = dirs.map(d => readFileSync(`prisma/migrations/${d}/migration.sql`, 'utf8')).join('\n');
+  const constraints = [...sql.matchAll(/(?:CONSTRAINT|ADD CONSTRAINT) "([^"]+)"/g)].map(m => m[1]);
+  const indices = [...sql.matchAll(/CREATE (?:UNIQUE )?INDEX (?:"([^"]+)"|(\w+))/g)].map(m => m[1] ?? m[2]);
+  const rls = [...sql.matchAll(/ALTER TABLE "([^"]+)" ENABLE ROW LEVEL SECURITY/g)].map(m => m[1]).sort();
+  for (const key of ['DATABASE_URL', 'TEST_DATABASE_URL']) await t.test(key, async () => {
+    const client = new pg.Client({ connectionString: validarBaseLocal(process.env[key], key === 'TEST_DATABASE_URL') });
+    try {
+      await client.connect();
+      const q = sql => client.query(sql).then(r => r.rows);
+      const version = await q('SHOW server_version');
+      t.diagnostic(`PostgreSQL ${version[0].server_version}`);
+      const tables = await q("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations' ORDER BY tablename");
+      assert.deepEqual(tables.map(r => r.tablename), models);
+      const history = await q('SELECT migration_name,finished_at,rolled_back_at,checksum FROM _prisma_migrations ORDER BY migration_name');
+      assert.ok(history.every(r => r.finished_at || r.rolled_back_at), 'No debe haber migraciones fallidas sin resolver');
+      const applied = history.filter(r => !r.rolled_back_at);
+      assert.deepEqual(applied.map(r => r.migration_name), dirs);
+      assert.ok(applied.every(r => r.finished_at));
+      for (const row of applied) {
+        const checksum = createHash('sha256').update(readFileSync(`prisma/migrations/${row.migration_name}/migration.sql`)).digest('hex');
+        assert.equal(row.checksum, checksum, 'No modificar migraciones ya aplicadas');
+      }
+      const actualConstraints = await q("SELECT conname,convalidated FROM pg_constraint WHERE connamespace='public'::regnamespace");
+      for (const name of constraints) assert.ok(actualConstraints.some(r => r.conname === name && r.convalidated), name);
+      const actualIndices = await q("SELECT c.relname,i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.relnamespace='public'::regnamespace");
+      for (const name of indices) assert.ok(actualIndices.some(r => r.relname === name && r.indisvalid), name);
+      const protectedTables = await q("SELECT relname,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relrowsecurity ORDER BY relname");
+      assert.deepEqual(protectedTables.map(r => r.relname), rls);
+      assert.ok(protectedTables.every(r => r.relforcerowsecurity));
+      const policies = await q("SELECT tablename,qual,with_check FROM pg_policies WHERE schemaname='public'");
+      assert.equal(policies.length, rls.length);
+      assert.ok(policies.every(r => r.qual.includes('app.empresa_id') && r.with_check.includes('app.empresa_id')));
+      const roles = await q("SELECT rolname,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname IN ('aytana_app','aytana_migrator')");
+      assert.equal(roles.length, 2);
+      assert.ok(roles.every(r => !r.rolsuper && !r.rolcreatedb && !r.rolcreaterole && !r.rolreplication && !r.rolbypassrls));
+      const owners = await q("SELECT tablename,tableowner FROM pg_tables WHERE schemaname='public'");
+      assert.ok(owners.every(r => r.tableowner === 'aytana_migrator'));
+      const memberships = await q("SELECT 1 FROM pg_auth_members WHERE member IN (SELECT oid FROM pg_roles WHERE rolname IN ('aytana_app','aytana_migrator'))");
+      assert.equal(memberships.length, 0);
+      const grants = await q("SELECT table_name,privilege_type FROM information_schema.role_table_grants WHERE grantee='aytana_app' AND table_schema='public'");
+      assert.equal(grants.length, 11);
+      assert.ok(grants.every(r => r.privilege_type === 'SELECT' && rls.includes(r.table_name) && r.table_name !== 'invitacion'));
+      const schemaAccess = await q("SELECT has_schema_privilege('aytana_app','public','CREATE') AS crear,has_database_privilege('aytana_app',current_database(),'TEMP') AS temporal");
+      assert.equal(schemaAccess[0].crear, false); assert.equal(schemaAccess[0].temporal, false);
+      const triggers = await q("SELECT c.relname,t.tgname,t.tgenabled FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE c.relnamespace='public'::regnamespace AND NOT t.tgisinternal");
+      for (const match of sql.matchAll(/CREATE TRIGGER (\w+) BEFORE .*? ON "?(\w+)"? FOR EACH/g)) {
+        assert.ok(triggers.some(r => r.relname === match[2] && r.tgname === match[1] && r.tgenabled === 'O'), `${match[2]}.${match[1]}`);
+      }
+      t.diagnostic(`20 tablas; ${constraints.length} restricciones y ${indices.length} índices declarados; ${rls.length} políticas RLS.`);
+    } finally { await client.end(); }
+  });
+});

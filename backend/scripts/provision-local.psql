@@ -1,0 +1,33 @@
+\set ON_ERROR_STOP on
+-- Ejecutar como administrador local; nunca sobre un servidor remoto.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='aytana_migrator') THEN
+    CREATE ROLE aytana_migrator LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='aytana_app') THEN
+    CREATE ROLE aytana_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+  END IF;
+END $$;
+-- Fallar ante roles preexistentes privilegiados, sin alterar otros usuarios.
+DO $$ BEGIN
+  IF EXISTS (SELECT FROM pg_roles WHERE rolname IN ('aytana_migrator','aytana_app')
+    AND (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls))
+    OR EXISTS (SELECT FROM pg_auth_members WHERE member IN
+      (SELECT oid FROM pg_roles WHERE rolname IN ('aytana_migrator','aytana_app'))) THEN
+    RAISE EXCEPTION 'Roles existentes con privilegios inesperados: revisar antes de continuar';
+  END IF;
+END $$;
+REVOKE CONNECT, TEMPORARY ON DATABASE aytana_dev, aytana_test FROM PUBLIC;
+GRANT CONNECT ON DATABASE aytana_dev, aytana_test TO aytana_migrator, aytana_app;
+\connect aytana_dev
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO aytana_migrator;
+GRANT USAGE ON SCHEMA public TO aytana_app;
+\connect aytana_test
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT USAGE, CREATE ON SCHEMA public TO aytana_migrator;
+GRANT USAGE ON SCHEMA public TO aytana_app;
+-- psql cifra antes de enviar; las contraseñas no quedan en el SQL ni en el historial.
+SET password_encryption='scram-sha-256';
+\password aytana_migrator
+\password aytana_app
