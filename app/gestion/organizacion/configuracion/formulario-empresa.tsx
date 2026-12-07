@@ -37,7 +37,7 @@ export default function FormularioEmpresa({ empresa }: { empresa: Empresa }) {
     setRazonSocial(razonSocial.trim());
     setNombreComercial(nombreComercial.trim());
     setError("");
-    setMensaje("Cambios guardados en la demostración. Se conservarán mientras navegues sin recargar.");
+    setMensaje("Cambios aplicados a la demostración. Comprueba el estado de guardado local antes de cerrar.");
   }
 
   function descartar() {

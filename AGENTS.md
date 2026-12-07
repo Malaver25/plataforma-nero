@@ -2,12 +2,13 @@
 
 ## 1. Project context
 
-- Project: AYTANA, enterprise management platform with 16 modules.
+- Project: AYTANA, enterprise management platform with 24 modules.
 - Stack: Next.js, React, TypeScript and Tailwind CSS.
 - Package manager: npm.
 - Current development phase: complete and validate the frontend in demo mode.
 - Future development phase: backend, API and database integration.
 - Active development branch: `nero`.
+- Al iniciar cada sesión, consultar `ESTADO-PROYECTO.md`; al finalizar cada tarea de desarrollo, actualizarlo con avances, validaciones, limitaciones y la siguiente tarea concreta.
 - Preserve existing routes, module structure and data relationships.
 - Preserve internal identifiers, including `nero-*` and existing CSS variables, unless explicitly requested otherwise.
 
@@ -151,7 +152,9 @@ All action buttons must include accessible labels and tooltips.
 ## 9. Current frontend phase
 
 - Do not implement backend services, APIs or database connections unless explicitly requested.
-- Preserve existing demo persistence behavior.
+- Conservar la persistencia local demo mediante `almacenamiento/` y el enlace a los contextos existentes. IndexedDB guarda datos estructurados y adjuntos; localStorage se limita a preferencias no sensibles.
+- Inicializar semillas solo si no existe una instantánea local; nunca regenerar registros eliminados al recargar. Restablecer únicamente la empresa activa con confirmación y revisión vigente, conservando identidad, estructura compartida y otras empresas. Bloquear sin borrar si las relaciones no permiten restaurar la semilla.
+- Mantener versionado, migraciones, transacciones atómicas, control de revisiones entre pestañas y avisos visibles ante fallos de capacidad o acceso. No declarar guardado antes de confirmar la transacción.
 - Maintain consistency between related modules.
 - Validate required fields and references.
 - Prevent invalid records and unintended duplicates.
@@ -166,6 +169,7 @@ These restrictions remain active until the project owner explicitly starts the b
 ## 10. Security
 
 - Never expose credentials, secrets, tokens or sensitive environment variables.
+- La persistencia de desarrollo admite exclusivamente datos y archivos ficticios. No almacenar contraseñas, credenciales, tokens ni información personal o empresarial real. El aislamiento local no proporciona seguridad de producción.
 - Do not introduce hardcoded production credentials.
 - Respect existing company isolation and permission rules.
 - Validate user input.
@@ -241,3 +245,62 @@ Do not repeat the entire implementation.
 Do not claim that a module or functionality is complete without sufficient verification.
 
 If no code changes were requested, provide analysis or recommendations without modifying files.
+
+## 14. Estándar obligatorio visual y funcional de AYTANA
+
+- Mantener identidad visual, colores corporativos y tipografía.
+- Encabezado con título y descripción breve; acción principal amarilla arriba a la derecha cuando corresponda.
+- Indicadores superiores dinámicos y relevantes, sin métricas ni gráficos para rellenar espacio.
+- Barra con búsqueda, filtros y exportación cuando corresponda.
+- Tablas con encabezados claros, recuentos, paginación y Acciones con iconos, tooltips, Detalles, Editar y Eliminar según permisos y reglas.
+- Formularios compactos en columnas cuando el espacio lo permita; modales responsivos con desplazamiento interno y botones accesibles.
+- Estados vacíos con icono, explicación y acción útil cuando corresponda.
+- Evitar espacios excesivos, textos repetidos y controles decorativos; Configuración siempre al final.
+- Reutilizar componentes, parametrizar formularios/listados similares y evitar duplicaciones y almacenes paralelos.
+- Mantener relaciones, permisos, aislamiento y funcionalidades existentes. No inventar reglas de negocio ni introducir backend o base de datos en esta fase.
+
+### Aceptación del estándar
+
+- HTTP 200 no acredita funcionalidad; compilación correcta no acredita presentación visual.
+- Una pantalla informativa no constituye CRUD terminado.
+- Probar formularios y acciones con datos ficticios, con registros y sin registros.
+- Verificar escritorio, móvil y relaciones con otros módulos.
+- Registrar pendientes y operaciones no verificadas.
+- No declarar terminado un módulo con requisitos obligatorios pendientes.
+
+
+### Reglas de legibilidad y controles compartidos
+
+- Usar la clase de contenedor de tablas en un contenedor; definir anchos legibles, ajuste de texto y desplazamiento local. Evitar superposición y filas infladas por detalles anidados.
+- Mostrar el número de adjuntos en los listados y conservar todos los archivos, sus metadatos y descargas en Detalles, incluidos archivos con nombres repetidos.
+- Presentar fechas civiles como dd/MM/yyyy sin desplazarlas por zona horaria. Mostrar instantes con hora local del navegador después de la hidratación, conservando los valores almacenados y cálculos.
+- Reutilizar selectores con búsqueda en presentación compacta cuando corresponda, con acceso por teclado y posibilidad de quitar la selección.
+- Mantener visibles y accesibles las pestañas, incluida la activa y Configuración. Usar varias filas o desplazamiento controlado según el espacio.
+- En móvil usar tarjetas o tablas desplazables con acciones alcanzables. Evitar comprimir columnas para forzar su encaje.
+- Mostrar las asignaciones existentes directamente y distinguir su estado del estado de actividad o habilitación del recurso.
+- Corregir singular/plural en recuentos y mantener títulos, filtros y botones consistentes.
+- Cuando la validación vigente confirme dependencias, deshabilitar la confirmación definitiva de eliminación y explicar el motivo. Reutilizar la misma validación al ejecutar la operación.
+
+
+### Componentes reutilizables del piloto
+
+- Reutilizar componentes/modulos/presentacion-compartida.tsx para EncabezadoApartado, IndicadoresApartado, BarraFiltros, TablaResponsiva, TarjetaRegistro, EstadoVacio y Paginacion.
+- Paginacion y paginaVisible comparten límites; la vista usa la página normalizada para cortar los registros.
+- Usar useFormatoFechas de componentes/modulos/formato-fechas.ts para fechas locales con hidratación estable.
+- Usar ResumenAdjuntos para recuentos y datosAdjuntos junto con DetalleDatos para conservar metadatos y descargas.
+- Conservar SelectorBuscable (compacto cuando corresponda), FiltrosDocumentales, ArchivosDemo, AccionesRegistro y ModalRegistro como implementaciones únicas de sus controles.
+- Los componentes de presentación reciben datos y callbacks. Los permisos, validaciones y relaciones pertenecen a la vista y al contexto existentes.
+- En la navegación del piloto, distribuir los seis apartados en una fila de escritorio con ajuste del texto dentro de cada pestaña; usar columnas adaptables en tamaños menores.
+- La adopción en otros módulos requiere una tarea explícita; la existencia de componentes compartidos no autoriza su rediseño global.
+
+## Graphify: uso local autorizado
+
+- Única vía autorizada: `.tools/graphify/venv/Scripts/python.exe .codex/graphify/local.py`, desde la raíz, con `query`, `path`, `explain` o `update`. Consultar `.codex/skills/graphify/SKILL.md` para el procedimiento. No invocar el CLI global ni las APIs del paquete directamente.
+- Consultar el grafo para explorar arquitectura, dependencias o varios módulos. Para cambios pequeños o archivos conocidos, usar directamente lecturas y búsquedas focalizadas; no exigir una consulta previa.
+- Antes de confiar en resultados, comparar los SHA-256 actuales con `graphify-out/manifest.json` y detectar archivos indexables añadidos o eliminados. HEAD y las fechas no acreditan frescura. Reutilizar la comprobación mientras no cambien las fuentes.
+- No cargar `graph.json` completo en el contexto del agente ni generar/cargar reportes extensos o wiki. Usar consultas focalizadas; el código fuente sigue siendo la fuente de verdad.
+- Si falta el grafo/manifiesto, está desactualizado o falla una consulta, continuar con búsquedas focalizadas y declarar la limitación. No reinstalar ni regenerar automáticamente para desbloquear la exploración.
+- Ejecutar `update` una sola vez al finalizar cambios relevantes en código indexado. No actualizar por documentación, configuración de herramientas o cada consulta. Revisar una reducción antes de aceptar `update --force`; si falla, informar sin bucles de reconstrucción.
+- Conservar la lista permitida y restricciones del ejecutor, las exclusiones de Git y el entorno aislado. Los archivos sin seguimiento quedan fuera; no incorporarlos al índice solo para el grafo. No crear `.graphifyignore`: el ejecutor no lo utiliza.
+- Sin hooks, instalaciones/actualizaciones automáticas, extracción semántica, conexiones externas, claves API, MCP, servidores ni operaciones distintas de las cuatro autorizadas. Las referencias genéricas del proveedor no amplían este alcance.
+- `AGENTS.md` y `ESTADO-PROYECTO.md` se consultan directamente, no se indexan. Mantenimiento y límites: sección Graphify de `ESTADO-PROYECTO.md`. No afirmar ahorros de tokens sin medirlos.

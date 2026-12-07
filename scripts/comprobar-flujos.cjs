@@ -10,12 +10,12 @@ const estados = [];
 let cursor = 0;
 const demo = {
   empresaActual: 'norte', usuarioActual: 'autor',
-  usuarios: ['autor', 'revisor', 'aprobador'].map(id => ({ id, nombre: id, empresaId: 'norte' })),
-  sedes: [], procesos: [],
+  usuarios: ['autor', 'revisor', 'aprobador'].map(id => ({ id, nombre: id, empresaId: 'norte', rol: 'Administrador' })),
+  sedes: [], procesos: [], puestos: [],
 };
 const react = {
   createContext: () => ({ Provider: 'provider' }),
-  useContext: () => null,
+  useContext: () => null, useCallback: fn => fn,
   useState: inicial => { const i = cursor++; if (!(i in estados)) estados[i] = inicial; return [estados[i], valor => { estados[i] = typeof valor === 'function' ? valor(estados[i]) : valor; }]; },
 };
 function cargar(archivo) {

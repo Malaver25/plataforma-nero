@@ -66,7 +66,7 @@ export function ampliarModulos(modulos: Modulo[]): Modulo[] {
   agregar("personas", listado("cursos", "Recursos del campus", "curso", [descripcion, area("contenido", "Contenido y material de estudio"), numero("duracion", "Duración estimada (horas)")], [], ["Borrador", "Disponible"]));
   agregar("personas", listado("matriculas", "Matrículas y progreso", "matrícula", [referencia("curso", "Curso", "personas/cursos", true), referencia("persona", "Participante", "usuarios", true), numero("avance", "Avance (%)", 0, 100)], [], ["En curso", "Completado"]));
   agregar("ayuda", listado("recursos", "Gestionar tutoriales", "tutorial", [descripcion, area("contenido", "Pasos y transcripción del video")], [], ["Borrador", "Disponible"]));
-  campos("denuncias/registro", [area("respuestaPublica", "Respuesta visible para el comunicante")]);
+  campos("denuncias/registro", [{ ...texto("contacto", "Correo de contacto ficticio"), tipo: "email" }, area("respuestaPublica", "Respuesta visible para el comunicante")]);
   buscar("infinity/procesos").descripcion = "Diseña campos, condiciones y responsables. Prepara el proceso para completarlo y recorrer sus validaciones en esta sesión.";
   buscar("denuncias/configuracion").descripcion = "Configura la vista previa. La publicación externa y la confidencialidad requieren backend.";
   return modulos;

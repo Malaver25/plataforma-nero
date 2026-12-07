@@ -15,7 +15,7 @@ const demo = {
 };
 const react = {
   createContext: () => ({ Provider: 'provider' }),
-  useContext: () => null,
+  useContext: () => null, useCallback: fn => fn,
   useState: inicial => { const i = cursor++; if (!(i in estados)) estados[i] = inicial; return [estados[i], valor => { estados[i] = typeof valor === 'function' ? valor(estados[i]) : valor; }]; },
 };
 function cargar(archivo) {

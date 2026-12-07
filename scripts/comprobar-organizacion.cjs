@@ -9,7 +9,7 @@ const cache = new Map(), estados = [];
 let cursor = 0, ctx;
 const react = {
   createContext: () => ({ Provider: 'provider' }),
-  useContext: () => null,
+  useContext: () => null, useCallback: fn => fn,
   useState: valor => { const i = cursor++; if (!(i in estados)) estados[i] = valor; return [estados[i], cambio => { estados[i] = typeof cambio === 'function' ? cambio(estados[i]) : cambio; }]; },
 };
 function cargar(archivo) {

@@ -14,7 +14,7 @@ export default function FichaEmpresa({ id }: { id: string }) {
   if (!empresa) return (
     <main className="nero-tarjeta">
       <h1>Empresa no disponible</h1>
-      <p>Los datos de prueba se reinician al recargar la página.</p>
+      <p>Los datos de prueba se conservan en este navegador hasta restablecer la demo o borrar su almacenamiento.</p>
       <Link href="/plataforma/empresas" className="nero-enlace">Volver a empresas</Link>
     </main>
   );

@@ -6,6 +6,27 @@ import { useModulosDemo } from "@/contexto/modulos-demo";
 import { useDemo } from "@/contexto/demostracion";
 import { avanceProyecto, cerrado, fechasProgramadas, hoyISO, medicionesPendientes } from "@/modulos/flujos";
 import { useFechaActual } from "./fecha-actual";
+import { avisoAuditoria, programacionAuditorias } from "@/modulos/gestion-verificada";
+import { BarraFiltros, EstadoVacio, IndicadoresApartado, Paginacion, paginaVisible, TablaResponsiva } from "./presentacion-compartida";
+import { useFormatoFechas } from "./formato-fechas";
+
+export function SeguimientoAuditorias() {
+  const { registros, configuraciones } = useModulosDemo();
+  const { empresaActual } = useDemo();
+  const hoy = useFechaActual(), formato = useFormatoFechas();
+  const [periodo, setPeriodo] = useState<number | null>(null), [buscar, setBuscar] = useState(""), [pagina, setPagina] = useState(1);
+  const anio = periodo ?? (hoy ? Number(hoy.slice(0, 4)) : null);
+  const ajustes = configuraciones[empresaActual + ":auditorias/configuracion"] || {};
+  const eventos = anio ? programacionAuditorias(registros, anio).filter(e => e.auditoria.nombre.toLocaleLowerCase().includes(buscar.toLocaleLowerCase())) : [];
+  const actual = paginaVisible(pagina, eventos.length);
+  return <section className="nero-pila mt-4">
+    <IndicadoresApartado indicadores={[{ etiqueta: "Programadas", valor: eventos.length }, { etiqueta: "Realizadas", valor: eventos.filter(e => e.realizada).length }, { etiqueta: "Avisos próximos", valor: eventos.filter(e => avisoAuditoria(e.fecha, e.realizada, hoy, ajustes) === "Próxima").length }]} />
+    <div className="nero-tarjeta"><BarraFiltros><div className="nero-campo"><label htmlFor="aud-buscar">Buscar auditoría</label><input id="aud-buscar" value={buscar} onChange={e => { setBuscar(e.target.value); setPagina(1); }} /></div><div className="nero-campo"><label htmlFor="aud-anio">Año</label><input id="aud-anio" type="number" min={2000} max={2100} value={anio ?? ""} onChange={e => { const n = Number(e.target.value); if (n >= 2000 && n <= 2100) { setPeriodo(n); setPagina(1); } }} /></div></BarraFiltros>
+    <p>Los avisos son locales y se calculan con la anticipación configurada; no se envían notificaciones.</p>
+    <TablaResponsiva anchoMinimo={650}><thead><tr><th>Auditoría</th><th>Fecha</th><th>Horario</th><th>Seguimiento</th></tr></thead><tbody>{eventos.slice((actual - 1) * 10, actual * 10).map(e => <tr key={e.auditoria.id + e.fecha}><td><Link className="nero-enlace" href={`/gestion/auditorias/planificacion?registro=${e.auditoria.id}`}>{e.auditoria.nombre}</Link></td><td>{formato(e.fecha)}</td><td>{e.auditoria.valores.horaInicio || "—"} · {e.auditoria.valores.horaFin || "—"}</td><td>{avisoAuditoria(e.fecha, e.realizada, hoy, ajustes)}</td></tr>)}</tbody></TablaResponsiva>
+    {!eventos.length && <EstadoVacio texto={hoy ? "No hay auditorías en este periodo." : "Cargando el periodo local…"} />}<Paginacion total={eventos.length} pagina={actual} cambiar={setPagina} singular="programación" plural="programaciones" /></div>
+  </section>;
+}
 
 const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 export function Calendario({ modulo }: { modulo: string }) {

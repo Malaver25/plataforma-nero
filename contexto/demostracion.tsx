@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import type { EstructuraDemo } from "@/almacenamiento/modelo-demo";
 import { empresasDemo, perfilVacio, type Empresa, type NuevaEmpresa, type CambiosEmpresa } from "@/datos-demo/empresas";
 import { usuariosDemo, roles, type Usuario, type Rol } from "@/datos-demo/usuarios";
 import { riesgosPuestoAdmitidos } from "@/modulos/configuracion-puestos";
 import { sedesDemo, procesosDemo, puestosDemo, tiposProceso, nivelesAcceso, funcionesPuesto, type Sede, type Proceso, type Puesto, type Borrador, type ResultadoGuardado } from "@/datos-demo/organizacion";
 
 type DatosDemo = {
+  restaurarPersistencia: (datos: EstructuraDemo) => void;
   eliminarEntidad: (tipo: "usuarios" | "sedes" | "procesos" | "puestos", id: string) => ResultadoGuardado;
   empresas: Empresa[];
   empresaActual: string;
@@ -32,7 +34,7 @@ type DatosDemo = {
 
 const ContextoDemo = createContext<DatosDemo | null>(null);
 
-// Estado temporal: se conserva al navegar y se reinicia al recargar la página.
+// Estado de interfaz; el enlace de persistencia recupera y guarda IndexedDB.
 export function ProveedorDemo({ children }: { children: ReactNode }) {
   const [empresas, setEmpresas] = useState(empresasDemo);
   const [empresaActual, setEmpresaActual] = useState("norte");
@@ -41,6 +43,11 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   const [sedes, setSedes] = useState(sedesDemo);
   const [procesos, setProcesos] = useState(procesosDemo);
   const [puestos, setPuestos] = useState(puestosDemo);
+  const restaurarPersistencia = useCallback((datos: EstructuraDemo) => {
+    setEmpresas(datos.empresas); setUsuarios(datos.usuarios); setSedes(datos.sedes);
+    setProcesos(datos.procesos); setPuestos(datos.puestos);
+    setEmpresaActual(datos.empresaActual); setUsuarioActual(datos.usuarioActual);
+  }, []);
   const normalizar = (valor: string) => valor.trim().replace(/\s+/g, " ");
   const correoValido = (valor: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor);
 
@@ -246,7 +253,7 @@ export function ProveedorDemo({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ContextoDemo.Provider value={{ eliminarEntidad, empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, importarPuestos, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
+    <ContextoDemo.Provider value={{ restaurarPersistencia, eliminarEntidad, empresas, empresaActual, usuarios, usuarioActual, sedes, procesos, puestos, guardarSede, guardarProceso, guardarPuesto, importarPuestos, eliminarPuesto, asignarPuesto, agregarEmpresa, actualizarEmpresa, invitarUsuario, editarUsuario, seleccionarEmpresa, aceptarInvitacion, aceptarUsuario }}>
       {children}
     </ContextoDemo.Provider>
   );

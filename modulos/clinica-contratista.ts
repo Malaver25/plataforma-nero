@@ -16,4 +16,4 @@ export function filtrarClinicas(registros: Registro[], filtro: FiltroClinica, ho
     fueraIntervalo: propios.filter(r => !enIntervaloClinica(r, filtro) && ["Vigente", "Futura"].includes(estadoVigencia(r.valores.inicioVigencia, r.valores.finVigencia, hoy))).length,
     total: propios.length,
   };
-}
+}  
