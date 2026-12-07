@@ -30,7 +30,7 @@ export default function LoginPage() {
           <Link href="/plataforma" className="nero-enlace">Ver administración de plataforma →</Link>
         </div>
         <div className="recuperarContraseña">
-          <Link href="/recuperar-contraseña" className="nero-enlace">Recuperar contraseña</Link>
+          <Link href="/recuperar-contrasena" className="nero-enlace">Recuperar contraseña</Link>
         </div>
       </section>
     </main>

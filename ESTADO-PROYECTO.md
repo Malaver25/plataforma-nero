@@ -1,5 +1,21 @@
 # Estado de AYTANA
 
+## Inicio del diseño de datos PostgreSQL — 7 de diciembre de 2026
+
+- Fase de diseño autorizada, sin implementación de PostgreSQL, Express, SQL ni migraciones. Auditoría y propuesta en [MODELO-DATOS.md](MODELO-DATOS.md): 24 módulos, 187 secciones del catálogo compuesto y 11 definiciones internas de Personas. Estos recuentos no representan tablas ni funcionalidades terminadas.
+- Documentados estructura, registros genéricos, atributos/referencias, campos especializados, catálogos/configuraciones/cálculos, duplicidades y riesgos. Propuesta separada de cuenta, persona, membresía, roles globales/empresariales, puesto, permisos y entidades futuras de autenticación. Se mantiene pendiente aprobar cardinalidades, autorización y reglas de contratistas; no se inventa habilitación efectiva.
+- Validación documental: conjunto y SHA-256 de las 105 fuentes de Graphify coincidentes, consulta focalizada de dependencias correcta; todas las secciones aparecen en el inventario, referencias declaradas resueltas y enlaces locales existentes. `git diff --check` correcto, con aviso previo LF/CRLF del login. No se repitieron pruebas funcionales/lint/build ni se regeneró Graphify: no se modificó código. Fuentes nuevas sin seguimiento fuera del grafo se revisaron directamente.
+- Frontend, IndexedDB y cambios locales anteriores conservados. Sin commit ni push. Siguiente tarea concreta: revisar y aprobar las decisiones del apartado 10 de MODELO-DATOS, empezando por cuenta/persona/membresía, una empresa por usuario, rol global y relación contratista–empresa; después preparar el diseño lógico detallado del núcleo, todavía sin migraciones hasta autorización.
+
+## Recuperación de contraseña demo — 7 de diciembre de 2026
+
+- Corregido el enlace del login a `/recuperar-contrasena`; la ruta anterior `/recuperar-contraseña` no existía. La primera prueba Chromium también detectó 404 con una página de nombre acentuado, por lo que se utilizó la ruta ASCII comprobada.
+- Nuevas páginas de recuperación y `/restablecer-contrasena-demo`, con componente compartido `componentes/acceso/recuperacion-demo.tsx` y estilos de acceso existentes. Validación de correo, campos obligatorios, longitud y coincidencia; confirmaciones explícitas de simulación y regreso al login. Los valores se eliminan del formulario al completar; no se envían correos, consultan cuentas ni modifican credenciales o contextos.
+- Se conserva el aviso de almacenamiento local: el enlace global de persistencia sigue activo en el acceso. No se ocultaron avisos de seguridad o errores de almacenamiento ni se modificó su funcionamiento.
+- Validaciones: lint sin errores (dos avisos previos en detalle-operativo y seguimiento); TypeScript y build correctos, incluidas ambas rutas nuevas. Chromium sobre build: navegación desde login, campos vacíos/correo inválido, contraseñas distintas/solo espacios, confirmaciones, retorno y acceso directo; sin errores JavaScript. Revisión visual en 1366 px y 375 px, sin desbordamiento horizontal. Comprobado que correo y contraseña de prueba no aparecen en IndexedDB, localStorage ni sessionStorage. Capturas temporales en `%TEMP%/aytana-recuperacion-escritorio.png` y `%TEMP%/aytana-recuperacion-movil.png`.
+- Graphify actualizado una sola vez: 105 fuentes versionadas, 665 nodos, 2351 relaciones. Las tres fuentes nuevas sin seguimiento quedan fuera del grafo por diseño; no se añadieron al índice. Exploración focalizada de archivos de acceso conocidos. Sin commit ni push.
+- Siguiente tarea del flujo, cuando se autorice backend: recuperación real con respuesta que no revele cuentas, envío de correo, tokens de uso único con caducidad, límites de intentos, hash seguro de contraseñas e invalidación de sesiones. La demo no acredita recuperación ni seguridad de autenticación reales. Los pendientes anteriores de almacenamiento real y dependencias permanecen separados.
+
 ## Última tarea: módulos 9–11
 
 Actualizado: 5 de diciembre de 2026. Base de esta tarea: 380d2e8 en nero. Cambios locales sin commit ni push. [Tabla de los 21 apartados, cambios y pendientes](VERIFICACION-MODULOS-9-11.md); [auditoría histórica y seguimiento](AUDITORIA-FRONTEND.md).
