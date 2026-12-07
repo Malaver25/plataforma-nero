@@ -1,0 +1,383 @@
+// Núcleo aprobado. CHECK, índices parciales y triggers: migración 002.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model empresa {
+  id                                          String             @id @default(uuid()) @db.Uuid
+  creado_en                                   DateTime           @default(now()) @db.Timestamptz(3)
+  actualizado_en                              DateTime           @default(now()) @db.Timestamptz(3)
+  version                                     Int                @default(1)
+  razon_social                                String
+  nombre_comercial                            String?
+  ruc                                         String             @unique
+  estado                                      String
+  archivado_en                                DateTime?          @db.Timestamptz(3)
+  tipo_persona                                String?
+  forma_juridica                              String?
+  actividad                                   String?
+  correo_contacto                             String?
+  telefono                                    String?
+  direccion                                   String?
+  region                                      String?
+  ciudad                                      String?
+  codigo_postal                               String?
+  moneda                                      String
+  zona_horaria                                String
+  logo_archivo_id                             String?            @db.Uuid
+  inversa_sede_empresa_empresa_id             sede[]             @relation("sede_empresa_empresa_id")
+  inversa_proceso_empresa_empresa_id          proceso[]          @relation("proceso_empresa_empresa_id")
+  inversa_puesto_empresa_empresa_id           puesto[]           @relation("puesto_empresa_empresa_id")
+  inversa_persona_empresa_empresa_id          persona[]          @relation("persona_empresa_empresa_id")
+  inversa_membresia_empresa_empresa_id        membresia[]        @relation("membresia_empresa_empresa_id")
+  inversa_rol_empresarial_empresa_empresa_id  rol_empresarial[]  @relation("rol_empresarial_empresa_empresa_id")
+  inversa_archivo_empresa_empresa_id          archivo[]          @relation("archivo_empresa_empresa_id")
+  inversa_invitacion_empresa_empresa_id       invitacion[]       @relation("invitacion_empresa_empresa_id")
+  empresa_archivo_id_logo_archivo_id          archivo?           @relation("empresa_archivo_id_logo_archivo_id", fields: [id, logo_archivo_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_evento_auditoria_empresa_empresa_id evento_auditoria[] @relation("evento_auditoria_empresa_empresa_id")
+}
+
+model sede {
+  id                                      String    @id @default(uuid()) @db.Uuid
+  creado_en                               DateTime  @default(now()) @db.Timestamptz(3)
+  actualizado_en                          DateTime  @default(now()) @db.Timestamptz(3)
+  version                                 Int       @default(1)
+  empresa_id                              String    @db.Uuid
+  denominacion                            String
+  direccion                               String?
+  acronimo                                String?
+  localidad                               String?
+  provincia                               String?
+  pais                                    String?
+  archivado_en                            DateTime? @db.Timestamptz(3)
+  sede_empresa_empresa_id                 empresa   @relation("sede_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_proceso_sede_empresa_id_sede_id proceso[] @relation("proceso_sede_empresa_id_sede_id")
+  inversa_puesto_sede_empresa_id_sede_id  puesto[]  @relation("puesto_sede_empresa_id_sede_id")
+
+  @@unique([empresa_id, id])
+}
+
+model proceso {
+  id                                                   String           @id @default(uuid()) @db.Uuid
+  creado_en                                            DateTime         @default(now()) @db.Timestamptz(3)
+  actualizado_en                                       DateTime         @default(now()) @db.Timestamptz(3)
+  version                                              Int              @default(1)
+  empresa_id                                           String           @db.Uuid
+  sede_id                                              String           @db.Uuid
+  padre_id                                             String?          @db.Uuid
+  nombre                                               String
+  tipo                                                 String
+  descripcion                                          String?
+  adjunto_archivo_id                                   String?          @db.Uuid
+  archivado_en                                         DateTime?        @db.Timestamptz(3)
+  proceso_empresa_empresa_id                           empresa          @relation("proceso_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proceso_sede_empresa_id_sede_id                      sede             @relation("proceso_sede_empresa_id_sede_id", fields: [empresa_id, sede_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  proceso_proceso_empresa_id_padre_id                  proceso?         @relation("proceso_proceso_empresa_id_padre_id", fields: [empresa_id, padre_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_proceso_proceso_empresa_id_padre_id          proceso[]        @relation("proceso_proceso_empresa_id_padre_id")
+  proceso_archivo_empresa_id_adjunto_archivo_id        archivo?         @relation("proceso_archivo_empresa_id_adjunto_archivo_id", fields: [empresa_id, adjunto_archivo_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_puesto_proceso_proceso_empresa_id_proceso_id puesto_proceso[] @relation("puesto_proceso_proceso_empresa_id_proceso_id")
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, sede_id])
+  @@index([empresa_id, padre_id])
+}
+
+model puesto {
+  id                                                 String           @id @default(uuid()) @db.Uuid
+  creado_en                                          DateTime         @default(now()) @db.Timestamptz(3)
+  actualizado_en                                     DateTime         @default(now()) @db.Timestamptz(3)
+  version                                            Int              @default(1)
+  empresa_id                                         String           @db.Uuid
+  sede_id                                            String           @db.Uuid
+  nombre                                             String
+  responsabilidades                                  String?
+  requisitos                                         String?
+  riesgo                                             String?
+  revision                                           String?
+  descripcion_puesto                                 String?
+  otros_detalles                                     String?
+  requiere_validacion_periodica                      Boolean?
+  caracteristicas_visibles                           Boolean?
+  archivado_en                                       DateTime?        @db.Timestamptz(3)
+  puesto_empresa_empresa_id                          empresa          @relation("puesto_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  puesto_sede_empresa_id_sede_id                     sede             @relation("puesto_sede_empresa_id_sede_id", fields: [empresa_id, sede_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_puesto_proceso_puesto_empresa_id_puesto_id puesto_proceso[] @relation("puesto_proceso_puesto_empresa_id_puesto_id")
+  inversa_persona_puesto_empresa_id_puesto_id        persona[]        @relation("persona_puesto_empresa_id_puesto_id")
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, sede_id])
+}
+
+model puesto_proceso {
+  empresa_id                                   String  @db.Uuid
+  puesto_id                                    String  @db.Uuid
+  proceso_id                                   String  @db.Uuid
+  puesto_proceso_puesto_empresa_id_puesto_id   puesto  @relation("puesto_proceso_puesto_empresa_id_puesto_id", fields: [empresa_id, puesto_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  puesto_proceso_proceso_empresa_id_proceso_id proceso @relation("puesto_proceso_proceso_empresa_id_proceso_id", fields: [empresa_id, proceso_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([empresa_id, puesto_id, proceso_id])
+  @@index([empresa_id, proceso_id])
+}
+
+model cuenta {
+  id                                                      String                    @id @default(uuid()) @db.Uuid
+  creado_en                                               DateTime                  @default(now()) @db.Timestamptz(3)
+  actualizado_en                                          DateTime                  @default(now()) @db.Timestamptz(3)
+  version                                                 Int                       @default(1)
+  correo                                                  String
+  correo_canonico                                         String                    @unique
+  estado                                                  String
+  correo_verificado_en                                    DateTime?                 @db.Timestamptz(3)
+  desactivada_en                                          DateTime?                 @db.Timestamptz(3)
+  inversa_membresia_cuenta_cuenta_id                      membresia[]               @relation("membresia_cuenta_cuenta_id")
+  inversa_cuenta_rol_global_cuenta_cuenta_id              cuenta_rol_global[]       @relation("cuenta_rol_global_cuenta_cuenta_id")
+  inversa_cuenta_rol_global_cuenta_asignado_por_cuenta_id cuenta_rol_global[]       @relation("cuenta_rol_global_cuenta_asignado_por_cuenta_id")
+  inversa_credencial_cuenta_cuenta_id                     credencial?               @relation("credencial_cuenta_cuenta_id")
+  inversa_sesion_cuenta_cuenta_id                         sesion[]                  @relation("sesion_cuenta_cuenta_id")
+  inversa_invitacion_cuenta_creada_por_cuenta_id          invitacion[]              @relation("invitacion_cuenta_creada_por_cuenta_id")
+  inversa_invitacion_cuenta_consumida_por_cuenta_id       invitacion[]              @relation("invitacion_cuenta_consumida_por_cuenta_id")
+  inversa_recuperacion_contrasena_cuenta_cuenta_id        recuperacion_contrasena[] @relation("recuperacion_contrasena_cuenta_cuenta_id")
+  inversa_archivo_cuenta_subido_por_cuenta_id             archivo[]                 @relation("archivo_cuenta_subido_por_cuenta_id")
+  inversa_evento_auditoria_cuenta_actor_cuenta_id         evento_auditoria[]        @relation("evento_auditoria_cuenta_actor_cuenta_id")
+}
+
+model persona {
+  id                                               String       @id @default(uuid()) @db.Uuid
+  creado_en                                        DateTime     @default(now()) @db.Timestamptz(3)
+  actualizado_en                                   DateTime     @default(now()) @db.Timestamptz(3)
+  version                                          Int          @default(1)
+  empresa_id                                       String       @db.Uuid
+  nombre                                           String
+  apellidos                                        String?
+  correo_contacto                                  String?
+  fecha_nacimiento                                 DateTime?    @db.Date
+  puesto_id                                        String?      @db.Uuid
+  estado                                           String
+  archivado_en                                     DateTime?    @db.Timestamptz(3)
+  persona_empresa_empresa_id                       empresa      @relation("persona_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  persona_puesto_empresa_id_puesto_id              puesto?      @relation("persona_puesto_empresa_id_puesto_id", fields: [empresa_id, puesto_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_membresia_persona_empresa_id_persona_id  membresia?   @relation("membresia_persona_empresa_id_persona_id")
+  inversa_invitacion_persona_empresa_id_persona_id invitacion[] @relation("invitacion_persona_empresa_id_persona_id")
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, puesto_id])
+}
+
+model membresia {
+  id                                                      String             @id @default(uuid()) @db.Uuid
+  creado_en                                               DateTime           @default(now()) @db.Timestamptz(3)
+  actualizado_en                                          DateTime           @default(now()) @db.Timestamptz(3)
+  version                                                 Int                @default(1)
+  empresa_id                                              String             @db.Uuid
+  cuenta_id                                               String             @db.Uuid
+  persona_id                                              String             @db.Uuid
+  rol_empresarial_id                                      String             @db.Uuid
+  estado                                                  String
+  activada_en                                             DateTime?          @db.Timestamptz(3)
+  desactivada_en                                          DateTime?          @db.Timestamptz(3)
+  administrador_inicial                                   Boolean            @default(false)
+  membresia_empresa_empresa_id                            empresa            @relation("membresia_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membresia_cuenta_cuenta_id                              cuenta             @relation("membresia_cuenta_cuenta_id", fields: [cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  membresia_persona_empresa_id_persona_id                 persona            @relation("membresia_persona_empresa_id_persona_id", fields: [empresa_id, persona_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  membresia_rol_empresarial_empresa_id_rol_empresarial_id rol_empresarial    @relation("membresia_rol_empresarial_empresa_id_rol_empresarial_id", fields: [empresa_id, rol_empresarial_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_sesion_membresia_cuenta_id_membresia_id         sesion[]           @relation("sesion_membresia_cuenta_id_membresia_id")
+  inversa_auditoria_membresia_empresa                     evento_auditoria[] @relation("auditoria_membresia_empresa")
+  inversa_auditoria_membresia_cuenta                      evento_auditoria[] @relation("auditoria_membresia_cuenta")
+
+  @@unique([empresa_id, cuenta_id])
+  @@unique([empresa_id, persona_id])
+  @@unique([cuenta_id, id])
+  @@unique([empresa_id, id])
+  @@index([empresa_id, rol_empresarial_id])
+}
+
+model permiso {
+  id                                                        String                    @id @default(uuid()) @db.Uuid
+  codigo                                                    String                    @unique
+  ambito                                                    String
+  recurso                                                   String
+  accion                                                    String
+  descripcion                                               String
+  inversa_rol_global_permiso_permiso_permiso_id_ambito      rol_global_permiso[]      @relation("rol_global_permiso_permiso_permiso_id_ambito")
+  inversa_rol_empresarial_permiso_permiso_permiso_id_ambito rol_empresarial_permiso[] @relation("rol_empresarial_permiso_permiso_permiso_id_ambito")
+
+  @@unique([ambito, recurso, accion])
+  @@unique([id, ambito])
+}
+
+model rol_global {
+  id                                                  String               @id @default(uuid()) @db.Uuid
+  codigo                                              String               @unique
+  nombre                                              String
+  activo                                              Boolean              @default(true)
+  inversa_cuenta_rol_global_rol_global_rol_global_id  cuenta_rol_global[]  @relation("cuenta_rol_global_rol_global_rol_global_id")
+  inversa_rol_global_permiso_rol_global_rol_global_id rol_global_permiso[] @relation("rol_global_permiso_rol_global_rol_global_id")
+}
+
+model cuenta_rol_global {
+  cuenta_id                                       String     @db.Uuid
+  rol_global_id                                   String     @db.Uuid
+  asignado_en                                     DateTime   @default(now()) @db.Timestamptz(3)
+  asignado_por_cuenta_id                          String?    @db.Uuid
+  cuenta_rol_global_cuenta_cuenta_id              cuenta     @relation("cuenta_rol_global_cuenta_cuenta_id", fields: [cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cuenta_rol_global_cuenta_asignado_por_cuenta_id cuenta?    @relation("cuenta_rol_global_cuenta_asignado_por_cuenta_id", fields: [asignado_por_cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cuenta_rol_global_rol_global_rol_global_id      rol_global @relation("cuenta_rol_global_rol_global_rol_global_id", fields: [rol_global_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([cuenta_id, rol_global_id])
+  @@index([rol_global_id])
+}
+
+model rol_global_permiso {
+  rol_global_id                                String     @db.Uuid
+  permiso_id                                   String     @db.Uuid
+  ambito                                       String     @default("global")
+  rol_global_permiso_rol_global_rol_global_id  rol_global @relation("rol_global_permiso_rol_global_rol_global_id", fields: [rol_global_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rol_global_permiso_permiso_permiso_id_ambito permiso    @relation("rol_global_permiso_permiso_permiso_id_ambito", fields: [permiso_id, ambito], references: [id, ambito], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([rol_global_id, permiso_id])
+  @@index([permiso_id, ambito])
+}
+
+model rol_empresarial {
+  id                                                                            String                    @id @default(uuid()) @db.Uuid
+  creado_en                                                                     DateTime                  @default(now()) @db.Timestamptz(3)
+  actualizado_en                                                                DateTime                  @default(now()) @db.Timestamptz(3)
+  version                                                                       Int                       @default(1)
+  empresa_id                                                                    String                    @db.Uuid
+  codigo                                                                        String
+  nombre                                                                        String
+  descripcion                                                                   String?
+  activo                                                                        Boolean                   @default(true)
+  es_base                                                                       Boolean                   @default(true)
+  rol_empresarial_empresa_empresa_id                                            empresa                   @relation("rol_empresarial_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_membresia_rol_empresarial_empresa_id_rol_empresarial_id               membresia[]               @relation("membresia_rol_empresarial_empresa_id_rol_empresarial_id")
+  inversa_rol_empresarial_permiso_rol_empresarial_empresa_id_rol_empresarial_id rol_empresarial_permiso[] @relation("rol_empresarial_permiso_rol_empresarial_empresa_id_rol_empresarial_id")
+  inversa_invitacion_rol_empresarial_empresa_id_rol_empresarial_id              invitacion[]              @relation("invitacion_rol_empresarial_empresa_id_rol_empresarial_id")
+
+  @@unique([empresa_id, codigo])
+  @@unique([empresa_id, id])
+}
+
+model rol_empresarial_permiso {
+  empresa_id                                                            String          @db.Uuid
+  rol_empresarial_id                                                    String          @db.Uuid
+  permiso_id                                                            String          @db.Uuid
+  ambito                                                                String          @default("empresarial")
+  rol_empresarial_permiso_rol_empresarial_empresa_id_rol_empresarial_id rol_empresarial @relation("rol_empresarial_permiso_rol_empresarial_empresa_id_rol_empresarial_id", fields: [empresa_id, rol_empresarial_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  rol_empresarial_permiso_permiso_permiso_id_ambito                     permiso         @relation("rol_empresarial_permiso_permiso_permiso_id_ambito", fields: [permiso_id, ambito], references: [id, ambito], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([empresa_id, rol_empresarial_id, permiso_id])
+  @@index([permiso_id, ambito])
+}
+
+model credencial {
+  cuenta_id                   String   @id @db.Uuid
+  hash_argon2id               String
+  creada_en                   DateTime @default(now()) @db.Timestamptz(3)
+  cambiada_en                 DateTime @default(now()) @db.Timestamptz(3)
+  credencial_cuenta_cuenta_id cuenta   @relation("credencial_cuenta_cuenta_id", fields: [cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
+model sesion {
+  id                                      String     @id @default(uuid()) @db.Uuid
+  cuenta_id                               String     @db.Uuid
+  membresia_id                            String?    @db.Uuid
+  ambito                                  String
+  secreto_hash                            Bytes      @unique
+  creada_en                               DateTime   @default(now()) @db.Timestamptz(3)
+  expira_en                               DateTime   @db.Timestamptz(3)
+  revocada_en                             DateTime?  @db.Timestamptz(3)
+  sesion_cuenta_cuenta_id                 cuenta     @relation("sesion_cuenta_cuenta_id", fields: [cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sesion_membresia_cuenta_id_membresia_id membresia? @relation("sesion_membresia_cuenta_id_membresia_id", fields: [cuenta_id, membresia_id], references: [cuenta_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([cuenta_id])
+  @@index([membresia_id])
+  @@index([expira_en])
+}
+
+model invitacion {
+  id                                                       String          @id @default(uuid()) @db.Uuid
+  empresa_id                                               String          @db.Uuid
+  persona_id                                               String          @db.Uuid
+  rol_empresarial_id                                       String          @db.Uuid
+  correo_canonico                                          String
+  secreto_hash                                             Bytes           @unique
+  creada_por_cuenta_id                                     String          @db.Uuid
+  creada_en                                                DateTime        @default(now()) @db.Timestamptz(3)
+  expira_en                                                DateTime        @db.Timestamptz(3)
+  consumida_en                                             DateTime?       @db.Timestamptz(3)
+  revocada_en                                              DateTime?       @db.Timestamptz(3)
+  consumida_por_cuenta_id                                  String?         @db.Uuid
+  invitacion_empresa_empresa_id                            empresa         @relation("invitacion_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invitacion_persona_empresa_id_persona_id                 persona         @relation("invitacion_persona_empresa_id_persona_id", fields: [empresa_id, persona_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  invitacion_rol_empresarial_empresa_id_rol_empresarial_id rol_empresarial @relation("invitacion_rol_empresarial_empresa_id_rol_empresarial_id", fields: [empresa_id, rol_empresarial_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  invitacion_cuenta_creada_por_cuenta_id                   cuenta          @relation("invitacion_cuenta_creada_por_cuenta_id", fields: [creada_por_cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invitacion_cuenta_consumida_por_cuenta_id                cuenta?         @relation("invitacion_cuenta_consumida_por_cuenta_id", fields: [consumida_por_cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([expira_en])
+  @@index([empresa_id, persona_id])
+  @@index([empresa_id, rol_empresarial_id])
+}
+
+model recuperacion_contrasena {
+  id                                       String    @id @default(uuid()) @db.Uuid
+  cuenta_id                                String    @db.Uuid
+  secreto_hash                             Bytes     @unique
+  creada_en                                DateTime  @default(now()) @db.Timestamptz(3)
+  expira_en                                DateTime  @db.Timestamptz(3)
+  consumida_en                             DateTime? @db.Timestamptz(3)
+  revocada_en                              DateTime? @db.Timestamptz(3)
+  recuperacion_contrasena_cuenta_cuenta_id cuenta    @relation("recuperacion_contrasena_cuenta_cuenta_id", fields: [cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([cuenta_id])
+  @@index([expira_en])
+}
+
+model archivo {
+  id                                                    String    @id @default(uuid()) @db.Uuid
+  creado_en                                             DateTime  @default(now()) @db.Timestamptz(3)
+  actualizado_en                                        DateTime  @default(now()) @db.Timestamptz(3)
+  version                                               Int       @default(1)
+  empresa_id                                            String    @db.Uuid
+  clave_objeto                                          String    @unique
+  nombre_original                                       String
+  mime_declarado                                        String
+  tamano_bytes                                          BigInt
+  sha256                                                Bytes?
+  estado                                                String
+  subido_por_cuenta_id                                  String    @db.Uuid
+  archivado_en                                          DateTime? @db.Timestamptz(3)
+  archivo_empresa_empresa_id                            empresa   @relation("archivo_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  inversa_empresa_archivo_id_logo_archivo_id            empresa[] @relation("empresa_archivo_id_logo_archivo_id")
+  inversa_proceso_archivo_empresa_id_adjunto_archivo_id proceso[] @relation("proceso_archivo_empresa_id_adjunto_archivo_id")
+  archivo_cuenta_subido_por_cuenta_id                   cuenta    @relation("archivo_cuenta_subido_por_cuenta_id", fields: [subido_por_cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, creado_en, id])
+}
+
+model evento_auditoria {
+  id                                      String     @id @default(uuid()) @db.Uuid
+  empresa_id                              String?    @db.Uuid
+  actor_cuenta_id                         String?    @db.Uuid
+  actor_membresia_id                      String?    @db.Uuid
+  ocurrido_en                             DateTime   @default(now()) @db.Timestamptz(3)
+  accion                                  String
+  resultado                               String
+  tipo_recurso                            String?
+  recurso_id                              String?    @db.Uuid
+  correlacion_id                          String     @db.Uuid
+  detalle                                 Json       @default("{}")
+  evento_auditoria_empresa_empresa_id     empresa?   @relation("evento_auditoria_empresa_empresa_id", fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evento_auditoria_cuenta_actor_cuenta_id cuenta?    @relation("evento_auditoria_cuenta_actor_cuenta_id", fields: [actor_cuenta_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  auditoria_membresia_empresa             membresia? @relation("auditoria_membresia_empresa", fields: [empresa_id, actor_membresia_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  auditoria_membresia_cuenta              membresia? @relation("auditoria_membresia_cuenta", fields: [actor_cuenta_id, actor_membresia_id], references: [cuenta_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([empresa_id, ocurrido_en, id])
+  @@index([actor_cuenta_id, ocurrido_en, id])
+}

@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    "backend/node_modules/**",
+    "backend/src/generated/**",
+    "backend/dist/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
