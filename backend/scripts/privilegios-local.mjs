@@ -15,8 +15,11 @@ for (const name of ['DATABASE_URL', 'TEST_DATABASE_URL']) {
       ALTER DEFAULT PRIVILEGES FOR ROLE aytana_migrator IN SCHEMA public REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
       GRANT SELECT ON empresa,sede,proceso,puesto,puesto_proceso,persona,membresia,
         rol_empresarial,rol_empresarial_permiso,archivo,evento_auditoria TO aytana_app;
+      GRANT SELECT ON cuenta,credencial,sesion,cuenta_rol_global,rol_global,rol_global_permiso,permiso TO aytana_app;
+      GRANT INSERT ON sesion,evento_auditoria TO aytana_app;
+      GRANT UPDATE(revocada_en) ON sesion TO aytana_app;
       COMMIT;`);
-    console.log(`${new URL(connectionString).pathname.slice(1)}: lectura empresarial explícita; sin DDL, escrituras ni tablas de autenticación.`);
+    console.log(`${new URL(connectionString).pathname.slice(1)}: lectura y permisos específicos de autenticación; sin DDL ni CRUD empresarial.`);
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {});
     throw new Error(`No se completaron privilegios (${error.code ?? 'conexión'}).`);

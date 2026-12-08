@@ -1,6 +1,6 @@
 # Núcleo de AYTANA
 
-Infraestructura independiente; sin endpoints, conexión al login ni importación demo.
+Infraestructura independiente y autenticación HTTP; sin conexión al frontend ni importación demo.
 Prisma 7.10.1 y PostgreSQL 18.7 local verificados en aytana_dev y aytana_test.
 Node observado 26.13.1, npm 11.20.0. Se recomienda Node 24 LTS para el futuro despliegue.
 [Requisitos oficiales](https://www.prisma.io/docs/orm/v7/reference/system-requirements) y
@@ -28,26 +28,26 @@ Las fixtures de integridad se revierten con rollback; las de concurrencia se lim
 explícitamente. Para acreditar RLS usar rol sin superusuario ni BYPASSRLS; la suite lo advierte.
 Pruebas reales de integridad, concurrencia READ COMMITTED y aislamiento con aytana_app completadas.
 
-20 modelos; tres migraciones versionadas:
+20 modelos; cuatro migraciones versionadas:
 
 1. Estructura/FK/índices generados con `prisma migrate diff --from-empty`, sin conexión.
 2. CHECK, índices parciales, protección de identidad/admin inicial, auditoría, ciclos y consumo único.
 3. RLS empresarial ENABLE/FORCE, política por `app.empresa_id`, sin contexto = sin acceso.
+4. Lectura de membresía propia autenticada, auditoría de autenticación y permisos específicos de sesiones.
 
-Las tres migraciones están aplicadas en ambas bases. El primer intento de la 001 en desarrollo
+Las cuatro migraciones están aplicadas en ambas bases. El primer intento de la 001 en desarrollo
 falló por CREATE SCHEMA redundante: se revirtió, se corrigió antes de aplicarla y se conserva el historial.
-RLS no sustituye permisos funcionales: aytana_app tiene lectura mínima explícita, sin propiedad ni BYPASSRLS;
-sus futuros permisos de escritura deben definirse por servicio autorizado.
-No usar el migrador como conexión API. El futuro servicio validará cuenta/membresía/roles antes
-de fijar SET LOCAL dentro de la transacción. Alta inicial global, autenticación y auditoría global
-necesitan operaciones específicas: no se incluye un bypass global genérico. Los registros globales
+RLS no sustituye permisos funcionales: aytana_app tiene lectura explícita, creación/revocación de sesiones
+e inserción de auditoría, sin propiedad ni BYPASSRLS; no dispone de CRUD empresarial.
+No usar el migrador como conexión API. El servicio valida cuenta/membresía/roles antes
+de fijar SET LOCAL dentro de la transacción. Alta inicial global y consulta de auditoría global
+necesitan tareas posteriores: no se incluye un bypass global genérico. Los registros globales
 no tienen aislamiento por tenant y nunca deben exponerse por consultas genéricas.
 
 Las duraciones iniciales se validan con Zod: sesión 8 h, recuperación 30 min, invitación 48 h.
-Los futuros servicios deben calcular y enviar `expira_en`; no se crea una sesión ni se envía correo
-en esta etapa. La credencial permite hash PHC Argon2id; el CHECK no verifica criptográficamente el
-hash y no sustituye una biblioteca Argon2id. Express y Argon2 aún no se instalan porque no hay endpoints
-ni operaciones de contraseña en esta tarea.
+El servicio calcula expiración de sesiones y guarda únicamente SHA-256 del secreto aleatorio de 32 bytes.
+Argon2id verifica las credenciales; el CHECK SQL no sustituye esa verificación. Recuperación e invitaciones
+mantienen solo sus parámetros previos y no tienen endpoints; no se envía correo.
 
 `effect` se fija mediante override 3.22.6 por
 [GHSA-7589-6fvf-x4pw](https://github.com/advisories/GHSA-7589-6fvf-x4pw) en la CLI Prisma.
@@ -68,9 +68,10 @@ Después, desde backend: `npm run db:deploy:local`, `npm run db:deploy:local -- 
 `npm run db:privilegios:local` y `npm run test:db`.
 El migrador no tiene superusuario, CREATEDB, CREATEROLE ni BYPASSRLS, pero es propietario del esquema
 de tablas creado por Prisma y puede modificarlo: nunca usar sus credenciales en la futura API.
-El rol app solo recibe SELECT explícito sobre once tablas empresariales protegidas por RLS.
-No recibe acceso a secretos, tablas globales de autenticación, migraciones, DDL o escrituras.
-Ampliar GRANT únicamente según los servicios que se autoricen posteriormente.
+El rol app recibe SELECT empresarial y las lecturas de autenticación necesarias (incluido hash Argon2id,
+nunca contraseña en claro); INSERT de sesiones/auditoría y UPDATE exclusivamente de revocada_en.
+No recibe acceso a migraciones, DDL, escrituras de cuentas/credenciales/roles ni CRUD empresarial.
+Las credenciales SQL son exclusivas del servidor confiable, nunca del navegador.
 
 Las pruebas de concurrencia crean fixtures con UUID en aytana_test y las eliminan por sus propios
 identificadores al terminar; una interrupción del proceso puede requerir revisar esos fixtures.
@@ -81,3 +82,38 @@ RLS por variable de sesión depende de un servidor confiable que valide el conte
 credenciales SQL permite elegir ese contexto. No proporciona autenticación por sí mismo.
 Referencias: [psql y password](https://www.postgresql.org/docs/18/app-psql.html),
 [RLS y FORCE](https://www.postgresql.org/docs/18/ddl-rowsecurity.html).
+
+## API implementada
+
+Desde backend: `npm run build` y `npm start`. Escucha por defecto en 127.0.0.1:4000.
+Usa exclusivamente APP_DATABASE_URL con aytana_app; nunca DATABASE_URL ni el migrador en runtime.
+UTC en las conexiones evita conversiones incorrectas de defaults de fechas al usar Prisma/pg.
+Configurar CORS_ORIGINS como lista de orígenes exactos; HTTPS obligatorio en producción. No se confía
+en proxies por defecto: definir el despliegue y sus proxies antes de cambiar trust proxy.
+
+- GET /api/v1/health y /api/v1/readiness.
+- POST /api/v1/auth/login, GET /api/v1/auth/session y POST /api/v1/auth/logout.
+- Contratos y errores: [openapi.json](openapi.json), sin instalar un visor ni exponer documentación adicional.
+
+POST exige JSON, Origin autorizado y X-AYTANA-CSRF: 1 (cabecera no simple + CORS restrictivo), incluso
+para login/logout. Cookie HttpOnly, SameSite=Strict, Path=/, Secure y prefijo __Host- en producción.
+El frontend futuro debe respetar este contrato; no se integra ni se cambia su autenticación demo.
+Sesión empresarial predeterminada; el acceso global se solicita explícitamente con ambito=global y
+requiere rol global activo. No otorga empresa implícita. Consultar la sesión revalida cuenta, membresía,
+persona, rol y empresa; enEmpresa exige permiso explícito y mantiene el contexto dentro de la transacción.
+
+Auditoría global append-only para auth.login, auth.logout y denegaciones de sesiones reconocibles;
+sin correo, IP, contraseña ni secretos en detalle. Sin endpoints de lectura global de auditoría.
+Logs JSON con lista permitida de campos, sin URL/cuerpos/cookies/errores crudos.
+Argon2id m=19456 KiB, t=2, p=1; [referencia OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+Errores 401 genéricos y verificación Argon2 también con correos inexistentes.
+
+`npm run test:api` usa exclusivamente aytana_test y prueba HTTP real, cookies, CSRF, RLS y autenticación.
+Las fixtures de autenticación se conservan por auditoría inmutable, con cuentas desactivadas y sesiones
+revocadas al finalizar; son UUID/correos example.invalid y contraseñas aleatorias efímeras. No son seeds
+ni permiten entrar normalmente en aytana_dev. Una interrupción puede dejar fixtures para revisión.
+
+Límites: rate limiting en memoria por IP (100 peticiones y 10 logins/15 minutos por defecto), para una
+sola instancia; no acredita protección distribuida ni pruebas de carga. No hay bloqueo permanente de
+cuentas, MFA, alta inicial de credenciales, recuperación o invitaciones. Faltan definición de despliegue
+TLS/proxy, backups/restauración y permisos/contratos de siguientes dominios antes de producción.

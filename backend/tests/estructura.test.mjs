@@ -38,9 +38,11 @@ test('estructura, migraciones, índices y políticas reales en ambas bases', { s
       const protectedTables = await q("SELECT relname,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relrowsecurity ORDER BY relname");
       assert.deepEqual(protectedTables.map(r => r.relname), rls);
       assert.ok(protectedTables.every(r => r.relforcerowsecurity));
-      const policies = await q("SELECT tablename,qual,with_check FROM pg_policies WHERE schemaname='public'");
-      assert.equal(policies.length, rls.length);
-      assert.ok(policies.every(r => r.qual.includes('app.empresa_id') && r.with_check.includes('app.empresa_id')));
+      const policies = await q("SELECT tablename,policyname,qual,with_check FROM pg_policies WHERE schemaname='public'");
+      assert.equal(policies.length, [...sql.matchAll(/CREATE POLICY /g)].length);
+      assert.ok(policies.filter(r => r.policyname === 'empresa_aislada').every(r => r.qual.includes('app.empresa_id') && r.with_check.includes('app.empresa_id')));
+      assert.equal(policies.filter(r => r.policyname === 'empresa_aislada').length, 12);
+      for (const p of policies.filter(r => r.policyname !== 'empresa_aislada')) assert.ok((p.qual ?? p.with_check).includes('app.cuenta_id'));
       const roles = await q("SELECT rolname,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls FROM pg_roles WHERE rolname IN ('aytana_app','aytana_migrator')");
       assert.equal(roles.length, 2);
       assert.ok(roles.every(r => !r.rolsuper && !r.rolcreatedb && !r.rolcreaterole && !r.rolreplication && !r.rolbypassrls));
@@ -49,15 +51,18 @@ test('estructura, migraciones, índices y políticas reales en ambas bases', { s
       const memberships = await q("SELECT 1 FROM pg_auth_members WHERE member IN (SELECT oid FROM pg_roles WHERE rolname IN ('aytana_app','aytana_migrator'))");
       assert.equal(memberships.length, 0);
       const grants = await q("SELECT table_name,privilege_type FROM information_schema.role_table_grants WHERE grantee='aytana_app' AND table_schema='public'");
-      assert.equal(grants.length, 11);
-      assert.ok(grants.every(r => r.privilege_type === 'SELECT' && rls.includes(r.table_name) && r.table_name !== 'invitacion'));
+      const lecturas = [...rls.filter(n => n !== 'invitacion'), 'cuenta','credencial','sesion','cuenta_rol_global','rol_global','rol_global_permiso','permiso'];
+      const expected = [...lecturas.map(n => `${n}:SELECT`), 'sesion:INSERT', 'evento_auditoria:INSERT'].sort();
+      assert.deepEqual(grants.map(r => `${r.table_name}:${r.privilege_type}`).sort(), expected);
+      const columnas = await q("SELECT has_column_privilege('aytana_app','sesion','revocada_en','UPDATE') AS revocar,has_column_privilege('aytana_app','sesion','expira_en','UPDATE') AS extender");
+      assert.equal(columnas[0].revocar, true); assert.equal(columnas[0].extender, false);
       const schemaAccess = await q("SELECT has_schema_privilege('aytana_app','public','CREATE') AS crear,has_database_privilege('aytana_app',current_database(),'TEMP') AS temporal");
       assert.equal(schemaAccess[0].crear, false); assert.equal(schemaAccess[0].temporal, false);
       const triggers = await q("SELECT c.relname,t.tgname,t.tgenabled FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid WHERE c.relnamespace='public'::regnamespace AND NOT t.tgisinternal");
       for (const match of sql.matchAll(/CREATE TRIGGER (\w+) BEFORE .*? ON "?(\w+)"? FOR EACH/g)) {
         assert.ok(triggers.some(r => r.relname === match[2] && r.tgname === match[1] && r.tgenabled === 'O'), `${match[2]}.${match[1]}`);
       }
-      t.diagnostic(`20 tablas; ${constraints.length} restricciones y ${indices.length} índices declarados; ${rls.length} políticas RLS.`);
+      t.diagnostic(`20 tablas; ${constraints.length} restricciones y ${indices.length} índices declarados; ${policies.length} políticas RLS.`);
     } finally { await client.end(); }
   });
 });

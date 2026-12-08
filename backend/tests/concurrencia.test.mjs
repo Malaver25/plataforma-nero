@@ -82,7 +82,7 @@ test('concurrencia y aislamiento con conexiones independientes', { skip: !proces
       assert.equal((await app.query('SELECT id FROM persona WHERE id=$1', [tenants[1].person])).rowCount, 0);
       await app.query('COMMIT');
       assert.equal((await app.query('SELECT id FROM persona')).rowCount, 0);
-      for (const sql of ['SELECT * FROM credencial','SELECT * FROM sesion','SELECT * FROM _prisma_migrations', 'CREATE TABLE public.no_autorizado(id int)', 'SET ROLE aytana_migrator', 'DELETE FROM persona']) {
+      for (const sql of ['DELETE FROM credencial','DELETE FROM sesion','SELECT * FROM _prisma_migrations', 'CREATE TABLE public.no_autorizado(id int)', 'SET ROLE aytana_migrator', 'DELETE FROM persona']) {
         await app.query('BEGIN');
         try { await assert.rejects(app.query(sql), e => e.code === '42501'); }
         finally { await app.query('ROLLBACK'); }

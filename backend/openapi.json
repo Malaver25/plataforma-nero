@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "AYTANA API", "version": "0.1.0", "description": "Infraestructura y autenticación. No incluye recuperación, invitaciones ni CRUD. En producción HTTPS y cookie __Host-aytana_session; en desarrollo cookie aytana_session. Los POST exigen Origin autorizado, JSON y X-AYTANA-CSRF: 1. No se aceptan empresas ni roles elegidos por el cliente. Ambito global requiere un rol global activo." },
+  "servers": [{ "url": "/api/v1" }],
+  "paths": {
+    "/health": { "get": { "operationId": "health", "security": [], "responses": { "200": { "$ref": "#/components/responses/Estado" }, "429": { "$ref": "#/components/responses/Error" } } } },
+    "/readiness": { "get": { "operationId": "readiness", "security": [], "responses": { "200": { "$ref": "#/components/responses/Estado" }, "503": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" } } } },
+    "/auth/login": { "post": {
+      "operationId": "login", "security": [],
+      "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }],
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "additionalProperties": false, "required": ["correo", "contrasena"], "properties": {
+        "correo": { "type": "string", "format": "email", "maxLength": 254 }, "contrasena": { "type": "string", "format": "password", "minLength": 1, "maxLength": 256, "writeOnly": true }, "ambito": { "type": "string", "enum": ["empresarial", "global"], "default": "empresarial" }
+      } } } } },
+      "responses": {
+        "200": { "description": "Sesión creada. Secreto solo en cookie HttpOnly, SameSite=Strict y Secure en producción; nunca en JSON.", "headers": { "Set-Cookie": { "schema": { "type": "string" }, "description": "Cookie opaca de sesión; Path=/, sin Domain." } }, "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "properties": { "data": { "type": "object", "required": ["usuario", "expira"], "properties": { "usuario": { "$ref": "#/components/schemas/Usuario" }, "expira": { "type": "string", "format": "date-time" } } } } } } } },
+        "400": { "$ref": "#/components/responses/Error" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "413": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" }, "500": { "$ref": "#/components/responses/Error" }
+      }
+    } },
+    "/auth/session": { "get": { "operationId": "sesionActual", "security": [{ "SesionProduccion": [] }, { "SesionDesarrollo": [] }],
+      "responses": { "200": { "description": "Identidad, membresía y permisos resueltos en el servidor; global devuelve empresa/membresía nulas.", "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "properties": { "data": { "type": "object", "required": ["usuario"], "properties": { "usuario": { "$ref": "#/components/schemas/Usuario" } } } } } } } }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" }, "500": { "$ref": "#/components/responses/Error" } }
+    } },
+    "/auth/logout": { "post": { "operationId": "logout", "security": [{ "SesionProduccion": [] }, { "SesionDesarrollo": [] }],
+      "parameters": [{ "$ref": "#/components/parameters/Origin" }, { "$ref": "#/components/parameters/Csrf" }],
+      "requestBody": { "required": true, "description": "Enviar objeto JSON vacío.", "content": { "application/json": { "schema": { "type": "object" } } } },
+      "responses": { "204": { "description": "Sesión revocada y cookie expirada." }, "400": { "$ref": "#/components/responses/Error" }, "401": { "$ref": "#/components/responses/Error" }, "403": { "$ref": "#/components/responses/Error" }, "413": { "$ref": "#/components/responses/Error" }, "429": { "$ref": "#/components/responses/Error" }, "500": { "$ref": "#/components/responses/Error" } }
+    } }
+  },
+  "components": {
+    "securitySchemes": { "SesionProduccion": { "type": "apiKey", "in": "cookie", "name": "__Host-aytana_session" }, "SesionDesarrollo": { "type": "apiKey", "in": "cookie", "name": "aytana_session" } },
+    "parameters": { "Origin": { "name": "Origin", "in": "header", "required": true, "schema": { "type": "string", "format": "uri" }, "description": "Debe coincidir exactamente con CORS_ORIGINS." }, "Csrf": { "name": "X-AYTANA-CSRF", "in": "header", "required": true, "schema": { "type": "string", "const": "1" }, "description": "Cabecera no simple, combinada con Origin y CORS restrictivo. No es un token de sesión." } },
+    "schemas": {
+      "Usuario": { "type": "object", "required": ["cuentaId", "ambito", "empresaId", "membresiaId", "permisos"], "properties": { "cuentaId": { "type": "string", "format": "uuid" }, "ambito": { "type": "string", "enum": ["global", "empresarial"] }, "empresaId": { "type": ["string", "null"], "format": "uuid" }, "membresiaId": { "type": ["string", "null"], "format": "uuid" }, "permisos": { "type": "array", "items": { "type": "string" } } } },
+      "Error": { "type": "object", "required": ["error", "requestId"], "properties": { "error": { "type": "object", "required": ["codigo", "mensaje"], "properties": { "codigo": { "type": "string" }, "mensaje": { "type": "string" } } }, "requestId": { "type": "string", "format": "uuid" } } }
+    },
+    "responses": { "Error": { "description": "Error normalizado sin trazas ni detalles internos. 401 es genérico para evitar enumeración.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }, "Estado": { "description": "Estado del servicio sin datos de infraestructura sensibles.", "content": { "application/json": { "schema": { "type": "object", "required": ["data"], "properties": { "data": { "type": "object", "required": ["estado"], "properties": { "estado": { "type": "string", "enum": ["activo", "listo"] } } } } } } } } }
+  }
+}

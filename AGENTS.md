@@ -164,7 +164,7 @@ All action buttons must include accessible labels and tooltips.
 - Do not claim that demo authentication or authorization provides production-level security.
 - Do not claim that temporary demo data is permanently stored.
 
-The owner has authorized backend infrastructure, schema and local development migrations. No remote production databases, endpoints, login integration or automatic demo imports are authorized by this phase. Other restrictions remain active.
+The owner has authorized backend infrastructure, schema, local development migrations and Express health/readiness plus login, logout and current-session endpoints. Frontend login integration, password recovery, invitations, module CRUD, remote production databases and automatic demo imports remain outside this phase. Other restrictions remain active.
 
 ## 10. Security
 
