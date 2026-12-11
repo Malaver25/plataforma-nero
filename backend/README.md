@@ -28,14 +28,16 @@ Las fixtures de integridad se revierten con rollback; las de concurrencia se lim
 explícitamente. Para acreditar RLS usar rol sin superusuario ni BYPASSRLS; la suite lo advierte.
 Pruebas reales de integridad, concurrencia READ COMMITTED y aislamiento con aytana_app completadas.
 
-20 modelos; cuatro migraciones versionadas:
+20 modelos; cinco migraciones versionadas:
 
 1. Estructura/FK/índices generados con `prisma migrate diff --from-empty`, sin conexión.
 2. CHECK, índices parciales, protección de identidad/admin inicial, auditoría, ciclos y consumo único.
 3. RLS empresarial ENABLE/FORCE, política por `app.empresa_id`, sin contexto = sin acceso.
 4. Lectura de membresía propia autenticada, auditoría de autenticación y permisos específicos de sesiones.
+5. Marcador único de aprovisionamiento y políticas de auditoría limitadas al migrador offline.
 
-Las cuatro migraciones están aplicadas en ambas bases. El primer intento de la 001 en desarrollo
+Las primeras cuatro migraciones están aplicadas en ambas bases. La quinta se aplicó únicamente a
+aytana_test; en aytana_dev queda para ejecución manual autorizada. El primer intento de la 001 en desarrollo
 falló por CREATE SCHEMA redundante: se revirtió, se corrigió antes de aplicarla y se conserva el historial.
 RLS no sustituye permisos funcionales: aytana_app tiene lectura explícita, creación/revocación de sesiones
 e inserción de auditoría, sin propiedad ni BYPASSRLS; no dispone de CRUD empresarial.
@@ -77,7 +79,7 @@ Las pruebas de concurrencia crean fixtures con UUID en aytana_test y las elimina
 identificadores al terminar; una interrupción del proceso puede requerir revisar esos fixtures.
 Prueban contención real entre conexiones, unicidad de membresía, consumo condicional y ciclos bajo
 READ COMMITTED. No constituyen una prueba de carga ni validan otros niveles de aislamiento.
-Las pruebas de estructura cotejan ambas bases con los nombres declarados en migraciones y esquema.
+Las pruebas de estructura cotejan únicamente aytana_test con las migraciones y el esquema; no prueban aytana_dev.
 RLS por variable de sesión depende de un servidor confiable que valide el contexto: conocer las
 credenciales SQL permite elegir ese contexto. No proporciona autenticación por sí mismo.
 Referencias: [psql y password](https://www.postgresql.org/docs/18/app-psql.html),
@@ -115,5 +117,105 @@ ni permiten entrar normalmente en aytana_dev. Una interrupción puede dejar fixt
 
 Límites: rate limiting en memoria por IP (100 peticiones y 10 logins/15 minutos por defecto), para una
 sola instancia; no acredita protección distribuida ni pruebas de carga. No hay bloqueo permanente de
-cuentas, MFA, alta inicial de credenciales, recuperación o invitaciones. Faltan definición de despliegue
+cuentas, MFA, recuperación o invitaciones. El alta inicial se limita al CLI offline descrito abajo. Faltan definición de despliegue
 TLS/proxy, backups/restauración y permisos/contratos de siguientes dominios antes de producción.
+
+## Aprovisionamiento inicial administrativo (un solo uso)
+
+**Quién puede ejecutarlo:** exclusivamente el propietario del proyecto o el desarrollador/operador
+al que haya delegado expresamente la inicialización local. Requiere las credenciales PostgreSQL de
+`aytana_migrator` en `.env` privado, sin superusuario, CREATEDB, CREATEROLE ni BYPASSRLS. No utiliza
+`aytana_app`, no añade sus privilegios y no es un endpoint. Conservar esas credenciales fuera del runtime HTTP.
+La posesión del rol migrador implica confianza administrativa: ningún CLI puede impedir que el dueño
+de tablas lo eluda modificando manualmente SQL/DDL. No se afirma protección frente a ese operador.
+
+**Comando manual para aytana_dev (NO ejecutado por el agente):**
+
+```powershell
+cd C:\plataforma-nero\backend
+npm run build
+npm run db:deploy:local
+npm run provisionar -- --dev
+```
+
+Detenerse si algún comando falla. La segunda orden aplica las migraciones pendientes, incluida 005,
+sin recrear la base. La tercera exige terminal interactiva y confirmación `INICIALIZAR aytana_dev`.
+Solo se admiten `--dev` o `--test`; no pasar contraseña por argumento, variable, archivo ni tubería.
+La contraseña se introduce dos veces sin eco, con mínimo técnico de 15 y máximo de 256 caracteres,
+sin reglas arbitrarias de composición. Se reutilizan la validación de autenticación y Argon2id.
+La entrada protegida y la confirmación no se escriben en logs; la contraseña existe temporalmente
+en memoria del proceso (JavaScript no garantiza borrado físico inmediato). No ejecutar con capturadores
+de terminal o depuradores que registren la entrada. Usar solo datos ficticios en esta fase.
+
+El comando crea una cuenta global activa y el rol técnico reservado `administrador_global_inicial`.
+No marca el correo como verificado, no crea membresía empresarial para esa cuenta y no concede permisos
+funcionales: la matriz de permisos sigue pendiente. Permite probar login con `ambito: "global"`,
+consulta de sesión y logout, sin acceso implícito a empresas.
+
+Opcionalmente, **en esa misma ejecución**, crea la primera empresa con RUC de 11 dígitos, moneda y zona
+horaria explícitas; una cuenta empresarial distinta pendiente; persona inactiva; rol técnico
+`administrador_empresarial_inicial`; y membresía pendiente con administrador_inicial=true. No crea
+credencial empresarial ni activa la empresa, conforme a la decisión del propietario. La aceptación,
+definición de contraseña empresarial y asignación de permisos requieren una tarea posterior; no se
+implementan invitaciones ni un atajo de activación. Si se omite la empresa, este CLI no permite añadirla después.
+
+Todo se guarda en una sola transacción, con bloqueo asesor para serializar ejecuciones y un marcador
+append-only `bootstrap.inicial` único. También se audita `bootstrap.empresa_pendiente` cuando corresponde.
+Los eventos contienen UUID y versión, nunca contraseñas, hashes, correo o nombres. Ante duplicados o
+errores se revierte todo; no se actualizan ni reutilizan cuentas/roles preexistentes. Se rechaza un
+administrador global activo preexistente, el rol reservado ya existente o un marcador previo.
+Después del éxito no hay `--force`, reseteo, reapertura, elección de rol ni concesión de permisos.
+Desactivar la cuenta inicial no vuelve a habilitar el comando. No borrar ni manipular el marcador.
+
+**Pruebas:** `npm run test:provisionar` usa solo aytana_test. La primera ejecución consumió su marcador
+con datos ficticios y comprobó creación, login, rollback, concurrencia, relaciones pendientes, entrada
+sin eco y bloqueo permanente. La cuenta global de prueba quedó desactivada y sus sesiones revocadas;
+los registros/auditoría permanecen. Las siguientes ejecuciones solo pueden verificar el rechazo de
+reinicialización y las pruebas de entrada/validación, y lo indican explícitamente. No simular una
+prueba completa borrando el historial ni usar aytana_dev como base alternativa de pruebas.
+
+Pendientes de definición: matriz funcional de permisos administrativos, aceptación/activación empresarial,
+verificación de correo, transferencia/recuperación del administrador inicial y gestión ordinaria de
+empresas/roles. Este mecanismo no resuelve esas reglas ni convierte la demo en producción.
+
+### Entrada interactiva en PowerShell
+
+El CLI mantiene un único lector de terminal para todas las preguntas y restaura el modo raw antes de iniciar la transacción y al cancelar. Escribir o pegar **una respuesta por pregunta**; el pegado multilínea no se utiliza para responder preguntas futuras. Las contraseñas no muestran caracteres ni asteriscos. Retroceso permite corregir la entrada; Ctrl+C, Ctrl+D o Ctrl+Z cancelan la captura. El cierre o fallo de stdin cancela sin iniciar el aprovisionamiento.
+
+Tras actualizar el código, ejecutar `npm run build` desde `backend/` antes de `npm run provisionar -- --dev`; el comando usa `dist/`. No reenviar contraseñas mediante argumentos, archivos, tuberías ni variables de entorno. La corrección no reabre una inicialización consumida ni cambia sus transacciones, Argon2id o permisos. `npm run test:provisionar` incluye regresiones de la secuencia interactiva; los casos TTY simulados se complementaron con una prueba aislada en PowerShell/ConPTY, sin llamar al aprovisionador.
+
+### Invitación inicial y activación — pruebas exclusivamente
+
+`npm run test:invitaciones` prueba el flujo real contra **aytana_test**, usando los roles locales existentes y una entrega efímera en memoria. Aplicar las migraciones de prueba con `node scripts/migrate-local.mjs --test`. Las migraciones 006/007 no se aplicaron en dev durante esta tarea.
+
+- `POST /api/v1/invitaciones/inicial`: JSON `{ "empresaId": "UUID", "operacion": "emitir" }`; operaciones `emitir`, `revocar`, `reemplazar`. Requiere cookie de sesión global vigente y permiso `empresas.invitacion_inicial`. Solo retorna identificador y expiración; nunca correo, contraseña o token. Revocar devuelve ambos campos nulos. Destinatario y rol proceden de la membresía inicial pendiente, no del cliente.
+- `POST /api/v1/invitaciones/aceptar`: JSON con `token`, `contrasena` y `confirmacion` coincidentes (15–256 caracteres). No requiere sesión previa, pero sí secreto vigente y los controles CSRF. No crea sesión; después de aceptar se usa el login empresarial existente.
+- Ambos POST requieren Origin permitido, `X-AYTANA-CSRF: 1` y Content-Type JSON. Incluyen rate limiting y errores normalizados; OpenAPI contiene el contrato completo.
+- El servidor habitual **no inyecta entrega**: el flujo devuelve 503. EntregaMemoria solo admite NODE_ENV=test y URL local aytana_test, y no se expone mediante endpoints. No intentar obtener un token en dev ni imprimirlo. Las funciones SQL también están limitadas a aytana_test durante esta fase.
+- Caducidad de **48 horas fijada en SQL** conforme a la autorización; INVITATION_TTL_SECONDS aún no permite cambiar ese plazo. Reemplazar revoca el secreto anterior. No cambia contraseñas existentes, no agrega permisos empresariales ni marca el correo ficticio como verificado.
+- Las funciones SECURITY DEFINER revalidan identidad y alcance y no amplían los grants de escritura de tablas de aytana_app. Su propietario es el migrador existente, sujeto a FORCE RLS; restauran contexto, usan search_path fijo y no son ejecutables por PUBLIC. La conexión migradora sigue siendo exclusivamente administrativa.
+- `EntregaInvitaciones.enviar` permite añadir un proveedor futuro. La entrega es posterior al commit; un fallo devuelve 503 y exige reemplazar la invitación abierta. Antes de un proveedor real deben definirse reintentos/entrega y habilitación de entorno mediante una tarea expresa. No hay correo, archivos de tokens, cola ni envío real implementados.
+
+Las pruebas conservan la auditoría inmutable y desactivan cuentas ficticias al finalizar. No deben ejecutarse contra aytana_dev.
+
+### Recuperación de contraseña y sesiones propias
+
+Pruebas: `npm run test:recuperacion`. La migración `202612090008_recuperacion` se aplicó únicamente en aytana_test. No se ejecutaron recuperaciones ni migraciones en aytana_dev en esta tarea; las operaciones nuevas que necesitan sus políticas requieren aplicar previamente la migración en el entorno autorizado.
+
+| Método y ruta bajo /api/v1 | Contrato |
+| --- | --- |
+| POST /recuperacion/solicitar | JSON `correo`. HTTP 202 y mensaje genérico para cuentas aptas, desconocidas, desactivadas o fallo de entrega. Nunca devuelve identificador ni token. |
+| POST /recuperacion/confirmar | JSON `token`, `contrasena`, `confirmacion` coincidentes, 15–256 caracteres. HTTP 204 sin nueva sesión; 400 genérico si el secreto no puede consumirse. |
+| GET /auth/sesiones | Cookie válida. Devuelve solo sesiones propias no expiradas ni revocadas: id, creada, expira, ambito y actual. Sin hashes, tokens, IP ni datos de otras cuentas. |
+| POST /auth/sesiones/revocar | Cookie válida y JSON `sesionId`. HTTP 204; 404 idéntico para ajena, inexistente o no activa. Si es la actual, limpia cookie. |
+| POST /auth/sesiones/cerrar-todas | Cookie válida y JSON `{}`. HTTP 204; revoca todas las sesiones propias activas, incluida la actual, y limpia cookie. |
+
+Todos los POST reutilizan Origin autorizado, JSON y X-AYTANA-CSRF: 1. OpenAPI documenta los doce endpoints actuales. No se puede administrar sesiones ajenas por ser administrador global. La sesión conserva las 8 horas configuradas, sin tiempo de inactividad ni máximo de sesiones añadido; permisos y estado de cuenta se resuelven de nuevo en cada petición.
+
+Recuperación: secreto aleatorio de 32 bytes, SHA-256 en BD, 30 minutos fijados en SQL y consumo único. Una nueva solicitud apta revoca las anteriores. Confirmar actualiza Argon2id, consume el secreto y revoca todas las sesiones y restantes solicitudes en la misma transacción; no activa cuentas/empresas ni concede permisos. El bloqueo asesor de cuenta compartido con login evita emitir una sesión basada en el hash anterior después del reset. `RECOVERY_TTL_SECONDS` sigue en configuración histórica, pero no modifica los 30 minutos fijados en esta operación.
+
+Se reutiliza `EntregaSecretos<T>`/`EntregaMemoria` con mensajes diferenciados de invitación y recuperación. No hay adaptador en server.ts; sin entrega autorizada el flujo devuelve 503 antes de consultar cuentas. La simulación exige NODE_ENV=test y aytana_test local y SQL también comprueba la base. Solo pruebas acceden al mensaje en memoria; no existe endpoint para recuperar tokens. Una entrega fallida conserva la respuesta genérica, registra únicamente evento/correlación y puede dejar un token abierto; una nueva solicitud lo revoca. No hay envío real, cola ni reintento automático.
+
+Límites por endpoint de recuperación: IP y cuenta independientes. Solicitar usa correo canónico hasheado como clave incluso para cuentas inexistentes; confirmar resuelve cuenta mediante el secreto vigente, usando clave opaca de token para inválidos. Variables `RECOVERY_RATE_LIMIT_IP_MAX` y `RECOVERY_RATE_LIMIT_ACCOUNT_MAX`, inicialmente 10 por `RATE_LIMIT_WINDOW_MS` (15 minutos). Stores en memoria por instancia: almacenamiento distribuido, pruebas de carga y evaluación de canales temporales quedan pendientes antes de producción; igualdad de respuestas no acredita resistencia completa a enumeración por tiempos.
+
+La migración añade FORCE RLS a recuperacion_contrasena, sin grants de tabla para aytana_app. Funciones SECURITY DEFINER con search_path fijo, EXECUTE sin PUBLIC y validación de secreto/estado; auditoría sin secretos. Se conservan los privilegios de tablas anteriores. Excepción técnica pendiente de revisión de producción: cuenta/credencial/sesion mantienen el acceso SQL limitado existente para resolver autenticación antes de identidad; la gestión propia se restringe en servidor por cuenta derivada de sesión, consultas parametrizadas y pruebas cruzadas. No se acredita RLS de identidad para esas tablas ni protección frente a una conexión SQL de app comprometida. Revisión a cargo del mantenimiento backend antes de habilitar datos reales; no ampliar grants para resolver esta brecha.

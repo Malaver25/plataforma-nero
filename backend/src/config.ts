@@ -15,8 +15,15 @@ const entorno = duraciones.extend({
     return ['postgres:', 'postgresql:'].includes(url.protocol) && url.username === 'aytana_app';
   }),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
-  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600),
+  OPERATION_WINDOW_MS: z.coerce.number().int().positive().default(60000),
+  SESSION_IP_MAX: z.coerce.number().int().positive().default(600),
+  SESSION_READ_MAX: z.coerce.number().int().positive().default(60),
+  COMPANY_READ_MAX: z.coerce.number().int().positive().default(120),
+  COMPANY_CREATE_MAX: z.coerce.number().int().positive().default(20),
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  RECOVERY_RATE_LIMIT_IP_MAX: z.coerce.number().int().positive().default(10),
+  RECOVERY_RATE_LIMIT_ACCOUNT_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
 });
 export function leerConfiguracion(input: NodeJS.ProcessEnv = process.env) {

@@ -2,9 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from 'react';
+import { useAccesoApi } from '@/contexto/acceso-api';
+import { mensajeApi, modo } from '@/api/cliente';
 
 export default function LoginPage() {
   const router = useRouter();
+  const acceso = useAccesoApi();
+  const [error, setError] = useState(''), [ocupado, setOcupado] = useState(false);
+  async function entrar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (modo === 'demo') { router.push('/gestion'); return; }
+    const form = event.currentTarget, datos = new FormData(form);
+    setOcupado(true); setError('');
+    try { await acceso!.iniciar(String(datos.get('correo')), String(datos.get('clave'))); }
+    catch (e) { setError(mensajeApi(e)); }
+    finally { const clave = form.elements.namedItem('clave'); if (clave instanceof HTMLInputElement) clave.value = ''; setOcupado(false); }
+  }
 
   return (
     <main className="nero-acceso">
@@ -13,25 +27,26 @@ export default function LoginPage() {
         <h1>La gestión de tu organización</h1>
         <p>Organiza sedes, procesos y personas en un mismo espacio.</p>
 
-        <form onSubmit={(event) => { event.preventDefault(); router.push("/gestion"); }}>
+        <form onSubmit={entrar}>
           <div className="nero-campo">
             <label htmlFor="correo">Correo electrónico</label>
-            <input id="correo" type="email" placeholder="tu@empresa.com" autoComplete="username" required />
+            <input id="correo" name="correo" type="email" placeholder="tu@empresa.com" autoComplete="username" maxLength={254} required />
           </div>
           <div className="nero-campo">
             <label htmlFor="clave">Contraseña</label>
-            <input id="clave" type="password" placeholder="Introduce una contraseña ficticia" autoComplete="off" required />
+            <input id="clave" name="clave" type="password" placeholder={modo === 'demo' ? 'Introduce una contraseña ficticia' : 'Introduce tu contraseña'} autoComplete={modo === 'demo' ? 'off' : 'current-password'} maxLength={256} required />
           </div>
-          <button className="nero-boton" type="submit">Iniciar sesión</button>
+          {error && <p role="alert" className="nero-error">{error}</p>}
+          <button className="nero-boton" type="submit" disabled={ocupado}>{ocupado ? 'Iniciando sesión…' : 'Iniciar sesión'}</button>
         </form>
 
         <p className="nero-pie">El acceso a las empresas se realiza por invitación.</p>
-        <div className="nero-acciones">
+        {modo === 'demo' ? <><div className="nero-acciones">
           <Link href="/plataforma" className="nero-enlace">Ver administración de plataforma →</Link>
         </div>
         <div className="recuperarContraseña">
           <Link href="/recuperar-contrasena" className="nero-enlace">Recuperar contraseña</Link>
-        </div>
+        </div></> : <p className="nero-pie">Acceso real · Solo administración global. Recuperación e invitaciones todavía no disponibles.</p>}
       </section>
     </main>
   );

@@ -101,6 +101,59 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       await assert.rejects(service.enEmpresa(token, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
       assert.equal((await login(usuarios[0], { ambito: 'global' })).status, 401);
     });
+    await t.test('RLS identidad: sin contexto no se leen cuentas, hashes ni sesiones', async () => {
+      for (const model of ['cuenta', 'credencial', 'sesion', 'cuenta_rol_global']) {
+        assert.equal(await db[model].count(), 0, model);
+      }
+    });
+    await t.test('RLS identidad: lectura propia y revocación ajena bloqueada incluso sin filtro empresarial', async () => {
+      const ajena = (await admin.query('SELECT id FROM sesion WHERE cuenta_id=$1 LIMIT 1', [usuarios[1].cuenta])).rows[0].id;
+      await service.conSesion(tokenA, randomUUID(), async tx => {
+        assert.deepEqual((await tx.cuenta.findMany({ select: { id: true } })).map(r => r.id), [usuarios[0].cuenta]);
+        assert.deepEqual((await tx.credencial.findMany({ select: { cuenta_id: true } })).map(r => r.cuenta_id), [usuarios[0].cuenta]);
+        assert.ok((await tx.sesion.findMany({ select: { cuenta_id: true } })).every(r => r.cuenta_id === usuarios[0].cuenta));
+        assert.equal((await tx.sesion.updateMany({ where: { id: ajena }, data: { revocada_en: new Date() } })).count, 0);
+        assert.equal(await tx.cuenta_rol_global.count(), 0);
+      });
+      await assert.rejects(service.conSesion(tokenA, randomUUID(), tx => tx.sesion.create({ data: {
+        id: randomUUID(), cuenta_id: usuarios[1].cuenta, membresia_id: usuarios[1].membresia,
+        ambito: 'empresarial', secreto_hash: hashSecreto(crearSecreto()), expira_en: new Date(Date.now() + 60000),
+      } })));
+    });
+    await t.test('identidad dual: ámbito global sin acceso a su propia empresa ni escalamiento', async () => {
+      await admin.query('INSERT INTO cuenta_rol_global(cuenta_id,rol_global_id) VALUES ($1,$2)', [usuarios[0].cuenta, rolGlobal]);
+      try {
+        const session = await service.login({ correo: `${usuarios[0].cuenta}@example.invalid`, contrasena: clave, ambito: 'global' }, randomUUID());
+        await service.conSesion(session.secreto, randomUUID(), async (tx, user) => {
+          assert.equal(user.empresaId, null);
+          for (const model of ['empresa', 'persona', 'membresia', 'rol_empresarial', 'rol_empresarial_permiso']) assert.equal(await tx[model].count(), 0, model);
+          assert.deepEqual((await tx.cuenta_rol_global.findMany({ select: { cuenta_id: true } })).map(r => r.cuenta_id), [usuarios[0].cuenta]);
+        });
+        await assert.rejects(service.enEmpresa(session.secreto, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
+        assert.equal((await service.actual(tokenA, randomUUID())).empresaId, usuarios[0].empresa);
+      } finally {
+        await admin.query('DELETE FROM cuenta_rol_global WHERE cuenta_id=$1 AND rol_global_id=$2', [usuarios[0].cuenta, rolGlobal]);
+      }
+    });
+    await t.test('misma conexión reutilizada: contexto de identidad no sobrevive commit ni rollback', async () => {
+      const raw = new pg.Client({ connectionString: appUrl }); await raw.connect();
+      try {
+        for (const end of ['COMMIT', 'ROLLBACK']) {
+          await raw.query('BEGIN');
+          await raw.query("SELECT set_config('app.cuenta_id',$1,true),set_config('app.ambito','empresarial',true)", [usuarios[0].cuenta]);
+          assert.equal((await raw.query('SELECT id FROM cuenta')).rowCount, 1);
+          assert.equal((await raw.query('SELECT id FROM empresa')).rowCount, 1);
+          await raw.query(end);
+          assert.equal((await raw.query('SELECT id FROM cuenta')).rowCount, 0);
+          assert.equal((await raw.query('SELECT id FROM empresa')).rowCount, 0);
+        }
+        await raw.query('BEGIN');
+        await raw.query("SELECT set_config('app.cuenta_id',$1,true),set_config('app.ambito','empresarial',true)", [usuarios[1].cuenta]);
+        assert.deepEqual((await raw.query('SELECT id FROM cuenta')).rows.map(r => r.id), [usuarios[1].cuenta]);
+        assert.deepEqual((await raw.query('SELECT id FROM empresa')).rows.map(r => r.id), [usuarios[1].empresa]);
+        await raw.query('ROLLBACK');
+      } finally { await raw.end(); }
+    });
     await t.test('sesión rechazada al desactivar membresía, rol o empresa', async () => {
       const u = usuarios[0];
       for (const [sql, restaurar, id] of [

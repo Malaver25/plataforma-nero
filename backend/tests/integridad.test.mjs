@@ -62,6 +62,7 @@ test('integridad del núcleo en PostgreSQL local real', { skip: !process.env.TES
       await q(sql, [randomUUID(), cuenta, ma, 'empresarial', randomBytes(32), fin]);
     });
     await t.test('recuperación y consumo único irrevocable', async () => {
+      await q("SELECT set_config('app.recuperacion_cuenta',$1,true)", [cuenta]);
       const id = randomUUID();
       await q("INSERT INTO recuperacion_contrasena(id,cuenta_id,secreto_hash,expira_en) VALUES ($1,$2,$3,CURRENT_TIMESTAMP+interval '30 minutes')", [id, cuenta, randomBytes(32)]);
       await expectError('UPDATE recuperacion_contrasena SET expira_en=creada_en WHERE id=$1', [id], '23514');

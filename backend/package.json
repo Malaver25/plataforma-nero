@@ -7,6 +7,10 @@
     "node": ">=24 <27"
   },
   "scripts": {
+    "test:recuperacion": "npm run build && node --test tests/recuperacion-sesiones.test.mjs",
+    "test:invitaciones": "npm run build && node --test tests/invitaciones.test.mjs",
+    "provisionar": "node dist/administracion/cli.js",
+    "test:provisionar": "npm run build && node --test tests/aprovisionamiento.test.mjs tests/entrada-interactiva.test.mjs",
     "start": "node dist/server.js",
     "test:api": "npm run build && node --test --test-concurrency=1 tests/infraestructura.test.mjs tests/autenticacion.test.mjs",
     "db:validate": "prisma validate",

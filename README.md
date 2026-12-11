@@ -16,7 +16,7 @@ Hay 24 módulos de gestión (16 generales y 8 de Gestión de contratistas) y una
 
 Las sedes, procesos, puestos y usuarios forman la base de organización. Las referencias entre módulos permiten relacionar documentos y registros, auditorías y hallazgos, proyectos e hitos, entre otros.
 
-Todo sigue siendo una demostración: los datos ficticios y adjuntos se conservan localmente en IndexedDB al navegar, recargar o reabrir el mismo navegador, una vez confirmado el guardado. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. No hay autenticación, autorización en el servidor, base de datos remota, almacenamiento de archivos en servidor ni correo real.
+En el modo demo, los datos ficticios y adjuntos se conservan localmente en IndexedDB al navegar, recargar o reabrir el mismo navegador, una vez confirmado el guardado. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. Este modo no ofrece autenticación ni autorización reales. El modo API conecta exclusivamente el acceso global y la consulta/alta de empresas con Express y PostgreSQL local; no incluye almacenamiento de archivos en servidor ni correo real.
 
 Los portales de terceros y el canal de denuncias tienen vistas internas de simulación; todavía no se publican ni autentican externos. Campus permite recursos propios temporales, matrícula y progreso de prueba; no integra un proveedor ni emite certificados oficiales. Analytics y verificación de accesos continúan sin servicio real. La sección de facturas registra información; no emite comprobantes.
 
@@ -119,3 +119,46 @@ La revisión visual de este recorrido sigue pendiente. El acceso directo al nave
 - Las preferencias que no se consumen todavía por un flujo son propuestas; no activan servicios externos. Algunas vistas de administración siguen usando el formulario compartido.
 - La comprobación visual en escritorio/móvil queda pendiente: el puente del navegador no estuvo disponible durante esta ampliación. No se afirma haber probado todos los controles de las pantallas nuevas.
 - Antes de usar datos reales: autenticación y permisos en servidor, persistencia, archivos privados, trazabilidad, copias de seguridad y pruebas de acceso.
+
+## Acceso global y empresas mediante API local
+
+No instalar dependencias adicionales. Con las dependencias y `backend/.env` privados ya preparados, ejecutar en dos terminales PowerShell:
+
+**Terminal 1 — backend** (usa `APP_DATABASE_URL` de `backend/.env`, rol `aytana_app`):
+
+```powershell
+cd C:\plataforma-nero\backend
+$env:HOST = 'localhost'
+$env:PORT = '4000'
+$env:CORS_ORIGINS = 'http://localhost:3000'
+npm run build
+npm start
+```
+
+**Terminal 2 — frontend API**:
+
+```powershell
+cd C:\plataforma-nero
+$env:NEXT_PUBLIC_AYTANA_MODE = 'api'
+$env:NEXT_PUBLIC_AYTANA_API_URL = 'http://localhost:4000/api/v1'
+npm run dev -- --hostname localhost --port 3000
+```
+
+Abrir `http://localhost:3000/login`. Introducir las credenciales únicamente en el formulario. Ambos servicios deben usar **localhost**: no mezclar con `127.0.0.1`. La API recibe cookies mediante `credentials: include`; los POST incluyen `X-AYTANA-CSRF: 1` y el navegador aporta Origin. No desactivar CORS/CSRF. No incluir variables PostgreSQL en el frontend.
+
+Las variables `NEXT_PUBLIC_*` se fijan al compilar: reiniciar desarrollo o reconstruir al cambiar de modo. API sin URL válida, host incompatible o backend caído muestra error y nunca recurre a la demo. Cada carga recupera la sesión del servidor. Al navegar o volver a enfocar la ventana, las comprobaciones se espacian al menos 30 segundos. El buscador espera 400 ms después de escribir. Si se alcanza una cuota, la interfaz respeta Retry-After. Un 401 retira la sesión; un 403 informa denegación. Logout revoca la sesión en el servidor.
+
+Listado, búsqueda, estado, paginación, ficha y alta utilizan la API. El alta persiste una empresa pendiente y su administrador pendiente, sin credencial, activación ni invitación automática. Los demás módulos, suplantación de empresa, recuperación e invitaciones permanecen bloqueados en modo API. La protección visual no sustituye los permisos del backend. No se escriben sesiones reales en IndexedDB/localStorage.
+
+**Volver a demo**, con el servidor frontend detenido:
+
+```powershell
+cd C:\plataforma-nero
+$env:NEXT_PUBLIC_AYTANA_MODE = 'demo'
+Remove-Item Env:\NEXT_PUBLIC_AYTANA_API_URL -ErrorAction SilentlyContinue
+npm run dev -- --hostname localhost --port 3000
+```
+
+La ausencia de `NEXT_PUBLIC_AYTANA_MODE` conserva demo como valor predeterminado, también para Vercel. Un valor diferente de `demo`/`api` bloquea la aplicación con un aviso. La demo conserva sus proveedores e IndexedDB y no necesita Express/PostgreSQL. Cambiar de modo no borra datos demo.
+
+Prueba del contrato del cliente: `node --test scripts/comprobar-integracion-api.cjs` (fetch simulado, no sustituye navegador). Regresiones reales se ejecutan en `backend/` sobre `aytana_test`; nunca utilizar dev para escrituras automatizadas. Antes de considerar cerrada la integración, comprobar en Chromium login, recarga, ruta protegida, cookies, alta/409 en test, logout/401, desconexión y presentación responsive. El host Chromium no estuvo disponible durante esta implementación.

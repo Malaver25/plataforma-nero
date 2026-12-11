@@ -12,11 +12,20 @@ export function exigirPermiso(usuario: Identidad, codigo: string) {
 export class ServicioAutenticacion {
   constructor(private db: PrismaClient, private ttl: number) {}
   async login(input: EntradaLogin, correlacion: string) {
-    const cuenta = await this.db.cuenta.findUnique({ where: { correo_canonico: input.correo }, select: { id: true } });
-    const credencial = cuenta ? await this.db.credencial.findUnique({ where: { cuenta_id: cuenta.id } }) : null;
+    // Lectura preautenticacion acotada al correo solicitado, en una sola conexion.
+    const { cuenta, credencial } = await this.db.$transaction(async tx => {
+      await contextoCuenta(tx, '');
+      await tx.$queryRaw`SELECT set_config('app.login_correo', ${input.correo}, true)`;
+      const cuenta = await tx.cuenta.findUnique({ where: { correo_canonico: input.correo }, select: { id: true } });
+      await contextoCuenta(tx, cuenta?.id ?? '');
+      const credencial = cuenta ? await tx.credencial.findUnique({ where: { cuenta_id: cuenta.id } }) : null;
+      return { cuenta, credencial };
+    });
     const valida = await verificarContrasena(input.contrasena, credencial?.hash_argon2id);
     const result = await this.db.$transaction(async tx => {
       await contextoCuenta(tx, cuenta?.id ?? '');
+      // Serializa la emisión con recuperación: no crear sesiones con un hash obsoleto.
+      if (cuenta) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${cuenta.id}, 1))`;
       // Releer hash dentro de la transacción para no aceptar una contraseña recién sustituida.
       const vigente = cuenta ? await tx.credencial.findUnique({ where: { cuenta_id: cuenta.id } }) : null;
       const usuario = valida && vigente?.hash_argon2id === credencial?.hash_argon2id && cuenta ? await identidad(tx, cuenta.id, input.ambito) : null;
@@ -35,6 +44,7 @@ export class ServicioAutenticacion {
     if (!secreto || !/^[A-Za-z0-9_-]{43}$/.test(secreto)) throw noAutorizado();
     const result = await this.db.$transaction(async tx => {
       await contextoCuenta(tx, '');
+      await tx.$queryRaw`SELECT set_config('app.sesion_hash', ${hashSecreto(secreto).toString('hex')}, true)`;
       const sesion = await tx.sesion.findUnique({ where: { secreto_hash: hashSecreto(secreto) } });
       const [{ ahora }] = await tx.$queryRaw<Array<{ ahora: Date }>>`SELECT clock_timestamp() AS ahora`;
       const usuario = sesion && !sesion.revocada_en && sesion.expira_en > ahora && ['global', 'empresarial'].includes(sesion.ambito)

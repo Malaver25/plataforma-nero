@@ -2,16 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client.js';
 export type Transaccion = Prisma.TransactionClient;
 export async function contextoCuenta(tx: Transaccion, cuentaId: string) {
-  await tx.$queryRaw`SELECT set_config('app.cuenta_id', ${cuentaId}, true), set_config('app.empresa_id', '', true)`;
+  await tx.$queryRaw`SELECT set_config('app.cuenta_id', ${cuentaId}, true), set_config('app.empresa_id', '', true), set_config('app.ambito', '', true), set_config('app.login_correo', '', true), set_config('app.sesion_hash', '', true)`;
 }
-export async function auditar(tx: Transaccion, cuentaId: string | null, accion: 'auth.login' | 'auth.logout' | 'auth.sesion_denegada', resultado: 'exito' | 'denegado', correlacion: string) {
+export async function auditar(tx: Transaccion, cuentaId: string | null, accion: 'auth.login' | 'auth.logout' | 'auth.sesion_denegada' | 'sesion.revocar' | 'sesion.cerrar_todas', resultado: 'exito' | 'denegado', correlacion: string) {
   // Sin RETURNING: el rol no puede leer eventos globales de otras cuentas.
   await tx.evento_auditoria.createMany({ data: { id: randomUUID(), actor_cuenta_id: cuentaId, accion, resultado, correlacion_id: correlacion, detalle: {} } });
 }
 export async function identidad(tx: Transaccion, cuentaId: string, ambito: 'global' | 'empresarial', membresiaId?: string) {
+  await contextoCuenta(tx, cuentaId);
   const cuenta = await tx.cuenta.findUnique({ where: { id: cuentaId }, select: { id: true, estado: true } });
   if (cuenta?.estado !== 'activa') return null;
-  await contextoCuenta(tx, cuentaId);
+  await tx.$queryRaw`SELECT set_config('app.ambito', ${ambito}, true)`;
   if (ambito === 'global') {
     const roles = await tx.cuenta_rol_global.findMany({ where: { cuenta_id: cuentaId }, select: { rol_global_id: true } });
     const activos = await tx.rol_global.findMany({ where: { id: { in: roles.map(r => r.rol_global_id) }, activo: true }, select: { id: true } });

@@ -1,0 +1,71 @@
+"use client";
+import Link from 'next/link';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { api, ErrorHttp, mensajeApi } from '@/api/cliente';
+import type { UsuarioApi } from '@/api/contratos';
+type Acceso = { usuario: UsuarioApi | null; iniciar: (correo: string, clave: string) => Promise<void>; salir: () => Promise<void> };
+const Contexto = createContext<Acceso | null>(null);
+export const useAccesoApi = () => useContext(Contexto);
+export function ProveedorApi({ children }: { children: ReactNode }) {
+  const ruta = usePathname(), router = useRouter();
+  const [estado, setEstado] = useState<{ usuario: UsuarioApi | null; cargando: boolean; error: string; espera?: number }>({ usuario: null, cargando: true, error: '' });
+  const [revision, setRevision] = useState(0);
+  const secuencia = useRef(0);
+  const ultimaConsulta = useRef(0);
+  const verificar = useCallback((signal?: AbortSignal) => {
+    ultimaConsulta.current = Date.now();
+    const numero = ++secuencia.current;
+    return api.sesion(signal).then(({ usuario }) => { if (!signal?.aborted && numero === secuencia.current) setEstado({ usuario, cargando: false, error: '' }); })
+      .catch(e => { if (!signal?.aborted && numero === secuencia.current) setEstado(anterior => ({ usuario: e instanceof ErrorHttp && e.status === 429 ? anterior.usuario : null, cargando: false, error: e instanceof ErrorHttp && e.status === 401 ? '' : mensajeApi(e), espera: e instanceof ErrorHttp ? e.reintentarEn : 0 })); });
+  }, []);
+  useEffect(() => {
+    const control = new AbortController(); queueMicrotask(() => { if (!control.signal.aborted) void verificar(control.signal); });
+    const foco = () => { if (Date.now() - ultimaConsulta.current >= 30000) void verificar(control.signal); };
+    const expirada = () => { secuencia.current++; setEstado({ usuario: null, cargando: false, error: '' }); };
+    window.addEventListener('focus', foco); window.addEventListener('aytana:sesion-expirada', expirada);
+    return () => { control.abort(); window.removeEventListener('focus', foco); window.removeEventListener('aytana:sesion-expirada', expirada); };
+  }, [verificar, revision]);
+  useEffect(() => {
+    const control = new AbortController();
+    if (ultimaConsulta.current && Date.now() - ultimaConsulta.current >= 30000) {
+      void verificar(control.signal);
+    }
+    return () => control.abort();
+  }, [ruta, verificar]);
+  useEffect(() => {
+    if (estado.cargando || estado.error) return;
+    if (!estado.usuario && ruta !== '/login') router.replace('/login');
+    else if (estado.usuario?.ambito === 'global' && (ruta === '/login' || ruta === '/plataforma')) router.replace('/plataforma/empresas');
+  }, [estado, ruta, router]);
+  useEffect(() => {
+    if (!estado.espera) return;
+    const timer = setTimeout(() => setEstado(actual => ({ ...actual, espera: 0 })), Math.max(0, estado.espera - Date.now()));
+    return () => clearTimeout(timer);
+  }, [estado.espera]);
+  async function iniciar(correo: string, clave: string) {
+    secuencia.current++;
+    const { usuario } = await api.login(correo, clave);
+    ultimaConsulta.current = Date.now();
+    setEstado({ usuario, cargando: false, error: '' });
+  }
+  async function salir() {
+    secuencia.current++;
+    try { await api.logout(); }
+    catch (e) { if (!(e instanceof ErrorHttp && e.status === 401)) throw e; }
+    secuencia.current++; setEstado({ usuario: null, cargando: false, error: '' }); router.replace('/login');
+  }
+  const contexto = { usuario: estado.usuario, iniciar, salir };
+  if (estado.cargando) return <main className="nero-acceso"><p role="status">Comprobando sesión…</p></main>;
+  if (estado.error) return <Contexto.Provider value={contexto}><main className="nero-acceso"><section className="nero-tarjeta"><h1>Verificación de sesión</h1><p role="alert">{estado.error}</p><button className="nero-boton" disabled={Boolean(estado.espera)} onClick={() => setRevision(v => v + 1)}>Reintentar</button>{estado.usuario && <SalidaApi />}</section></main></Contexto.Provider>;
+  if (!estado.usuario) return <Contexto.Provider value={contexto}>{ruta === '/login' ? children : <p role="status">Volviendo al inicio de sesión…</p>}</Contexto.Provider>;
+  const permiso = ruta === '/plataforma/empresas/nueva' ? 'empresas.crear' : 'empresas.consultar';
+  const permitida = /^\/plataforma\/empresas(?:\/nueva|\/[0-9a-f-]{36})?$/i.test(ruta);
+  return <Contexto.Provider value={contexto}>{permitida && estado.usuario.ambito === 'global' && estado.usuario.permisos.includes(permiso) ? children :
+    <main className="nero-acceso"><section className="nero-tarjeta"><h1>{permitida ? 'Acceso no permitido' : 'Funcionalidad no conectada'}</h1><p>{permitida ? 'Tu sesión no dispone del permiso requerido.' : 'El modo API solo permite autenticación global y administración de empresas. No se abrirán módulos demo ni invitaciones o recuperación sin entrega autorizada.'}</p><Link href="/plataforma/empresas" className="nero-enlace">Volver a empresas</Link><SalidaApi /></section></main>}
+  </Contexto.Provider>;
+}
+export function SalidaApi() {
+  const acceso = useAccesoApi(); const [error, setError] = useState(''); const [ocupado, setOcupado] = useState(false);
+  return <><button className="nero-enlace" disabled={ocupado} onClick={async () => { setOcupado(true); setError(''); try { await acceso?.salir(); } catch (e) { setError(mensajeApi(e)); } finally { setOcupado(false); } }}>Cerrar sesión</button>{error && <p role="alert">{error}</p>}</>;
+}

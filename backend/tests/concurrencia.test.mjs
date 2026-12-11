@@ -54,6 +54,7 @@ test('concurrencia y aislamiento con conexiones independientes', { skip: !proces
     }
     await context(admin, tenants[0].id);
     for (const id of processes) await admin.query("INSERT INTO proceso(id,empresa_id,sede_id,nombre,tipo) VALUES ($1,$2,$3,'Fixture','operativo')", [id, tenants[0].id, tenants[0].site]);
+    await admin.query("SELECT set_config('app.recuperacion_cuenta',$1,true)", [account]);
     await admin.query("INSERT INTO recuperacion_contrasena(id,cuenta_id,secreto_hash,expira_en) VALUES ($1,$2,$3,CURRENT_TIMESTAMP+interval '30 minutes')", [token, account, randomBytes(32)]);
     await admin.query('COMMIT'); initialized = true;
     await t.test('dos altas simultáneas no generan dos membresías activas', async () => {
@@ -62,7 +63,10 @@ test('concurrencia y aislamiento con conexiones independientes', { skip: !proces
       assert.equal(result.error?.code, '23505');
     });
     await t.test('consumo concurrente condicional de un secreto: una sola fila', async () => {
-      const consume = client => client.query('UPDATE recuperacion_contrasena SET consumida_en=clock_timestamp() WHERE id=$1 AND consumida_en IS NULL AND revocada_en IS NULL AND expira_en>clock_timestamp()', [token]);
+      const consume = async client => {
+        await client.query("SELECT set_config('app.recuperacion_cuenta',$1,true)", [account]);
+        return client.query('UPDATE recuperacion_contrasena SET consumida_en=clock_timestamp() WHERE id=$1 AND consumida_en IS NULL AND revocada_en IS NULL AND expira_en>clock_timestamp()', [token]);
+      };
       const result = await race(async () => assert.equal((await consume(first)).rowCount, 1), () => consume(second));
       assert.ifError(result.error); assert.equal(result.result.rowCount, 0);
     });
@@ -142,6 +146,7 @@ test('concurrencia y aislamiento con conexiones independientes', { skip: !proces
     await Promise.allSettled(clients.map(c => c.query('ROLLBACK')));
     if (initialized) {
       await admin.query('BEGIN');
+      await admin.query("SELECT set_config('app.recuperacion_cuenta',$1,true)", [account]);
       await admin.query('DELETE FROM recuperacion_contrasena WHERE id=$1', [token]);
       for (const e of tenants) {
         await context(admin, e.id);

@@ -8,8 +8,12 @@ import type { PrismaClient } from './generated/prisma/client.js';
 import { ErrorApi, manejarError } from './http/errores.js';
 import { registrar } from './http/logs.js';
 import { rutasAuth } from './dominios/autenticacion/rutas.js';
+import { rutasInvitaciones } from './dominios/invitaciones/rutas.js';
+import type { EntregaInvitaciones, EntregaRecuperaciones } from './dominios/invitaciones/entrega.js';
+import { rutasRecuperacion } from './dominios/recuperacion/rutas.js';
+import { rutasEmpresas } from './dominios/empresas/rutas.js';
 
-export function crearApp(config: Configuracion, db: PrismaClient) {
+export function crearApp(config: Configuracion, db: PrismaClient, entrega?: EntregaInvitaciones, recuperacion?: EntregaRecuperaciones) {
   const app = express();
   app.disable('x-powered-by'); app.set('trust proxy', false);
   app.use((_req, res, next) => {
@@ -21,9 +25,18 @@ export function crearApp(config: Configuracion, db: PrismaClient) {
   app.use(cors({ credentials: true, origin(origin, callback) {
     if (!origin || config.origins.includes(origin)) callback(null, true);
     else callback(new ErrorApi(403, 'ORIGEN_DENEGADO', 'Origen no permitido.'));
-  }, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'X-AYTANA-CSRF'] }));
-  app.use('/api/v1', rateLimit({ windowMs: config.RATE_LIMIT_WINDOW_MS, limit: config.RATE_LIMIT_MAX, standardHeaders: 'draft-8', legacyHeaders: false,
-    handler: (_req, _res, next) => next(new ErrorApi(429, 'LIMITE_PETICIONES', 'Demasiadas solicitudes.')) }));
+  }, methods: ['GET', 'POST'], exposedHeaders: ['Retry-After'], allowedHeaders: ['Content-Type', 'X-AYTANA-CSRF'] }));
+  const ipLimit = (limit: number) => rateLimit({ windowMs: config.OPERATION_WINDOW_MS, limit, standardHeaders: 'draft-8', legacyHeaders: false,
+    handler: (_req, _res, next) => next(new ErrorApi(429, 'LIMITE_PETICIONES', 'Demasiadas solicitudes.')) });
+  const general = ipLimit(config.RATE_LIMIT_MAX);
+  const session = ipLimit(config.SESSION_IP_MAX);
+  const logout = ipLimit(config.SESSION_IP_MAX);
+  app.use('/api/v1', (req, res, next) => {
+    const path = req.path.toLowerCase().replace(/\/$/, '');
+    const limiter = path === '/auth/session' && req.method === 'GET' ? session
+      : path === '/auth/logout' && req.method === 'POST' ? logout : general;
+    limiter(req, res, next);
+  });
   app.use(express.json({ limit: '16kb', strict: true }));
   app.get('/api/v1/health', (_req, res) => { res.json({ data: { estado: 'activo' } }); });
   app.get('/api/v1/readiness', async (_req, res) => {
@@ -35,6 +48,9 @@ export function crearApp(config: Configuracion, db: PrismaClient) {
     } catch { throw new ErrorApi(503, 'NO_DISPONIBLE', 'Servicio no disponible.'); }
   });
   app.use('/api/v1/auth', rutasAuth(db, config));
+  app.use('/api/v1/invitaciones', rutasInvitaciones(db, config, entrega));
+  app.use('/api/v1/recuperacion', rutasRecuperacion(db, config, recuperacion));
+  app.use('/api/v1/administracion/empresas', rutasEmpresas(db, config));
   app.use((_req, _res, next) => next(new ErrorApi(404, 'NO_ENCONTRADO', 'Recurso no disponible.')));
   app.use(manejarError);
   return app;

@@ -1,8 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
+import { modo } from '@/api/cliente';
+import { SalidaApi } from '@/contexto/acceso-api';
 
 export default function Cabecera({ area }: { area: "plataforma" | "empresa" }) {
+  if (modo === 'api') return <header className="nero-cabecera"><span className="nero-area">AYTANA · Administración de plataforma</span><span className="nero-cabecera-perfil">Sesión global · API</span><SalidaApi /></header>;
+  return <CabeceraDemo area={area} />;
+}
+function CabeceraDemo({ area }: { area: 'plataforma' | 'empresa' }) {
   const { empresas, empresaActual, usuarios, usuarioActual } = useDemo();
   const empresa = empresas.find(e => e.id === empresaActual);
   const usuario = usuarios.find(u => u.id === usuarioActual && u.empresaId === empresaActual);
