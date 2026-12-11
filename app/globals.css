@@ -258,3 +258,9 @@
     .empresa-botones button, .empresa-botones a { @apply w-full; }
   }
 }
+
+.aytana-skeleton { background-color: var(--azul-suave); box-shadow: inset 0 0 0 999px rgb(24 52 79 / 5%); }
+@media (prefers-reduced-motion: no-preference) {
+  .aytana-skeleton { animation: aytana-respirar 1.8s ease-in-out infinite alternate; }
+  @keyframes aytana-respirar { to { opacity: .55; } }
+}

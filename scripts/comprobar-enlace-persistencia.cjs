@@ -32,6 +32,7 @@ async function main() {
   const jsx = (tipo, props, key) => ({ tipo, props, key });
   const mocks = {
     react,
+    '@/componentes/estructura/skeleton': { Carga: 'carga' },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     '@/contexto/demostracion': { useDemo: () => ({ ...datos.estructura, restaurarPersistencia: restaurarEstructura }) },
     '@/contexto/modulos-demo': { useModulosDemo: () => ({ persistencia: datos.modulos, restaurarPersistencia: restaurarModulos }) },

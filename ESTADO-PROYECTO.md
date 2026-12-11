@@ -1,3 +1,13 @@
+## Estados de carga compartidos — 11 de diciembre de 2026
+
+El usuario confirmó ocho pruebas manuales satisfactorias de autenticación, navegación, búsquedas, persistencia de sesión y protección de rutas antes de este cambio.
+
+Los 24 módulos de Gestión comparten la carga de ruta dentro del layout. La ruta determina la presentación inicial; las vistas síncronas se muestran en cuanto están listas. Empresas usa esqueletos durante las consultas de listado y ficha. La verificación inicial muestra únicamente marcadores estáticos de sesión. IndexedDB conserva su mensaje y presenta tarjetas durante la hidratación inicial. Los avisos de error, 429, sesión expirada y listas vacías conservan su tratamiento.
+
+Para reutilizar, importar `Carga` desde `@/componentes/estructura/skeleton`. Ejemplo: `<Carga vista="documentos" etiqueta="Cargando evidencias" />`. Variantes: tabla, dashboard con gráfico, indicadores, formulario con selector, detalle, tarjetas, calendario, documentos y sesión (`sesion`). Para otra composición se exportan `Skeleton` y `SkeletonSelector`. Ubicar el marcador dentro del panel que espera datos. El anuncio accesible está separado de las formas decorativas. La animación se activa únicamente cuando el usuario admite movimiento.
+
+TypeScript y builds API/demo correctos, lint con dos avisos previos, siete pruebas del cliente API aprobadas y regresión del enlace IndexedDB aprobada. Para esta última se utilizó temporalmente la versión de fake-indexeddb fijada en el lockfile, ausente de la instalación local. Renderizado estático de nueve variantes comprobado. Revisión visual de tabla, tarjetas de indicadores y gráfico en Brave (Chromium) con CSS compilado. Falta comprobar transiciones reales en móvil, desplazamientos de contenido y lectura con tecnología de asistencia. Graphify actualizado una vez. Siguiente tarea: comprobar estas transiciones en las rutas de Empresas bajo latencia de red.
+
 ## Búsquedas y límites HTTP — 11 de diciembre de 2026
 
 La búsqueda por carácter consumía la cuota compartida de 100 peticiones cada 15 minutos. Cuando la comprobación de sesión recibía 429, el proveedor descartaba la identidad y mostraba un error general.

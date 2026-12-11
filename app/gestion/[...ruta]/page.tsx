@@ -1,3 +1,4 @@
+import CargaGestion from "@/componentes/estructura/carga-gestion";
 import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { modulos, rutaSeccion } from "@/modulos/catalogo";
@@ -14,5 +15,5 @@ async function Contenido({ params }: { params: Promise<{ ruta: string[] }> }) {
 }
 
 export default function ModuloPage({ params }: { params: Promise<{ ruta: string[] }> }) {
-  return <Suspense fallback={<p className="nero-tarjeta">Cargando módulo…</p>}><Contenido params={params} /></Suspense>;
+  return <Suspense fallback={<CargaGestion />}><Contenido params={params} /></Suspense>;
 }

@@ -1,4 +1,5 @@
 "use client";
+import { Carga } from "@/componentes/estructura/skeleton";
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -10,7 +11,7 @@ type Datos = { id: string; razonSocial: string; nombreComercial: string | null; 
 export default function FichaEmpresa({ id }: { id: string }) { return modo === 'api' ? <FichaApi id={id} /> : <FichaDemo id={id} />; }
 function FichaApi({ id }: { id: string }) {
   const cargar = useCallback((signal: AbortSignal) => api.empresa(id, signal), [id]); const { data, error, cargando, reintentar } = useConsultaApi(id, cargar);
-  if (cargando) return <p role="status">Cargando empresa…</p>;
+  if (cargando) return <Carga vista="detalle" etiqueta="Cargando ficha de empresa" />;
   if (!data) return <main className="nero-tarjeta"><h1>Empresa no disponible</h1><p role="alert">{error}</p><button onClick={reintentar} className="nero-boton nero-secundario">Reintentar</button><Link href="/plataforma/empresas" className="nero-enlace">Volver a empresas</Link></main>;
   return <Ficha datos={data.empresa} real />;
 }

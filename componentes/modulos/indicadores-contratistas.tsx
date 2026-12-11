@@ -1,4 +1,5 @@
 "use client";
+import { Carga } from "@/componentes/estructura/skeleton";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
@@ -44,7 +45,7 @@ export default function IndicadoresContratistas({ seccion, titulo }: { seccion: 
   const [mensaje, avisar] = useState(""), [ocupado, ocupar] = useState(false);
   if (!usuario || !leer("gosst-indicadores/" + seccion)) return <p>Sin permiso para consultar este apartado.</p>;
   const fecha = otra ? fechaElegida : hoy;
-  if (!hoy) return <p>Cargando indicadores…</p>;
+  if (!hoy) return <Carga vista="indicadores" etiqueta="Cargando indicadores" />;
   const { proyectos, documentos, recursos, resumen } = analizar(registros, usuarios, empresaActual, nombre, fecha, dias, leer);
   const proyectosVisibles = resumen.filter(f => coincide(busca, ...f.slice(0,3)));
   const paginas = Math.max(1,Math.ceil(proyectosVisibles.length / 10)), actual = Math.min(pagina,paginas);

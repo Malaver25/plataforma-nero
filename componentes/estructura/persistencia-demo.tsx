@@ -1,5 +1,6 @@
 "use client";
 
+import { Carga } from "@/componentes/estructura/skeleton";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useDemo } from "@/contexto/demostracion";
 import { useModulosDemo } from "@/contexto/modulos-demo";
@@ -106,6 +107,7 @@ export function PersistenciaDemo({ children }: { children: ReactNode }) {
       {puedeRestablecer && <button type="button" className="nero-boton nero-secundario" disabled={estado !== "guardado" || restableciendo} onClick={() => setConfirmar(true)}>Restablecer datos de demostración</button>}
     </aside>
     {error && <div role="alert" className="nero-error m-4"><p>{error}</p><p>La aplicación está bloqueada para evitar acumular cambios sin guardar. No se han eliminado los datos anteriores.</p><button type="button" className="nero-boton nero-secundario mt-2" disabled={restableciendo} onClick={reintentar}>Reintentar almacenamiento</button></div>}
+    {!listo && !error && <Carga vista="tarjetas" etiqueta="Recuperando datos locales" />}
     {listo && <div key={generacion} inert={!!error || restableciendo} className="flex min-h-0 flex-1 flex-col">{children}</div>}
     {confirmar && <ModalRegistro tituloId="restablecer-demo" cerrar={() => { if (!restableciendo) setConfirmar(false); }}>
       <h2 id="restablecer-demo" className="text-xl font-semibold">Restablecer datos de demostración</h2>

@@ -1,4 +1,5 @@
 "use client";
+import { Carga } from "@/componentes/estructura/skeleton";
 import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { useDemo } from '@/contexto/demostracion';
@@ -28,11 +29,11 @@ function Directorio({ empresas, busqueda, buscar, estado, filtrar, resumen, crea
 }) {
   return <main>
     <div className="nero-titulo"><div><h1>Empresas</h1><p>Administra las empresas y el acceso de sus responsables.</p></div>{crear && <Link href="/plataforma/empresas/nueva" className="nero-boton">+ Crear empresa</Link>}</div>
-    <dl className="nero-resumen">{resumen.map(([titulo, valor]) => <div className="nero-tarjeta" key={titulo}><dt>{titulo}</dt><dd>{valor}</dd></div>)}</dl>
+    {real && cargando && !resumen.length ? <Carga vista="indicadores" etiqueta="Cargando resumen" /> : <dl className="nero-resumen">{resumen.map(([titulo, valor]) => <div className="nero-tarjeta" key={titulo}><dt>{titulo}</dt><dd>{valor}</dd></div>)}</dl>}
     <section className="nero-tarjeta" aria-label="Directorio de empresas"><div className="nero-filtros">
       <div><label htmlFor="buscar">Buscar empresa</label><input id="buscar" type="search" placeholder="Nombre o RUC" maxLength={160} value={busqueda} onChange={e => buscar(e.target.value)} /></div>
       <div><label htmlFor="estado">Estado</label><select id="estado" value={estado} onChange={e => filtrar(e.target.value)}><option value="">Todos los estados</option><option value={real ? 'activa' : 'Activa'}>Activa</option><option value={real ? 'pendiente' : 'Pendiente'}>Pendiente</option>{real && <option value="inactiva">Inactiva</option>}</select></div></div>
-      {cargando ? <p role="status">Cargando empresas…</p> : error ? <div role="alert"><p>{error}</p><button className="nero-boton nero-secundario" onClick={reintentar}>Reintentar</button></div> : <>
+      {cargando ? <Carga vista="tabla" etiqueta="Cargando empresas" /> : error ? <div role="alert"><p>{error}</p><button className="nero-boton nero-secundario" onClick={reintentar}>Reintentar</button></div> : <>
         <div className="nero-tabla"><table><caption className="sr-only">{real ? 'Empresas registradas' : 'Empresas de demostración'}</caption><thead><tr><th scope="col">Empresa</th><th scope="col">RUC</th><th scope="col">{real ? 'Moneda base' : 'Administrador'}</th><th scope="col">Estado</th><th scope="col">Detalle</th></tr></thead>
           <tbody>{empresas.map(e => { const etiqueta = e.estado[0].toUpperCase() + e.estado.slice(1); return <tr key={e.id}><td><strong>{e.nombreComercial || e.razonSocial}</strong><small>{e.razonSocial}</small></td><td>{e.ruc}</td><td>{real ? e.monedaBase : <>{e.administrador}<small>{e.correo}</small></>}</td><td><span className="nero-estado" data-estado={etiqueta}>{etiqueta}</span></td><td><Link className="nero-enlace" href={`/plataforma/empresas/${e.id}`} aria-label={`Ver ${e.razonSocial}`}>Ver empresa →</Link></td></tr>; })}</tbody></table></div>
         {empresas.length === 0 && <p className="nero-vacio" role="status">No hay empresas que coincidan con la búsqueda.</p>}{paginacion}
