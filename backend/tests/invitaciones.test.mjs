@@ -82,6 +82,35 @@ test('invitaciones iniciales: HTTP, transacciones y privilegios reales en aytana
       const state=(await tenant(f,'SELECT estado FROM empresa WHERE id=$1',[f.empresa])).rows[0];assert.equal(state.estado,'activa');
       assert.equal((await admin.query('SELECT correo_verificado_en FROM cuenta WHERE id=$1',[f.cuenta])).rows[0].correo_verificado_en,null);
     });
+    await t.test('alta inicial, sesión empresarial propia y rechazo de administración global por HTTP', async () => {
+      const f = await fixture();
+      const mensaje = await emitir(f, 'emitir');
+      const origen = base.replace('/invitaciones', '');
+      const publico = { ...headers, Cookie: '' };
+      const login = ambito => fetch(origen + '/auth/login', {
+        method: 'POST', headers: publico,
+        body: JSON.stringify({ correo: `${f.cuenta}@example.invalid`, contrasena: clave, ambito }),
+      });
+      assert.equal((await login('empresarial')).status, 401);
+      const datos = { token: mensaje.secreto, contrasena: clave, confirmacion: clave };
+      assert.equal((await post('aceptar', { ...datos, empresaId: randomUUID() }, publico)).status, 400);
+      assert.equal((await post('aceptar', datos, publico)).status, 204);
+      assert.equal((await post('aceptar', datos, publico)).status, 400);
+      assert.equal((await login('global')).status, 401);
+      const respuesta = await login('empresarial');
+      assert.equal(respuesta.status, 200);
+      const propias = { ...headers, Cookie: respuesta.headers.get('set-cookie').split(';')[0] };
+      const sesion = () => fetch(origen + '/auth/session', { headers: propias });
+      const usuario = (await (await sesion()).json()).data.usuario;
+      assert.equal(usuario.empresaId, f.empresa);
+      assert.equal(usuario.membresiaId, f.membresia);
+      assert.equal(usuario.razonSocial, 'Fixture invitaciones');
+      assert.deepEqual(usuario.permisos, []);
+      assert.equal((await fetch(origen + '/administracion/empresas', { headers: propias })).status, 403);
+      assert.equal((await post('inicial', { empresaId: f.empresa, operacion: 'emitir' }, propias)).status, 403);
+      assert.equal((await fetch(origen + '/auth/logout', { method: 'POST', headers: propias, body: '{}' })).status, 204);
+      assert.equal((await sesion()).status, 401);
+    });
     await t.test('expiración, revocación y reemplazo invalidan secretos anteriores',async()=>{
       const f=await fixture();let m={invitacionId:randomUUID(),secreto:crearSecreto()};
       await tenant(f,"INSERT INTO invitacion(id,empresa_id,persona_id,rol_empresarial_id,correo_canonico,secreto_hash,creada_por_cuenta_id,creada_en,expira_en) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()-interval '49 hours',clock_timestamp()-interval '1 hour')",[m.invitacionId,f.empresa,f.persona,f.rol,`${f.cuenta}@example.invalid`,hashSecreto(m.secreto),global]);

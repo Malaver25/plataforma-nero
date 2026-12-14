@@ -5,11 +5,12 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { usePathname, useRouter } from 'next/navigation';
 import { api, ErrorHttp, mensajeApi } from '@/api/cliente';
 import type { UsuarioApi } from '@/api/contratos';
-type Acceso = { usuario: UsuarioApi | null; iniciar: (correo: string, clave: string) => Promise<void>; salir: () => Promise<void> };
+type Acceso = { usuario: UsuarioApi | null; iniciar: (correo: string, clave: string, ambito: UsuarioApi['ambito']) => Promise<void>; salir: () => Promise<void> };
 const Contexto = createContext<Acceso | null>(null);
 export const useAccesoApi = () => useContext(Contexto);
 export function ProveedorApi({ children }: { children: ReactNode }) {
   const ruta = usePathname(), router = useRouter();
+  const publica = ruta === '/login';
   const [estado, setEstado] = useState<{ usuario: UsuarioApi | null; cargando: boolean; error: string; espera?: number }>({ usuario: null, cargando: true, error: '' });
   const [revision, setRevision] = useState(0);
   const secuencia = useRef(0);
@@ -36,17 +37,19 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
   }, [ruta, verificar]);
   useEffect(() => {
     if (estado.cargando || estado.error) return;
-    if (!estado.usuario && ruta !== '/login') router.replace('/login');
-    else if (estado.usuario?.ambito === 'global' && (ruta === '/login' || ruta === '/plataforma')) router.replace('/plataforma/empresas');
-  }, [estado, ruta, router]);
+    if (!estado.usuario && !publica) router.replace('/login');
+    if (estado.usuario && (ruta === '/login' || ruta === '/plataforma' || ruta === '/')) {
+      router.replace(estado.usuario.ambito === 'empresarial' ? '/empresa' : '/plataforma/empresas');
+    }
+  }, [estado, publica, ruta, router]);
   useEffect(() => {
     if (!estado.espera) return;
     const timer = setTimeout(() => setEstado(actual => ({ ...actual, espera: 0 })), Math.max(0, estado.espera - Date.now()));
     return () => clearTimeout(timer);
   }, [estado.espera]);
-  async function iniciar(correo: string, clave: string) {
+  async function iniciar(correo: string, clave: string, ambito: UsuarioApi['ambito']) {
     secuencia.current++;
-    const { usuario } = await api.login(correo, clave);
+    const { usuario } = await api.login(correo, clave, ambito);
     ultimaConsulta.current = Date.now();
     setEstado({ usuario, cargando: false, error: '' });
   }
@@ -59,12 +62,31 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
   const contexto = { usuario: estado.usuario, iniciar, salir };
   if (estado.cargando) return <ComprobandoSesion />;
   if (estado.error) return <Contexto.Provider value={contexto}><main className="nero-acceso"><section className="nero-tarjeta"><h1>Verificación de sesión</h1><p role="alert">{estado.error}</p><button className="nero-boton" disabled={Boolean(estado.espera)} onClick={() => setRevision(v => v + 1)}>Reintentar</button>{estado.usuario && <SalidaApi />}</section></main></Contexto.Provider>;
-  if (!estado.usuario) return <Contexto.Provider value={contexto}>{ruta === '/login' ? children : <p role="status">Volviendo al inicio de sesión…</p>}</Contexto.Provider>;
+  if (!estado.usuario) return <Contexto.Provider value={contexto}>{publica ? children : <p role="status">Volviendo al inicio de sesión…</p>}</Contexto.Provider>;
   const permiso = ruta === '/plataforma/empresas/nueva' ? 'empresas.crear' : 'empresas.consultar';
   const permitida = /^\/plataforma\/empresas(?:\/nueva|\/[0-9a-f-]{36})?$/i.test(ruta);
-  return <Contexto.Provider value={contexto}>{permitida && estado.usuario.ambito === 'global' && estado.usuario.permisos.includes(permiso) ? children :
-    <main className="nero-acceso"><section className="nero-tarjeta"><h1>{permitida ? 'Acceso no permitido' : 'Funcionalidad no conectada'}</h1><p>{permitida ? 'Tu sesión no dispone del permiso requerido.' : 'El modo API solo permite autenticación global y administración de empresas. No se abrirán módulos demo ni invitaciones o recuperación sin entrega autorizada.'}</p><Link href="/plataforma/empresas" className="nero-enlace">Volver a empresas</Link><SalidaApi /></section></main>}
-  </Contexto.Provider>;
+  const usuario = estado.usuario;
+  const global = usuario.ambito === 'global';
+  const inicio = global ? '/plataforma/empresas' : '/empresa';
+  const panel = ruta === '/empresa' && usuario.ambito === 'empresarial' && usuario.empresaId && usuario.membresiaId;
+  const autorizada = panel || (permitida && global && usuario.permisos.includes(permiso));
+  if (ruta === '/login' || ruta === '/plataforma' || ruta === '/') return <ComprobandoSesion />;
+  return (
+    <Contexto.Provider value={contexto}>
+      {autorizada ? children : (
+        <main className="nero-acceso">
+          <section className="nero-tarjeta">
+            <h1>Acceso restringido</h1>
+            <p>Esta vista no está disponible para tu sesión.</p>
+            <div className="nero-acciones">
+              {inicio !== ruta && <Link href={inicio} className="nero-enlace">Volver al panel</Link>}
+              <SalidaApi />
+            </div>
+          </section>
+        </main>
+      )}
+    </Contexto.Provider>
+  );
 }
 export function SalidaApi() {
   const acceso = useAccesoApi(); const [error, setError] = useState(''); const [ocupado, setOcupado] = useState(false);

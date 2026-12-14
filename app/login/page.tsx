@@ -16,7 +16,7 @@ export default function LoginPage() {
     if (modo === 'demo') { router.push('/gestion'); return; }
     const form = event.currentTarget, datos = new FormData(form);
     setOcupado(true); setError('');
-    try { await acceso!.iniciar(String(datos.get('correo')), String(datos.get('clave'))); }
+    try { await acceso!.iniciar(String(datos.get('correo')), String(datos.get('clave')), datos.get('ambito') === 'empresarial' ? 'empresarial' : 'global'); }
     catch (e) { setError(mensajeApi(e)); }
     finally { const clave = form.elements.namedItem('clave'); if (clave instanceof HTMLInputElement) clave.value = ''; setOcupado(false); }
   }
@@ -29,6 +29,13 @@ export default function LoginPage() {
         <p>Organiza sedes, procesos y personas en un mismo espacio.</p>
 
         <form onSubmit={entrar}>
+          {modo === 'api' && <div className="nero-campo">
+            <label htmlFor="ambito">Tipo de acceso</label>
+            <select id="ambito" name="ambito" defaultValue="global">
+              <option value="global">Administración global</option>
+              <option value="empresarial">Empresa</option>
+            </select>
+          </div>}
           <div className="nero-campo">
             <label htmlFor="correo">Correo electrónico</label>
             <input id="correo" name="correo" type="email" placeholder="tu@empresa.com" autoComplete="username" maxLength={254} required />
@@ -47,7 +54,7 @@ export default function LoginPage() {
         </div>
         <div className="recuperarContraseña">
           <Link href="/recuperar-contrasena" className="nero-enlace">Recuperar contraseña</Link>
-        </div></> : <p className="nero-pie">Acceso real · Solo administración global. Recuperación e invitaciones todavía no disponibles.</p>}
+        </div></> : null}
       </section>
     </main>
   );

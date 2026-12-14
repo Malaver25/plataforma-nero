@@ -36,7 +36,7 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
     const mensajes: Record<number, string> = {
-      400: 'Revisa los datos introducidos.', 401: ruta === '/auth/login' ? 'Credenciales o acceso global no válidos.' : 'La sesión ha expirado o fue revocada. Inicia sesión nuevamente.',
+      400: 'Revisa los datos introducidos.', 401: ruta === '/auth/login' ? 'Credenciales o tipo de acceso no válidos.' : 'La sesión ha expirado o fue revocada. Inicia sesión nuevamente.',
       403: 'No tienes permiso para realizar esta operación.', 404: 'Empresa no disponible.',
       409: 'El RUC o correo ya está registrado. No se ha creado otra empresa; reutilizar una cuenta existente todavía no está habilitado.',
       429: 'Demasiadas solicitudes. Espera antes de volver a intentarlo.',
@@ -78,7 +78,8 @@ function solicitar<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
 }
 export const api = {
   sesion: (signal?: AbortSignal) => solicitar<{ usuario: UsuarioApi }>('/auth/session', { signal }),
-  login: (correo: string, contrasena: string) => solicitar<{ usuario: UsuarioApi; expira: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ correo, contrasena, ambito: 'global' }) }),
+  login: (correo: string, contrasena: string, ambito: UsuarioApi['ambito'] = 'global') =>
+    solicitar<{ usuario: UsuarioApi; expira: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ correo, contrasena, ambito }) }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   empresas: (query: string, signal?: AbortSignal) => solicitar<PaginaEmpresas>(`/administracion/empresas?${query}`, { signal }),
   empresa: (id: string, signal?: AbortSignal) => solicitar<{ empresa: EmpresaApi }>(`/administracion/empresas/${encodeURIComponent(id)}`, { signal }),
