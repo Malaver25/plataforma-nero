@@ -6,14 +6,17 @@ export interface MensajeInvitacion {
   secreto: string;
   expira: Date;
 }
-// El adaptador futuro debe recibir secretos solo en memoria y nunca registrarlos.
+// El adaptador recibe secretos solo en memoria y nunca los registra.
 export interface MensajeRecuperacion {
   recuperacionId: string;
   destinatario: string;
   secreto: string;
   expira: Date;
 }
-export interface EntregaSecretos<T> { enviar(mensaje: T): Promise<void> }
+export interface EntregaSecretos<T> {
+  enviar(mensaje: T): Promise<void>;
+  verificar?(): Promise<void>;
+}
 export type EntregaInvitaciones = EntregaSecretos<MensajeInvitacion>;
 export type EntregaRecuperaciones = EntregaSecretos<MensajeRecuperacion>;
 export function esPruebaLocal(config: Configuracion) {

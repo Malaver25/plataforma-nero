@@ -17,6 +17,9 @@ export class ServicioRecuperacion {
   }
   async solicitar(entrada: unknown, correlacion: string) {
     const { correo } = solicitudSchema.parse(entrada); this.disponible();
+    // Comprobar antes de consultar la identidad para responder igual ante una caída de SMTP.
+    try { await this.entrega?.verificar?.(); }
+    catch { throw new ErrorApi(503, 'ENTREGA_NO_DISPONIBLE', 'Correo no disponible.'); }
     const secreto = crearSecreto();
     // La respuesta es igual si no existe, está inactiva, no tiene credencial o falla la entrega.
     try {

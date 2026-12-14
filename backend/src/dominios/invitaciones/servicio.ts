@@ -6,15 +6,18 @@ import { crearSecreto, hashSecreto, hashContrasena } from '../autenticacion/crip
 import { aceptarSchema, gestionarSchema, permisoInicial } from './validaciones.js';
 import { esPruebaLocal, type EntregaInvitaciones, type MensajeInvitacion } from './entrega.js';
 import * as repositorio from './repositorio.js';
+import { EntregaSmtp } from '../../correo/smtp.js';
 
 export class ServicioInvitaciones {
   private auth: ServicioAutenticacion;
   constructor(private db: PrismaClient, private config: Configuracion, private entrega?: EntregaInvitaciones) {
     this.auth = new ServicioAutenticacion(db, config.SESSION_TTL_SECONDS);
-    if (entrega && !esPruebaLocal(config)) throw new Error('Adaptador de entrega no autorizado para este entorno.');
+    if (entrega && !(entrega instanceof EntregaSmtp ? entrega.autorizado(config) : esPruebaLocal(config))) {
+      throw new Error('Adaptador de entrega no autorizado para este entorno.');
+    }
   }
   private disponible() {
-    if (!this.entrega || !esPruebaLocal(this.config)) throw new ErrorApi(503, 'ENTREGA_NO_DISPONIBLE', 'El flujo de invitaciones aún no está habilitado en este entorno.');
+    if (!this.entrega) throw new ErrorApi(503, 'ENTREGA_NO_DISPONIBLE', 'El flujo de invitaciones aún no está habilitado en este entorno.');
   }
   async gestionar(sesion: string | undefined, entrada: unknown, correlacion: string) {
     const datos = gestionarSchema.parse(entrada);
