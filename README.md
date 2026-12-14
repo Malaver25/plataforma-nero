@@ -16,7 +16,7 @@ Hay 24 módulos de gestión (16 generales y 8 de Gestión de contratistas) y una
 
 Las sedes, procesos, puestos y usuarios forman la base de organización. Las referencias entre módulos permiten relacionar documentos y registros, auditorías y hallazgos, proyectos e hitos, entre otros.
 
-En el modo demo, los datos ficticios y adjuntos se conservan localmente en IndexedDB al navegar, recargar o reabrir el mismo navegador, una vez confirmado el guardado. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. Este modo no ofrece autenticación ni autorización reales. El modo API conecta exclusivamente el acceso global y la consulta/alta de empresas con Express y PostgreSQL local; no incluye almacenamiento de archivos en servidor ni correo real.
+En el modo demo, los datos ficticios y adjuntos se conservan localmente en IndexedDB al navegar, recargar o reabrir el mismo navegador, una vez confirmado el guardado. Documentos, solicitudes, auditorías y no conformidades tienen transiciones y validaciones locales. Otros estados se registran manualmente. Este modo no ofrece autenticación ni autorización reales. El modo API conecta el acceso global y empresarial, la consulta y alta de empresas y la interfaz de invitación inicial con Express y PostgreSQL local. No incluye almacenamiento de archivos en servidor ni correo real.
 
 Los portales de terceros y el canal de denuncias tienen vistas internas de simulación; todavía no se publican ni autentican externos. Campus permite recursos propios temporales, matrícula y progreso de prueba; no integra un proveedor ni emite certificados oficiales. Analytics y verificación de accesos continúan sin servicio real. La sección de facturas registra información; no emite comprobantes.
 
@@ -120,7 +120,7 @@ La revisión visual de este recorrido sigue pendiente. El acceso directo al nave
 - La comprobación visual en escritorio/móvil queda pendiente: el puente del navegador no estuvo disponible durante esta ampliación. No se afirma haber probado todos los controles de las pantallas nuevas.
 - Antes de usar datos reales: autenticación y permisos en servidor, persistencia, archivos privados, trazabilidad, copias de seguridad y pruebas de acceso.
 
-## Acceso global y empresas mediante API local
+## Acceso global y empresarial mediante API local
 
 No instalar dependencias adicionales. Con las dependencias y `backend/.env` privados ya preparados, ejecutar en dos terminales PowerShell:
 
@@ -148,7 +148,20 @@ Abrir `http://localhost:3000/login`. Introducir las credenciales únicamente en 
 
 Las variables `NEXT_PUBLIC_*` se fijan al compilar: reiniciar desarrollo o reconstruir al cambiar de modo. API sin URL válida, host incompatible o backend caído muestra error y nunca recurre a la demo. Cada carga recupera la sesión del servidor. Al navegar o volver a enfocar la ventana, las comprobaciones se espacian al menos 30 segundos. El buscador espera 400 ms después de escribir. Si se alcanza una cuota, la interfaz respeta Retry-After. Un 401 retira la sesión; un 403 informa denegación. Logout revoca la sesión en el servidor.
 
-Listado, búsqueda, estado, paginación, ficha y alta utilizan la API. El alta persiste una empresa pendiente y su administrador pendiente, sin credencial, activación ni invitación automática. Los demás módulos, suplantación de empresa, recuperación e invitaciones permanecen bloqueados en modo API. La protección visual no sustituye los permisos del backend. No se escriben sesiones reales en IndexedDB/localStorage.
+Listado, búsqueda, estado, paginación, ficha y alta utilizan la API. El alta persiste una empresa pendiente y su administrador pendiente, sin credencial, activación ni invitación automática. Los módulos operativos y la recuperación desde la interfaz siguen bloqueados en modo API. No se escriben sesiones reales en IndexedDB/localStorage.
+
+### Invitación inicial en modo API
+
+1. Desde la ficha de una empresa pendiente, el administrador global con `empresas.invitacion_inicial` puede solicitar emisión, reemplazo o revocación. El servidor vuelve a validar sesión, permiso y empresa.
+2. Con la sesión cerrada, pulsar **Activar mi cuenta** desde el correo. Verificar la razón social y confirmar una contraseña de 15 a 256 caracteres. El enlace caduca a las 48 horas. Solo la aceptación válida consume la invitación y activa empresa, cuenta, persona y membresía en una transacción. Si se recarga la página antes de confirmar, volver a abrir el correo.
+3. Iniciar sesión seleccionando Empresa. El panel `/empresa` muestra la razón social de la membresía autorizada por el servidor y permite cerrar sesión. La activación no concede permisos operativos.
+
+Sin adaptador de entrega autorizado, la API devuelve HTTP 503 para las operaciones de invitación y aceptación. Para capturar invitaciones de desarrollo, consultar [Mailpit en Windows](backend/README.md#mailpit-en-windows). La entrega en memoria está reservada a pruebas en `aytana_test`. Para comprobar el flujo desde la raíz:
+
+```powershell
+cd backend
+npm run test:invitaciones
+```
 
 **Volver a demo**, con el servidor frontend detenido:
 

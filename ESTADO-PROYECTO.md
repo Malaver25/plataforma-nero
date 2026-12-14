@@ -1,3 +1,53 @@
+## Administración de empresas — 14 de diciembre de 2026
+
+**Validación manual comunicada por el usuario en aytana_dev, previa a estos ajustes.** El usuario creó Rodris Corp, emitió la invitación, recibió el correo en Mailpit, activó la cuenta desde el enlace, estableció la contraseña e inició sesión empresarial. Confirmó persistencia tras recargar, bloqueo de la administración global, cierre de sesión y protección de rutas privadas. No se repitió la activación ni se modificó Rodris Corp durante el desarrollo.
+
+**Ajustes posteriores.** El alta ofrece búsqueda de zona horaria y sugiere America/Lima para Perú, único país actual. Errores por campo y conflicto 409 conjunto para RUC y correo sin revelar qué cuenta existe. La ficha incorpora administrador inicial y estado de invitación solo con ambos permisos globales de consulta y gestión de invitación. El listado conserva sus ocho campos. El enlace sigue siendo el único medio de activación en API y dura 48 horas. Una invitación vencida permanece abierta hasta reemplazo o revocación, conforme a la función de gestión existente.
+
+**Validaciones automatizadas.** Backend 90/90, integración SMTP independiente 1/1 en aytana_test y cliente API 9/9. Chromium con respuestas controladas verificó sugerencia, búsqueda disponible, cinco errores simultáneos, datos de administrador y acciones en cinco estados. Se corrigió la expectativa anterior de OpenAPI a 15 rutas y 16 operaciones. Compilación backend y TypeScript frontend correctos, lint sin errores con dos advertencias anteriores. Tras autorización se aplicó la 014 en aytana_dev y se reinició Express. Verificadas 14 migraciones completas y readiness 200.
+
+Siguiente comprobación manual sugerida: abrir la ficha de Rodris Corp en administración global y comprobar el administrador inicial y las acciones deshabilitadas tras la aceptación, sin modificar registros.
+
+## Activación desde el correo — 14 de diciembre de 2026
+
+El correo de invitación incorpora «Activar mi cuenta» con origen validado mediante ACTIVATION_BASE_URL. El login conserva el aviso y elimina el enlace de aceptación. La pantalla retira el fragmento de la URL, consulta la razón social sin consumir el secreto y solicita únicamente contraseña y confirmación. Tras el 204 redirige al login empresarial con confirmación. Caducidad de 48 horas, revocación y consumo transaccional vigentes.
+
+La migración 013 incorpora una consulta acotada bajo RLS. En aytana_test se corrigió un error de privilegios en la primera ejecución fallida mediante restauración local del contexto, sin ampliar permisos. Se aplicó también en aytana_dev con autorización, se verificaron 13 migraciones sin pendientes y se reinició Express con readiness 200. No se crearon ni activaron empresas de desarrollo.
+
+Regresión backend 90/90, integración SMTP real en aytana_test 1/1 y cliente HTTP 9/9. Consultas repetidas, inválidas, caducadas, revocadas y consumidas, concurrencia y aislamiento verificados. Se separó la cuota de consulta tras un 429 en la prueba. Build backend, TypeScript y lint correctos con dos avisos previos. Chromium verificó el formulario, limpieza del fragmento y redirección con respuestas de invitación interceptadas. Pendiente del operador el recorrido manual en desarrollo. Reemplazar las invitaciones de formato anterior para recibir el botón.
+
+## Entorno local de desarrollo — 14 de diciembre de 2026
+
+PostgreSQL 18.7. Se comprobó en solo lectura que los roles de aplicación y migración conectaban a aytana_dev en 127.0.0.1:5432. Verificadas las sumas de 001–011, se aplicó solo 012. La revisión posterior confirmó las 12 migraciones sin pendientes. Sin reinicio ni eliminación de datos.
+
+Mailpit 1.35.1 instalado desde ZIP local con SHA-256 verificado en %LOCALAPPDATA%\AYTANA\Mailpit-1.35.1. Arranque con variables por proceso, sin editar .env. Next en modo API devolvió 200 en localhost:3000/login. Express compiló y devolvió 200 en health y readiness, CORS para el frontend y 401 en sesión anónima. Mailpit respondió 200 en 127.0.0.1:8025 y /readyz. SMTP verificado en 127.0.0.1:1025 sin enviar mensajes. Son procesos locales, sin arranque automático. PostgreSQL escucha en todas las interfaces, queda revisar el alcance del firewall y pg_hba.conf antes de compartir red.
+
+Pendiente del operador el recorrido manual de alta ficticia, emisión, recepción, aceptación, identidad empresarial, recarga y cierre de sesión. En esta comprobación no se crearon ni activaron empresas.
+
+## Correo transaccional local — 14 de diciembre de 2026
+
+Se integró Nodemailer con la interfaz de entrega existente. Mailpit requiere activación explícita en loopback. Las plantillas de invitación y recuperación incluyen texto, HTML y código de un solo uso fuera de la URL. Sin configuración válida se conserva HTTP 503. La entrega en memoria sigue reservada a las pruebas locales. Producción permanece sin proveedor.
+
+La migración 012 conserva los controles de las funciones de invitación e incorpora aytana_dev por conexión local. Aplicada únicamente en aytana_test. Recuperación sigue limitada por 008 a aytana_test. No se modificaron .env, cuentas de desarrollo ni módulos operativos.
+
+PostgreSQL 18.7 y Mailpit 1.35.1 en Windows. La prueba SMTP independiente comprobó alta pendiente por API, recepción de texto y HTML, aceptación, rechazo de reutilización, login empresarial con la empresa correcta, logout y 401, recuperación y confirmación, caída del buzón con 503 y revocación. Regresión backend con 90 resultados aprobados, ninguno fallido u omitido. El aprovisionamiento ya consumido comprobó el rechazo sin reinicializar. Build y tipos backend correctos. Lint sin errores, dos avisos previos. Prueba HTTP sin navegador.
+
+Siguiente paso: revisar y autorizar 012 en desarrollo y verificar la interfaz con datos ficticios siguiendo [Mailpit en Windows](backend/README.md#mailpit-en-windows). Sin correo externo ni aprobación para producción.
+
+## Invitación inicial y acceso empresarial — 14 de diciembre de 2026
+
+En modo API, la ficha de empresa pendiente integra emisión, reemplazo y revocación con permiso global explícito. La aceptación usa un código introducido manualmente fuera de la URL y contraseña confirmada. Reutiliza el servicio y la transacción existentes con caducidad de 48 horas, bloqueo, consumo único y auditoría. El login distingue los ámbitos global y empresarial. La sesión empresarial incluye la razón social de la membresía activa bajo RLS. El panel /empresa muestra esa identidad y permite salir. No se habilitaron los 24 módulos ni se cambiaron migraciones.
+
+Validación en aytana_test con entrega en memoria únicamente en pruebas. Backend 76 resultados aprobados, incluidos contenedores, sin fallos ni omisiones. Se verificaron acceso pendiente denegado, activación, concurrencia, caducidad, revocación, reutilización, aislamiento, rechazo de administración global y cierre de sesión. Cliente API y enlace de persistencia 10/10. Compilación TypeScript del backend y builds Next API y demo correctos. Lint sin errores, dos advertencias previas. Ejecutar Graphify y build por separado para evitar que TypeScript lea archivos transitorios del grafo.
+
+Sin proveedor autorizado, el servicio de invitaciones sigue bloqueado con HTTP 503 en desarrollo. Pendiente validar visualmente en Chromium y acordar el canal de entrega seguro antes de habilitar el flujo fuera de pruebas. No se activaron empresas en aytana_dev.
+
+## Acceso inicial — 11 de diciembre de 2026
+
+El login y la comprobación inicial API comparten la marca de AYTANA con un indicador discreto y el mensaje «Comprobando sesión…». El indicador respeta movimiento reducido. La demo usa esta presentación al recuperar IndexedDB en el login y conserva las tarjetas de carga en Gestión. La elección de segmento está aislada en Suspense para admitir el prerenderizado de rutas dinámicas. No se introdujeron temporizadores ni cambios en autenticación.
+
+Se comprobó el HTML prerenderizado de /login en API y demo, con el mensaje y sin skeleton. Ambos builds y TypeScript pasaron. Cliente HTTP 7/7 y regresión de persistencia con comprobaciones específicas para login y Gestión correctos. Lint sin errores, dos avisos previos. La transición visual tras hidratar en un navegador sigue sin medirse. Graphify se actualizó una vez antes del ajuste final de Suspense; su manifiesto no refleja ese último cambio.
+
 ## Estados de carga compartidos — 11 de diciembre de 2026
 
 El usuario confirmó ocho pruebas manuales satisfactorias de autenticación, navegación, búsquedas, persistencia de sesión y protección de rutas antes de este cambio.
