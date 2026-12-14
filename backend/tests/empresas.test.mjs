@@ -136,6 +136,9 @@ test('catalogo global administrativo: HTTP, DTO y frontera SQL real', async t =>
       assert.equal((await (await get(`/${altaId}`)).json()).data.empresa.estado,'pendiente');
     });
     await t.test('alta denegada sin sesion, sin permiso, empresarial y sin CSRF; campos manipulados',async()=>{
+      const invalida = await post({...nueva(), ruc:'123', correoAdministrador:'invalido', zonaHoraria:'Invalida/Luna'});
+      assert.equal(invalida.status,400);
+      assert.deepEqual((await invalida.json()).error.campos.sort(), ['correoAdministrador','ruc','zonaHoraria']);
       assert.equal((await post(nueva(),null)).status,401);
       for(const token of tokens.slice(1))assert.equal((await post(nueva(),token)).status,403);
       assert.equal((await post(nueva(),tokens[0],{'Content-Type':'application/json'})).status,403);

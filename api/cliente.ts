@@ -1,4 +1,4 @@
-import type { AltaEmpresaApi, EmpresaApi, OperacionInvitacion, PaginaEmpresas, UsuarioApi } from './contratos';
+import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, PaginaEmpresas, UsuarioApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -8,6 +8,9 @@ export function configuracionApi() {
   return url.toString().replace(/\/$/, '');
 }
 export class ErrorHttp extends Error { constructor(public status: number, mensaje: string, public reintentarEn = 0) { super(mensaje); } }
+export class ErrorAlta extends ErrorHttp {
+  constructor(public campos: string[]) { super(400, 'Revisa los datos de la empresa.'); }
+}
 export function mensajeApi(error: unknown): string {
   return error instanceof ErrorHttp ? error.message : 'No se pudo contactar con la API. Comprueba la configuración y el servidor; no se utilizarán datos demo.';
 }
@@ -29,6 +32,10 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
     headers: { ...(opciones.method === 'POST' ? { 'Content-Type': 'application/json', 'X-AYTANA-CSRF': '1' } : {}), ...opciones.headers },
   });
   if (!respuesta.ok) {
+    if (respuesta.status === 400 && ruta === '/administracion/empresas' && opciones.method === 'POST') {
+      const cuerpo = await respuesta.json().catch(() => null);
+      if (Array.isArray(cuerpo?.error?.campos)) throw new ErrorAlta(cuerpo.error.campos);
+    }
     if (respuesta.status === 429) {
       const valor = respuesta.headers.get('Retry-After')?.trim() ?? '';
       const fecha = /^\d+$/.test(valor) ? Date.now() + Number(valor) * 1000 : Date.parse(valor);
@@ -100,6 +107,6 @@ export const api = {
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   empresas: (query: string, signal?: AbortSignal) => solicitar<PaginaEmpresas>(`/administracion/empresas?${query}`, { signal }),
-  empresa: (id: string, signal?: AbortSignal) => solicitar<{ empresa: EmpresaApi }>(`/administracion/empresas/${encodeURIComponent(id)}`, { signal }),
+  empresa: (id: string, signal?: AbortSignal) => solicitar<{ empresa: EmpresaApi; administradorInicial: AdministradorInicial | null }>(`/administracion/empresas/${encodeURIComponent(id)}`, { signal }),
   crearEmpresa: (datos: AltaEmpresaApi) => solicitar<{ empresa: EmpresaApi }>('/administracion/empresas', { method: 'POST', body: JSON.stringify(datos) }),
 };

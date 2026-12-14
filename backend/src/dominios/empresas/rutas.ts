@@ -21,7 +21,13 @@ export function rutasEmpresas(db: PrismaClient, config: Configuracion) {
   const consultar = limites();
   router.post('/', protegerCsrf(config), ...limites('empresas.crear'), async (req, res) => {
     consultaDetalle.parse(req.query);
-    const resultado = await servicio.crear(tokenSesion(req, config)!, altaEmpresa.parse(req.body), res.locals.requestId);
+    const datos = altaEmpresa.safeParse(req.body);
+    if (!datos.success) {
+      const campos = Object.keys(datos.error.flatten().fieldErrors);
+      res.status(400).json({ error: { codigo: 'ENTRADA_INVALIDA', mensaje: 'Revisa los campos indicados.', campos }, requestId: res.locals.requestId });
+      return;
+    }
+    const resultado = await servicio.crear(tokenSesion(req, config)!, datos.data, res.locals.requestId);
     res.location(`/api/v1/administracion/empresas/${resultado.empresa.id}`).status(201).json({ data: resultado });
   });
   router.get('/', ...consultar, async (req, res) => {

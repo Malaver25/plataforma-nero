@@ -22,7 +22,7 @@ export class ServicioEmpresas {
     const resultado = await this.db.$transaction(tx => consultar(tx, secreto, filtro, id));
     if (id) {
       if (!resultado.empresas[0]) throw new ErrorApi(404, 'NO_ENCONTRADO', 'Recurso no disponible.');
-      return { empresa: resultado.empresas[0] };
+      return { empresa: resultado.empresas[0], administradorInicial: 'administradorInicial' in resultado ? resultado.administradorInicial : null };
     }
     return { ...resultado, pagina: filtro.pagina, limite: filtro.limite };
   }
