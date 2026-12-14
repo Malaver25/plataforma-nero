@@ -29,9 +29,12 @@ async function main() {
   };
   const restaurarEstructura = estructura => { datos = { ...datos, estructura }; necesitaRender = true; };
   const restaurarModulos = modulos => { datos = { ...datos, modulos }; necesitaRender = true; };
-  const jsx = (tipo, props, key) => ({ tipo, props, key });
+  const jsx = (tipo, props, key) => typeof tipo === 'function' ? tipo(props) : ({ tipo, props, key });
+  let segmento = 'login';
   const mocks = {
     react,
+    'next/navigation': { useSelectedLayoutSegment: () => segmento },
+    '@/componentes/estructura/comprobando-sesion': { ComprobandoSesion: 'comprobando-sesion' },
     '@/componentes/estructura/skeleton': { Carga: 'carga' },
     'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'fragment' },
     '@/contexto/demostracion': { useDemo: () => ({ ...datos.estructura, restaurarPersistencia: restaurarEstructura }) },
@@ -59,6 +62,11 @@ async function main() {
   };
   const guardado = () => texto(arbol).includes('Cambios guardados en este navegador.');
   render();
+  assert(nodos(arbol).some(n => n.tipo === 'comprobando-sesion'));
+  assert(!nodos(arbol).some(n => n.tipo === 'carga'));
+  segmento = 'gestion';
+  render();
+  assert(nodos(arbol).some(n => n.tipo === 'carga'));
   assert(!texto(arbol).includes('PANTALLAS'), 'No expone los datos iniciales antes de recuperar la copia');
   assert(!nodos(arbol).some(n => n.tipo === 'button' && texto(n) === 'Restablecer datos de demostración'), 'Sin lectura válida no ofrece un borrado de recuperación');
   await hasta(() => guardado() && texto(arbol).includes('PANTALLAS'));

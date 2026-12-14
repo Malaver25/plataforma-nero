@@ -1,5 +1,5 @@
 "use client";
-import { Carga } from "@/componentes/estructura/skeleton";
+import { ComprobandoSesion } from "@/componentes/estructura/comprobando-sesion";
 import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -57,7 +57,7 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
     secuencia.current++; setEstado({ usuario: null, cargando: false, error: '' }); router.replace('/login');
   }
   const contexto = { usuario: estado.usuario, iniciar, salir };
-  if (estado.cargando) return <main className="nero-acceso"><Carga vista="sesion" etiqueta="Comprobando sesión" /></main>;
+  if (estado.cargando) return <ComprobandoSesion />;
   if (estado.error) return <Contexto.Provider value={contexto}><main className="nero-acceso"><section className="nero-tarjeta"><h1>Verificación de sesión</h1><p role="alert">{estado.error}</p><button className="nero-boton" disabled={Boolean(estado.espera)} onClick={() => setRevision(v => v + 1)}>Reintentar</button>{estado.usuario && <SalidaApi />}</section></main></Contexto.Provider>;
   if (!estado.usuario) return <Contexto.Provider value={contexto}>{ruta === '/login' ? children : <p role="status">Volviendo al inicio de sesión…</p>}</Contexto.Provider>;
   const permiso = ruta === '/plataforma/empresas/nueva' ? 'empresas.crear' : 'empresas.consultar';

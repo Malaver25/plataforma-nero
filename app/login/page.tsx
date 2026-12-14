@@ -1,5 +1,6 @@
 "use client";
 
+import { MarcaAcceso } from "@/componentes/estructura/comprobando-sesion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from 'react';
@@ -23,7 +24,7 @@ export default function LoginPage() {
   return (
     <main className="nero-acceso">
       <section className="nero-tarjeta">
-        <div className="nero-marca"><span aria-hidden="true">A</span> AYTANA</div>
+        <MarcaAcceso />
         <h1>La gestión de tu organización</h1>
         <p>Organiza sedes, procesos y personas en un mismo espacio.</p>
 
