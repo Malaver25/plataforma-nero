@@ -12,6 +12,7 @@ import { rutasInvitaciones } from './dominios/invitaciones/rutas.js';
 import type { EntregaInvitaciones, EntregaRecuperaciones } from './dominios/invitaciones/entrega.js';
 import { rutasRecuperacion } from './dominios/recuperacion/rutas.js';
 import { rutasEmpresas } from './dominios/empresas/rutas.js';
+import { EntregaSmtp } from './correo/smtp.js';
 
 export function crearApp(config: Configuracion, db: PrismaClient, entrega?: EntregaInvitaciones, recuperacion?: EntregaRecuperaciones) {
   const app = express();
@@ -48,8 +49,10 @@ export function crearApp(config: Configuracion, db: PrismaClient, entrega?: Entr
     } catch { throw new ErrorApi(503, 'NO_DISPONIBLE', 'Servicio no disponible.'); }
   });
   app.use('/api/v1/auth', rutasAuth(db, config));
-  app.use('/api/v1/invitaciones', rutasInvitaciones(db, config, entrega));
-  app.use('/api/v1/recuperacion', rutasRecuperacion(db, config, recuperacion));
+  const smtp = config.mailpit ? new EntregaSmtp(config) : undefined;
+  app.use('/api/v1/invitaciones', rutasInvitaciones(db, config, entrega ?? smtp));
+  // La migración 008 limita recuperación a aytana_test, incluso con buzón local.
+  app.use('/api/v1/recuperacion', rutasRecuperacion(db, config, recuperacion ?? (config.NODE_ENV === 'test' ? smtp : undefined)));
   app.use('/api/v1/administracion/empresas', rutasEmpresas(db, config));
   app.use((_req, _res, next) => next(new ErrorApi(404, 'NO_ENCONTRADO', 'Recurso no disponible.')));
   app.use(manejarError);

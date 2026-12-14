@@ -1,4 +1,4 @@
-import type { AltaEmpresaApi, EmpresaApi, PaginaEmpresas, UsuarioApi } from './contratos';
+import type { AltaEmpresaApi, EmpresaApi, OperacionInvitacion, PaginaEmpresas, UsuarioApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -13,6 +13,8 @@ export function mensajeApi(error: unknown): string {
 }
 const esperas = new Map<string, number>();
 function grupo(ruta: string, metodo?: string) {
+  if (ruta === '/invitaciones/consultar') return ruta;
+  if (ruta.startsWith('/invitaciones/')) return 'invitaciones';
   return ruta.startsWith('/administracion/empresas') ? 'empresas:' + (metodo ?? 'GET') : ruta;
 }
 function limite(hasta: number) {
@@ -35,6 +37,16 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       throw limite(hasta);
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
+    if (ruta.startsWith('/invitaciones/')) {
+      if (respuesta.status === 503) {
+        const cuerpo = await respuesta.json().catch(() => null);
+        throw new ErrorHttp(503, cuerpo?.error?.codigo === 'ENTREGA_FALLIDA'
+          ? 'No se pudo confirmar la entrega. Reemplaza la invitación antes de volver a enviarla.'
+          : 'El servicio de invitaciones no está disponible en este entorno.');
+      }
+      if (respuesta.status === 409) throw new ErrorHttp(409, 'La operación no es válida para el estado actual de la invitación. Si ya existe una, puedes reemplazarla.');
+      if (respuesta.status === 400 && ruta !== '/invitaciones/inicial') throw new ErrorHttp(400, 'Enlace inválido, vencido, revocado o ya utilizado. Solicita una nueva invitación.');
+    }
     const mensajes: Record<number, string> = {
       400: 'Revisa los datos introducidos.', 401: ruta === '/auth/login' ? 'Credenciales o tipo de acceso no válidos.' : 'La sesión ha expirado o fue revocada. Inicia sesión nuevamente.',
       403: 'No tienes permiso para realizar esta operación.', 404: 'Empresa no disponible.',
@@ -80,6 +92,12 @@ export const api = {
   sesion: (signal?: AbortSignal) => solicitar<{ usuario: UsuarioApi }>('/auth/session', { signal }),
   login: (correo: string, contrasena: string, ambito: UsuarioApi['ambito'] = 'global') =>
     solicitar<{ usuario: UsuarioApi; expira: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ correo, contrasena, ambito }) }),
+  invitacionInicial: (empresaId: string, operacion: OperacionInvitacion) =>
+    solicitar<{ invitacionId: string | null; expira: string | null }>('/invitaciones/inicial', { method: 'POST', body: JSON.stringify({ empresaId, operacion }) }),
+  consultarInvitacion: (token: string) =>
+    solicitar<{ razonSocial: string }>('/invitaciones/consultar', { method: 'POST', body: JSON.stringify({ token }), redirect: 'error' }),
+  aceptarInvitacion: (token: string, contrasena: string, confirmacion: string) =>
+    solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   empresas: (query: string, signal?: AbortSignal) => solicitar<PaginaEmpresas>(`/administracion/empresas?${query}`, { signal }),
   empresa: (id: string, signal?: AbortSignal) => solicitar<{ empresa: EmpresaApi }>(`/administracion/empresas/${encodeURIComponent(id)}`, { signal }),

@@ -115,8 +115,10 @@ test('invitaciones iniciales: HTTP, transacciones y privilegios reales en aytana
       const f=await fixture();let m={invitacionId:randomUUID(),secreto:crearSecreto()};
       await tenant(f,"INSERT INTO invitacion(id,empresa_id,persona_id,rol_empresarial_id,correo_canonico,secreto_hash,creada_por_cuenta_id,creada_en,expira_en) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp()-interval '49 hours',clock_timestamp()-interval '1 hour')",[m.invitacionId,f.empresa,f.persona,f.rol,`${f.cuenta}@example.invalid`,hashSecreto(m.secreto),global]);
       await assert.rejects(aceptar(m),e=>e.codigo==='INVITACION_INVALIDA');
+      await assert.rejects(servicio.consultar({token:m.secreto}),e=>e.codigo==='INVITACION_INVALIDA');
       const nueva=await emitir(f,'reemplazar');await assert.rejects(aceptar(m));
       await servicio.gestionar(token,{empresaId:f.empresa,operacion:'revocar'},randomUUID());await assert.rejects(aceptar(nueva));
+      await assert.rejects(servicio.consultar({token:nueva.secreto}),e=>e.codigo==='INVITACION_INVALIDA');
       m=await emitir(f);await aceptar(m);
     });
     await t.test('dos aceptaciones simultáneas consumen una sola vez',async()=>{

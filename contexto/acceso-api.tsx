@@ -5,14 +5,15 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { usePathname, useRouter } from 'next/navigation';
 import { api, ErrorHttp, mensajeApi } from '@/api/cliente';
 import type { UsuarioApi } from '@/api/contratos';
-type Acceso = { usuario: UsuarioApi | null; iniciar: (correo: string, clave: string, ambito: UsuarioApi['ambito']) => Promise<void>; salir: () => Promise<void> };
+type Acceso = { activada: boolean; finalizarActivacion: () => void; usuario: UsuarioApi | null; iniciar: (correo: string, clave: string, ambito: UsuarioApi['ambito']) => Promise<void>; salir: () => Promise<void> };
 const Contexto = createContext<Acceso | null>(null);
 export const useAccesoApi = () => useContext(Contexto);
 export function ProveedorApi({ children }: { children: ReactNode }) {
   const ruta = usePathname(), router = useRouter();
-  const publica = ruta === '/login';
+  const publica = ruta === '/login' || ruta === '/aceptar-invitacion';
   const [estado, setEstado] = useState<{ usuario: UsuarioApi | null; cargando: boolean; error: string; espera?: number }>({ usuario: null, cargando: true, error: '' });
   const [revision, setRevision] = useState(0);
+  const [activada, setActivada] = useState(false);
   const secuencia = useRef(0);
   const ultimaConsulta = useRef(0);
   const verificar = useCallback((signal?: AbortSignal) => {
@@ -50,6 +51,7 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
   async function iniciar(correo: string, clave: string, ambito: UsuarioApi['ambito']) {
     secuencia.current++;
     const { usuario } = await api.login(correo, clave, ambito);
+    setActivada(false);
     ultimaConsulta.current = Date.now();
     setEstado({ usuario, cargando: false, error: '' });
   }
@@ -59,7 +61,10 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
     catch (e) { if (!(e instanceof ErrorHttp && e.status === 401)) throw e; }
     secuencia.current++; setEstado({ usuario: null, cargando: false, error: '' }); router.replace('/login');
   }
-  const contexto = { usuario: estado.usuario, iniciar, salir };
+  const contexto = { usuario: estado.usuario, iniciar, salir, activada, finalizarActivacion() {
+    setActivada(true);
+    router.replace('/login');
+  } };
   if (estado.cargando) return <ComprobandoSesion />;
   if (estado.error) return <Contexto.Provider value={contexto}><main className="nero-acceso"><section className="nero-tarjeta"><h1>Verificación de sesión</h1><p role="alert">{estado.error}</p><button className="nero-boton" disabled={Boolean(estado.espera)} onClick={() => setRevision(v => v + 1)}>Reintentar</button>{estado.usuario && <SalidaApi />}</section></main></Contexto.Provider>;
   if (!estado.usuario) return <Contexto.Provider value={contexto}>{publica ? children : <p role="status">Volviendo al inicio de sesión…</p>}</Contexto.Provider>;
@@ -77,7 +82,9 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
         <main className="nero-acceso">
           <section className="nero-tarjeta">
             <h1>Acceso restringido</h1>
-            <p>Esta vista no está disponible para tu sesión.</p>
+            <p>{ruta === '/aceptar-invitacion'
+              ? 'Cierra tu sesión antes de aceptar una invitación.'
+              : 'Esta vista no está disponible para tu sesión.'}</p>
             <div className="nero-acciones">
               {inicio !== ruta && <Link href={inicio} className="nero-enlace">Volver al panel</Link>}
               <SalidaApi />

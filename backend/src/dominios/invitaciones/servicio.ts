@@ -3,7 +3,7 @@ import type { Configuracion } from '../../config.js';
 import { ErrorApi } from '../../http/errores.js';
 import { ServicioAutenticacion, exigirPermiso } from '../autenticacion/servicio.js';
 import { crearSecreto, hashSecreto, hashContrasena } from '../autenticacion/criptografia.js';
-import { aceptarSchema, gestionarSchema, permisoInicial } from './validaciones.js';
+import { aceptarSchema, consultarSchema, gestionarSchema, permisoInicial } from './validaciones.js';
 import { esPruebaLocal, type EntregaInvitaciones, type MensajeInvitacion } from './entrega.js';
 import * as repositorio from './repositorio.js';
 import { EntregaSmtp } from '../../correo/smtp.js';
@@ -46,6 +46,13 @@ export class ServicioInvitaciones {
       if (error instanceof ErrorApi) throw error;
       throw new ErrorApi(409, 'INVITACION_NO_DISPONIBLE', 'No se pudo realizar la operación de invitación.');
     } finally { mensaje = undefined; }
+  }
+  async consultar(entrada: unknown) {
+    this.disponible();
+    const { token } = consultarSchema.parse(entrada);
+    const razonSocial = await this.db.$transaction(tx => repositorio.consultar(tx, token));
+    if (!razonSocial) throw new ErrorApi(400, 'INVITACION_INVALIDA', 'La invitación no está disponible.');
+    return { razonSocial };
   }
   async aceptar(entrada: unknown, correlacion: string) {
     const datos = aceptarSchema.parse(entrada);

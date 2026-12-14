@@ -11,8 +11,13 @@ export function rutasInvitaciones(db: PrismaClient, config: Configuracion, entre
   const router = Router();
   const servicio = new ServicioInvitaciones(db, config, entrega);
   router.use(protegerCsrf(config));
-  router.use(rateLimit({ windowMs: config.RATE_LIMIT_WINDOW_MS, limit: config.LOGIN_RATE_LIMIT_MAX, standardHeaders: 'draft-8', legacyHeaders: false,
-    handler: (_req, _res, next) => next(new ErrorApi(429, 'LIMITE_PETICIONES', 'Demasiadas solicitudes.')) }));
+  const limite = () => rateLimit({ windowMs: config.RATE_LIMIT_WINDOW_MS, limit: config.LOGIN_RATE_LIMIT_MAX, standardHeaders: 'draft-8', legacyHeaders: false,
+    handler: (_req, _res, next) => next(new ErrorApi(429, 'LIMITE_PETICIONES', 'Demasiadas solicitudes.')) });
+  // La vista previa tiene su propio cupo y no agota el de activación o revocación.
+  router.post('/consultar', limite(), async (req, res) => {
+    res.json({ data: await servicio.consultar(req.body) });
+  });
+  router.use(limite());
   router.post('/inicial', async (req, res) => {
     const data = await servicio.gestionar(tokenSesion(req, config), req.body, res.locals.requestId);
     res.json({ data });

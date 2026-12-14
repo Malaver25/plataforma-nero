@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { randomBytes } = require('node:crypto');
 
 const codigo = ts.transpileModule(readFileSync('api/cliente.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -30,6 +31,32 @@ test('demo predeterminado y configuración inválida no invocan API ni recurren 
     const c = cliente(opciones);
     await assert.rejects(c.api.sesion());
     assert.equal(c.llamadas.length, 0);
+  }
+});
+test('invitación y login empresarial usan POST con CSRF y sin empresa elegida al autenticar', async () => {
+  const c = cliente({ status: 204 });
+  const codigo = randomBytes(32).toString('base64url');
+  const clave = randomBytes(24).toString('hex');
+  await c.api.aceptarInvitacion(codigo, clave, clave);
+  await c.api.login('empresa@example.invalid', clave, 'empresarial');
+  await c.api.consultarInvitacion(codigo);
+  assert.ok(c.llamadas[2].ruta.endsWith('/invitaciones/consultar'));
+  for (const { ruta, opciones } of c.llamadas) {
+    assert.ok(!ruta.includes(codigo) && !ruta.includes(clave));
+    assert.equal(opciones.method, 'POST');
+    assert.equal(opciones.headers['X-AYTANA-CSRF'], '1');
+  }
+  assert.ok(c.llamadas[0].ruta.endsWith('/invitaciones/aceptar'));
+  const login = JSON.parse(c.llamadas[1].opciones.body);
+  assert.equal(login.ambito, 'empresarial');
+  assert.ok(!('empresaId' in login));
+});
+test('gestión de invitaciones informa falta de entrega y conflictos sin afirmar éxito', async () => {
+  for (const status of [409, 503]) {
+    const c = cliente({ status });
+    await assert.rejects(c.api.invitacionInicial('empresa', 'emitir'),
+      e => e.status === status && /invitaci/.test(e.message) && !e.message.includes('RUC'));
+    assert.deepEqual(JSON.parse(c.llamadas[0].opciones.body), { empresaId: 'empresa', operacion: 'emitir' });
   }
 });
 test('login global usa cookies, CSRF y JSON sin persistencia', async () => {

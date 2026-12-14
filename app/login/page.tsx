@@ -28,10 +28,11 @@ export default function LoginPage() {
         <h1>La gestión de tu organización</h1>
         <p>Organiza sedes, procesos y personas en un mismo espacio.</p>
 
+        {acceso?.activada && <p role="status">Cuenta activada. Inicia sesión con el correo invitado y tu nueva contraseña.</p>}
         <form onSubmit={entrar}>
           {modo === 'api' && <div className="nero-campo">
             <label htmlFor="ambito">Tipo de acceso</label>
-            <select id="ambito" name="ambito" defaultValue="global">
+            <select id="ambito" name="ambito" defaultValue={acceso?.activada ? "empresarial" : "global"}>
               <option value="global">Administración global</option>
               <option value="empresarial">Empresa</option>
             </select>

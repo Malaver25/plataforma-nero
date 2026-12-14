@@ -7,6 +7,7 @@
     "node": ">=24 <27"
   },
   "scripts": {
+    "test:mailpit": "npm run build && node --test tests/mailpit.integration.mjs",
     "test:recuperacion": "npm run build && node --test tests/recuperacion-sesiones.test.mjs",
     "test:invitaciones": "npm run build && node --test tests/invitaciones.test.mjs",
     "provisionar": "node dist/administracion/cli.js",
