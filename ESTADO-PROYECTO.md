@@ -1,3 +1,82 @@
+## Cierre del 14 de diciembre de 2026 — retomar en Activos
+
+Rama `nero`. El punto de partida es el panel empresarial real y los cuatro apartados conectados de Organización, con las migraciones 015 a 018 ya aplicadas en desarrollo y pruebas. No volver a aplicarlas ni importar datos de la demo. Se mantienen independientes las sesiones empresariales y la persistencia de demostración.
+
+**Próxima implementación** — Organización → Activos. Empezar por contrastar el formulario de `modulos/gestion-interna.ts` y `modulos/ampliaciones.ts` con Prisma y las dependencias vigentes. Reutilizar el directorio de estructura, el cliente API y los controles de autorización, versión, RLS, auditoría y archivado de Departamentos. Revisar sede, responsable y puesto propietario como referencias distintas de la empresa de la sesión. Comprobar la disponibilidad del selector de puestos reales. No asumir un vínculo con departamentos ni inventar un catálogo para la agrupación de sede.
+
+Antes de habilitar Activos, confirmar unicidad del acrónimo/ID, obligatoriedad de las relaciones, permisos y bloqueos por dependencias. Probar cualquier migración primero en `aytana_test` y solicitar autorización antes de aplicarla en desarrollo. Mantener Activos fuera de la navegación real hasta completar las operaciones. No usar registros de Rodris Corp como fixtures.
+
+**Pendientes transversales**
+
+- Administración de roles y permisos empresariales, delegación explícita, prevención del autoescalamiento y protección del último administrador.
+- Almacenamiento privado de adjuntos, proveedor, validación, cuarentena, análisis y descargas autorizadas. La carga local demo no cubre este requisito.
+- Seguridad previa a producción, incluidos límites distribuidos, MFA, rotación y detección de secretos, revisión de dependencias, monitoreo y pruebas de aislamiento y OWASP ASVS.
+- Backups cifrados y pruebas de restauración en un entorno aislado. Definir con la empresa retención y objetivos de recuperación. No hay una restauración acreditada en este cierre.
+
+**Validación del cierre** — Prisma válido, TypeScript de ambos proyectos y builds de Express y Next.js en API y demo correctos. Regresión backend con 109 resultados aprobados incluidos contenedores, sin fallos ni omisiones, más Mailpit 1/1. El aprovisionamiento inicial ya consumido verificó el rechazo de repetición. Cliente API 9/9 y comprobaciones de Organización y persistencia demo correctas. ESLint sin errores, con dos advertencias previas en detalle-operativo y seguimiento. Las pruebas de escritura usaron exclusivamente aytana_test.
+
+## Organización empresarial — Departamentos — 14 de diciembre de 2026
+
+En `/empresa/organizacion/departamentos` se integraron listado, búsqueda, paginación, detalle, alta, edición y archivado. Organizaciones muestra el total sin archivar y cada ficha cuenta los hijos directos. El directorio de Sedes y Procesos aporta tabla, tarjetas, paginación, carga y acciones. Se comparten nombre, sede, descripción y sus validaciones con Procesos. La pestaña se ajusta al ancho móvil.
+
+La migración 018 incorpora la tabla que faltaba y reutiliza empresa, sede, proceso, persona, cuenta, membresía, rol y auditoría. La matriz registra los cuatro permisos aprobados y los seis endpoints están en OpenAPI. RLS forzada, claves compuestas, validación de sesión y permisos en las escrituras, versión y bloqueo transaccional del árbol por empresa. Los nombres sin archivar son únicos por sede con normalización de espacios y mayúsculas. Se impiden ciclos y cambios incompatibles de sede o archivado. El estado Inactivo es independiente del archivado.
+
+Se probó primero en aytana_test. Tras autorización y regresión, se aplicó en aytana_dev y se reinició Express. Verificados 18 checksums sin pendientes, cuatro permisos y FORCE RLS en ambas bases. Health y readiness 200, listado sin sesión 401. En desarrollo solo se aplicaron el esquema y los permisos autorizados, sin cambios en fichas ni registros operativos de Rodris Corp.
+
+- Prisma validado y cliente generado. Backend TypeScript compilado. Se corrigió un 500 al bloquear dependencias de sedes y procesos interpretando el código de PostgreSQL del adaptador de Prisma. Verificado 409. Suite focalizada 34/34 incluida en la regresión de 109 resultados aprobados con contenedores, cero fallos u omisiones. Mailpit 1/1 adicional. El aprovisionamiento inicial ya consumido solo comprobó el rechazo de repetición.
+- Se probaron permisos por operación, aislamiento con dos empresas, rechazo de referencias ajenas, RLS, concurrencia de altas, ediciones y ciclos, versiones, archivo y auditoría. Chromium contra Express aislado en aytana_test confirmó alta, duplicados, cancelación, consulta, edición, búsqueda, recarga, recuento, bloqueo por hijos, archivo, denegación sin permisos y ausencia de IndexedDB. Se revisaron escritorio y móvil, incluida la corrección de una pestaña cortada.
+- Cliente API 9/9, pruebas de Organización y persistencia demo correctas. Chromium demo recuperó sede, proceso con adjunto local y jerarquía de departamentos tras recargar sin solicitudes API. TypeScript, builds Next demo y API, lint sin errores (avisos previos de imagen en detalle-operativo y hoyISO en seguimiento). Graphify actualizado y comprobado sobre los 121 archivos versionados permitidos. Excluye el backend y archivos sin seguimiento.
+
+Pendiente valorar paginación de opciones cuando crezcan los catálogos. No se importan datos demo. Siguiente paso propuesto, sujeto a autorización, definir la integración de Activos y sus dependencias. Almacenamiento de archivos fuera de esta fase.
+
+## Organización empresarial — Procesos — 14 de diciembre de 2026
+
+La ruta `/empresa/organizacion/procesos` permite consultar, buscar, paginar, crear, editar y archivar procesos de la empresa de la sesión. Organizaciones y Sedes muestran recuentos sin archivados según permisos. Se comparte el directorio de Sedes, el formulario de Procesos de la demo y la infraestructura de acciones, paginación y carga. Se conservan Nombre, Sede, Tipo de proceso y Descripción. Adjunto permanece deshabilitado en API hasta disponer de almacenamiento privado, validación y análisis. No se expone el identificador del archivo ni se acepta por HTTP. La edición conserva el adjunto y la jerarquía anteriores sin selector de proceso superior.
+
+Se reutilizan proceso, sede, puesto_proceso, archivo y las relaciones empresariales del núcleo. La 017 añade unicidad del nombre por empresa para procesos sin archivar, permisos específicos, controles de referencias al archivar y una función acotada de escritura con autorización, auditoría y versión. La sede debe pertenecer a la empresa de la sesión y seguir activa. No se habilitan Departamentos ni Activos. La regla previa de Sedes sigue bloqueando el archivado de sedes con referencias históricas.
+
+Migración validada primero en aytana_test, incluida la asignación retroactiva con rollback. Aplicada con autorización en aytana_dev y Express reiniciado. Verificados los 17 checksums en ambas bases sin pendientes, readiness 200 y consulta anónima 401. No se editaron fichas ni registros operativos en desarrollo. Pruebas con escrituras solo en aytana_test. La primera prueba detectó un fallo de Prisma P2023 al contar relaciones con alias largos. Se corrigió consultando solo la existencia de dependencias.
+
+Regresión de backend con 103 resultados aprobados, incluidos contenedores, y prueba SMTP independiente aprobada. Se añadió un caso de retirada de sedes.consultar en sesión vigente y se ejecutó la suite afectada con 29 resultados aprobados. Se probaron operaciones directas, accesos cruzados, conflictos, integridad, vínculos previos, persistencia y auditoría. Cliente HTTP 9/9, pruebas demo de Organización y persistencia, TypeScript y builds Express y Next API/demo correctos. Lint sin errores y dos avisos previos.
+
+Chromium API con servidor de prueba aislado verificó escritorio y móvil, selección de sede, edición, detalles, búsqueda, recarga, recuentos, cancelación, bloqueo por dependencias, archivado y denegación sin permisos. En demo una recarga inmediata antes de confirmarse el guardado no recuperó el registro. Esperando el aviso de guardado de IndexedDB se recuperaron el proceso y su adjunto sin tráfico API. Graphify actualizado sobre 121 archivos versionados permitidos, sin backend ni archivos sin seguimiento.
+
+Próximo paso propuesto: definir permisos y relaciones para Departamentos antes de su integración. La infraestructura de adjuntos requiere una fase específica.
+
+## Organización empresarial — Sedes — 14 de diciembre de 2026
+
+En modo API, `/empresa/organizacion/sedes` ofrece búsqueda por los seis campos, paginación, alta, detalles, edición y eliminación mediante archivado. Organizaciones muestra el recuento de sedes sin archivar solo con permiso de consulta. El cliente comparte campos con la demo, conserva la confirmación de eliminación y utiliza tarjetas en móvil. La demo conserva su contexto e IndexedDB independientes.
+
+La migración 016 estaba creada y pendiente en ambas bases. Se aplicó y validó primero en aytana_test y después, con autorización, en aytana_dev. Se reutilizan sede, su versión, la FK de empresa, las relaciones compuestas de proceso y puesto y las políticas FORCE RLS. Sin tablas nuevas ni cambios en fichas de desarrollo. La migración incorpora los permisos de Sedes para el rol inicial activo, un índice único parcial por empresa y denominación normalizada, una función de escritura restringida y controles para serializar nuevas referencias con el archivado. No concede escrituras directas sobre sede. No se modificaron las migraciones anteriores.
+
+La API obtiene la empresa de la sesión y contrasta la membresía en escrituras. Zod rechaza atributos ajenos al contrato. La versión evita sobrescrituras. Las operaciones exitosas se auditan sin datos del formulario en la misma transacción. Una sede con procesos o puestos asociados no puede archivarse. Las fichas ajenas, archivadas o inexistentes devuelven el mismo 404. Contratos en backend/openapi.json y concesiones en MATRIZ-PERMISOS-ADMINISTRACION.md.
+
+Validación automatizada con escrituras solo en aytana_test: 97 resultados del runner de backend incluidos sus contenedores, más una integración SMTP con Mailpit, sin fallos ni omisiones. Incluye las pruebas de Sedes, permisos directos, concurrencia, restricciones, auditoría, RLS, sesiones e invitaciones. Se verificó la asignación retroactiva en test con rollback. Pasaron 9 pruebas del cliente HTTP, Organización demo y las dos suites de persistencia con fake-indexeddb 6.2.9 disponible en el entorno temporal. TypeScript, Express, builds Next API/demo y lint correctos, con los dos avisos previos de imagen y hoyISO.
+
+Chromium con Express aislado sobre aytana_test comprobó escritorio y móvil, validación, búsqueda, alta, duplicado, recarga, edición, detalle, cancelación, archivado, recuento 0 → 1 → 0 y denegación sin permisos. La demo guardó y recuperó una sede en un navegador aislado sin llamar a la API. En desarrollo se verificaron los 16 checksums en ambas bases, readiness 200 y consulta anónima 401 tras iniciar Express. No se probaron escrituras en desarrollo.
+
+Graphify actualizado sobre 121 archivos versionados del alcance autorizado. Los archivos sin seguimiento y el backend quedan fuera del mapa. Pendiente para la próxima fase: acordar permisos y alcance de Procesos, sin habilitarlo todavía. Las futuras relaciones de otras entidades con sedes deberán incorporar el mismo control de dependencias.
+
+## Organización empresarial — Organizaciones — 14 de diciembre de 2026
+
+Primera integración operativa en `/empresa/organizacion`. El panel y menú habilitan solo Organizaciones con `organizacion.consultar`. La ficha usa el registro empresa de la sesión y comparte listado, campos, detalles y acciones con la demo. La edición requiere además `organizacion.editar` y admite únicamente nombre comercial, correo de contacto y teléfono. El resto de apartados permanece bloqueado. No se usan contextos demo ni IndexedDB en la ruta real.
+
+Migración 015 autorizada, probada en aytana_test y aplicada después en aytana_dev local. Registra dos permisos para el rol empresarial inicial activo existente y al activar futuras membresías iniciales. No cambia fichas, estados ni permisos globales. Función acotada con sesión, rol, permisos, contexto RLS, control de versión y auditoría transaccional. Sin UPDATE directo de empresa para aytana_app. GET /api/v1/organizacion y POST /api/v1/organizacion/editar documentados en OpenAPI. Ambos usan el límite general por IP y límites por cuenta independientes con COMPANY_READ_MAX y COMPANY_CREATE_MAX respectivamente.
+
+Pruebas automatizadas sobre aytana_test: 91 resultados del runner y una integración SMTP con Mailpit aprobados. La suite de autenticación volvió a pasar (16) tras reforzar las comprobaciones SQL. Incluye denegación por operación, baja del permiso en sesión vigente, CSRF, suplantación, campos reservados, aislamiento, persistencia, auditoría y conflicto entre escrituras. Asignación retroactiva comprobada con rollback en test. Chromium API en escritorio y móvil comprobó permisos, búsqueda, detalles, edición, cancelación, recarga y logout. Chromium demo verificó navegación y formulario independiente sin llamadas a la API. Pasaron cliente HTTP (9), Organización demo y persistencia (fake-indexeddb 6.2.9 disponible en el directorio temporal mediante NODE_PATH), TypeScript, build de Express y builds Next API/demo. Lint sin errores y con dos avisos previos.
+
+Desarrollo: verificados los 15 checksums, sin migraciones pendientes. Express reiniciado, readiness 200 y consulta anónima 401. No se editaron fichas de desarrollo. Graphify actualizado sobre 121 archivos versionados del alcance permitido. Los nuevos archivos sin seguimiento y el backend quedan fuera del grafo. Siguiente paso propuesto: acordar operaciones y permisos específicos de Sedes antes de integrar su API.
+
+## Dashboard empresarial con sesión real — 14 de diciembre de 2026
+
+En modo API, /empresa reutiliza EstructuraAplicacion, Cabecera, MenuLateral y el inicio compartido con /gestion. Login y consulta de sesión devuelven nombre completo, correo propio y nombre del rol solo para la membresía empresarial activa, junto con la razón social y los permisos de servidor. Se reutilizaron las consultas de identidad bajo RLS. No hicieron falta migraciones ni nuevas concesiones. Express local se reinició con readiness 200. Rodris Corp permanece intacta.
+
+La navegación empresarial deniega por defecto. El catálogo presenta 24 módulos sin enlaces operativos y no habilita rutas de demostración ni administración global. Las tarjetas de identidad sustituyen los recuentos locales. No se montan seguimiento, accesos de edición ni indicadores ficticios en API. La demo conserva su dashboard y persistencia independientes.
+
+Verificación automatizada: 90 resultados backend, 10 de cliente y persistencia y una integración SMTP aprobados. Catálogo de 24 módulos y 187 apartados comprobado sin rastreo masivo de rutas. TypeScript, builds de Express y Next API/demo y revisión de espacios correctos. Lint sin errores y con los dos avisos anteriores. Chromium en escritorio y móvil con Express aislado sobre aytana_test comprobó login, identidad, recarga, menú, bloqueo de administración y rutas demo, ausencia de datos en IndexedDB y localStorage, logout y nuevo rechazo. En la compilación demo se comprobó recarga, IndexedDB y navegación a Organización sin llamadas a la API. No se usaron cuentas de desarrollo para estas pruebas.
+
+Graphify actualizado sobre 121 archivos versionados. El componente nuevo componentes/estructura/inicio-empresa.tsx queda fuera hasta que Git lo siga. Siguiente paso propuesto: aprobar los permisos mínimos de consulta de Organización, implementar lecturas por empresa con pruebas de aislamiento y solo entonces habilitar el primer acceso real.
+
 ## Administración de empresas — 14 de diciembre de 2026
 
 **Validación manual comunicada por el usuario en aytana_dev, previa a estos ajustes.** El usuario creó Rodris Corp, emitió la invitación, recibió el correo en Mailpit, activó la cuenta desde el enlace, estableció la contraseña e inició sesión empresarial. Confirmó persistencia tras recargar, bloqueo de la administración global, cierre de sesión y protección de rutas privadas. No se repitió la activación ni se modificó Rodris Corp durante el desarrollo.

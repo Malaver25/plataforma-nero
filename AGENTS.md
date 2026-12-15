@@ -390,3 +390,13 @@ Estos criterios son obligatorios para el desarrollo autorizado. No constituyen u
 - Conservar la lista permitida y restricciones del ejecutor, las exclusiones de Git y el entorno aislado. Los archivos sin seguimiento quedan fuera; no incorporarlos al índice solo para el grafo. No crear `.graphifyignore`: el ejecutor no lo utiliza.
 - Sin hooks, instalaciones/actualizaciones automáticas, extracción semántica, conexiones externas, claves API, MCP, servidores ni operaciones distintas de las cuatro autorizadas. Las referencias genéricas del proveedor no amplían este alcance.
 - `AGENTS.md` y `ESTADO-PROYECTO.md` se consultan directamente, no se indexan. Mantenimiento y límites: sección Graphify de `ESTADO-PROYECTO.md`. No afirmar ahorros de tokens sin medirlos.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

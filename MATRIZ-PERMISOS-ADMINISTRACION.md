@@ -1,5 +1,54 @@
 # Administración de empresas, identidad y permisos
 
+## Departamentos — alcance aprobado el 14 de diciembre de 2026
+
+La 018 concede `departamentos.consultar`, `departamentos.crear`, `departamentos.editar` y `departamentos.eliminar` al rol activo `administrador_empresarial_inicial` de empresas activas con administrador inicial activo y en activaciones futuras. No se amplían otros roles. Todas las rutas bajo `/api/v1/organizacion/departamentos` exigen sesión empresarial y los permisos `departamentos.consultar`, `sedes.consultar` y `procesos.consultar`. El servidor deriva la empresa de la sesión. La membresía enviada en escrituras solo sirve de comprobación contra la sesión.
+
+| Operación | Permiso adicional | Alcance |
+|---|---|---|
+| GET / y GET /{id} | Ninguno | Listado paginado y detalle propios sin archivados. Total de hijos directos. |
+| GET /opciones | Crear o editar departamentos | Sedes, procesos, superiores y personas propias. Solo identificador y nombre del responsable con persona, cuenta y membresía activas. |
+| POST / | `departamentos.crear` | Nombre único por sede entre registros sin archivar, ignorando espacios repetidos y mayúsculas. Sede obligatoria, proceso y superior opcionales en la misma sede. |
+| POST /{id}/editar | `departamentos.editar` | Versión vigente. Sin ciclos ni autorreferencias. Reasignar hijos antes de cambiar la sede. |
+| POST /{id}/eliminar | `departamentos.eliminar` | Archivar con versión vigente y sin hijos no archivados. No hay borrado físico. |
+
+El recuento en Organizaciones requiere además `organizacion.consultar`. Un departamento inactivo sigue vinculado hasta el archivado. Un vínculo vigente impide archivar su sede o proceso y trasladar ese proceso a otra sede. Los conflictos devuelven 409. Los identificadores de departamentos ajenos se tratan como inexistentes y las referencias incompatibles se rechazan.
+
+## Procesos — alcance aprobado el 14 de diciembre de 2026
+
+La migración 017 concede únicamente los cuatro permisos de Procesos al rol empresarial inicial activo para administradores iniciales actuales y al activarse los futuros. No amplía otros roles. Todas las operaciones bajo `/api/v1/organizacion/procesos` exigen sesión empresarial, `procesos.consultar` y `sedes.consultar`. Las escrituras validan además membresía coincidente, origen y CSRF.
+
+| Operación | Permiso adicional | Límites |
+|---|---|---|
+| GET / | Ninguno | Procesos propios sin archivar. Los recuentos de Organizaciones y Sedes requieren además acceso a la ficha correspondiente. |
+| GET /{id} | Ninguno | Ficha propia con sede y disponibilidad de vínculos. Sin datos de otros procesos, puestos ni archivos. |
+| POST / | `procesos.crear` | Nombre único por empresa entre procesos sin archivar, sin distinguir mayúsculas ni espacios repetidos. Sede activa propia. |
+| POST /{id}/editar | `procesos.editar` | Versión actual. Nombre, sede, tipo y descripción. El cambio de sede se bloquea con padre, subprocesos activos o puestos vinculados. |
+| POST /{id}/eliminar | `procesos.eliminar` | Versión actual y archivado sin cascadas. Se bloquea con subprocesos activos o puestos vinculados. |
+
+## Sedes — alcance aprobado el 14 de diciembre de 2026
+
+La migración 016 concede los cuatro permisos de Sedes exclusivamente al rol empresarial activo `administrador_empresarial_inicial` de administradores iniciales activos existentes y al activar nuevas membresías iniciales. No modifica roles globales ni otros roles empresariales. Todas las rutas bajo `/api/v1/organizacion` exigen sesión empresarial. Las escrituras de Sedes requieren también la membresía coincidente, origen permitido y CSRF.
+
+| Ruta relativa | Permisos empresariales | Alcance |
+|---|---|---|
+| GET /sedes | `sedes.consultar` | Listado propio sin archivadas, búsqueda y paginación. Para ver el recuento en la ficha de la organización se requiere también `organizacion.consultar`. |
+| GET /sedes/{id} | `sedes.consultar` | Ficha propia y existencia de dependencias, sin datos de registros vinculados. |
+| POST /sedes | `sedes.consultar` y `sedes.crear` | Denominación obligatoria y única por empresa entre sedes sin archivar, ignorando mayúsculas y espacios repetidos. Acrónimo opcional sin unicidad. |
+| POST /sedes/{id}/editar | `sedes.consultar` y `sedes.editar` | Versión vigente y los seis campos de sede. Enviar null para vaciar campos opcionales. |
+| POST /sedes/{id}/eliminar | `sedes.consultar` y `sedes.eliminar` | Archivado con versión vigente, bloqueado por procesos o puestos vinculados. Sin borrado en cascada. |
+
+## Organización propia — alcance aprobado el 14 de diciembre de 2026
+
+La migración 015 concede los dos permisos siguientes al rol activo `administrador_empresarial_inicial` para administradores iniciales activos y al aceptar nuevas invitaciones iniciales. No se conceden a otros roles ni al ámbito global. La sesión y los permisos vigentes se comprueban por operación.
+
+| Operación | Permisos empresariales necesarios | Alcance |
+|---|---|---|
+| GET /api/v1/organizacion | `organizacion.consultar` | Ficha de la empresa activa propia. Sin estructura ni vínculos a otros módulos. |
+| POST /api/v1/organizacion/editar | `organizacion.consultar` y `organizacion.editar` | Solo nombre comercial, correo de contacto y teléfono. La membresía enviada debe coincidir con la de la sesión y la versión debe estar vigente. |
+
+Las propuestas más amplias de la matriz histórica siguen pendientes. RUC, razón social, domicilio fiscal, estado, moneda y zona horaria no se pueden modificar mediante estas operaciones.
+
 ## Incremento autorizado: alta empresarial pendiente (2026-12-09)
 
 `empresas.crear` ya está autorizado e implementado mediante POST /api/v1/administracion/empresas. Migración 011 aplicada solo en test, concesión exclusiva al rol global inicial; no cambia empresas.consultar ni empresas.invitacion_inicial. DTO de alta con los mismos ocho campos administrativos. Crea empresa/cuenta/membresía pendientes, persona inactiva y rol empresarial inicial sin concesiones; sin credencial, puesto, sesión, invitación ni activación automática. No reabre el CLI.
