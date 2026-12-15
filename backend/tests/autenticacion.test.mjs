@@ -27,8 +27,8 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       await admin.query("INSERT INTO cuenta(id,correo,correo_canonico,estado) VALUES ($1,$2,$2,'activa')", [u.cuenta, `${u.cuenta}@example.invalid`]);
       await admin.query('INSERT INTO credencial(cuenta_id,hash_argon2id) VALUES ($1,$2)', [u.cuenta, hash]);
       await admin.query("INSERT INTO empresa(id,razon_social,ruc,estado,moneda,zona_horaria) VALUES ($1,'Fixture autenticacion',$2,'activa','PEN','America/Lima')", [u.empresa, `28${String(BigInt('0x' + u.empresa.replaceAll('-', '').slice(0, 12)) % 1000000000n).padStart(9, '0')}`]);
-      await admin.query("INSERT INTO persona(id,empresa_id,nombre,estado) VALUES ($1,$2,'Fixture','activa')", [u.persona, u.empresa]);
-      await admin.query("INSERT INTO rol_empresarial(id,empresa_id,codigo,nombre) VALUES ($1,$2,'fixture','Fixture')", [u.rol, u.empresa]);
+      await admin.query("INSERT INTO persona(id,empresa_id,nombre,apellidos,estado) VALUES ($1,$2,'Persona',$3,'activa')", [u.persona, u.empresa, u === usuarios[0] ? 'Norte' : 'Sur']);
+      await admin.query("INSERT INTO rol_empresarial(id,empresa_id,codigo,nombre) VALUES ($1,$2,'fixture',$3)", [u.rol, u.empresa, u === usuarios[0] ? 'Coordinación' : 'Supervisión']);
       await admin.query("INSERT INTO membresia(id,empresa_id,cuenta_id,persona_id,rol_empresarial_id,estado,activada_en) VALUES ($1,$2,$3,$4,$5,'activa',CURRENT_TIMESTAMP)", [u.membresia, u.empresa, u.cuenta, u.persona, u.rol]);
       await admin.query("INSERT INTO permiso(id,codigo,ambito,recurso,accion,descripcion) VALUES ($1,$2,'empresarial',$2,'leer','Fixture')", [u.permiso, u.permiso]);
       await admin.query('INSERT INTO rol_empresarial_permiso(empresa_id,rol_empresarial_id,permiso_id) VALUES ($1,$2,$3)', [u.empresa, u.rol, u.permiso]);
@@ -48,6 +48,9 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       const set = response.headers.get('set-cookie'); assert.ok(set.includes('HttpOnly')); assert.ok(set.includes('SameSite=Strict'));
       cookieA = set.split(';')[0]; tokenA = cookieA.slice(cookieA.indexOf('=') + 1);
       const payload = await response.json(); assert.equal(payload.data.usuario.empresaId, usuarios[0].empresa); assert.equal(payload.data.secreto, undefined);
+      assert.equal(payload.data.usuario.nombre, 'Persona Norte');
+      assert.equal(payload.data.usuario.rol, 'Coordinación');
+      assert.equal(payload.data.usuario.correo, `${usuarios[0].cuenta}@example.invalid`);
       const { rows } = await admin.query('SELECT secreto_hash,expira_en,creada_en FROM sesion WHERE cuenta_id=$1', [usuarios[0].cuenta]);
       assert.equal(rows.length, 1); assert.ok(rows[0].secreto_hash.equals(hashSecreto(tokenA))); assert.equal(rows[0].secreto_hash.length, 32);
       assert.ok(Math.abs(rows[0].expira_en - rows[0].creada_en - 28800000) < 1000);
@@ -70,7 +73,11 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       }
       assert.equal((await login(usuarios[0], { empresaId: usuarios[1].empresa })).status, 400);
       const actual = await fetch(`${base}/session?empresaId=${usuarios[1].empresa}`, { headers: { Cookie: cookieA, 'X-Empresa-Id': usuarios[1].empresa } });
-      assert.equal((await actual.json()).data.usuario.empresaId, usuarios[0].empresa);
+      const identidad = (await actual.json()).data.usuario;
+      assert.equal(identidad.empresaId, usuarios[0].empresa);
+      assert.equal(identidad.nombre, 'Persona Norte');
+      assert.equal(identidad.rol, 'Coordinación');
+      assert.deepEqual(identidad.permisos, [usuarios[0].permiso]);
     });
     await t.test('CSRF y origen restrictivo en login/logout', async () => {
       for (const h of [{ 'Content-Type': 'application/json' }, { ...headers, 'X-AYTANA-CSRF': '' }, { ...headers, Origin: 'https://ajeno.invalid' }]) {
@@ -91,12 +98,19 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       const ajenas = await service.enEmpresa(tokenA, randomUUID(), usuarios[0].permiso, tx => tx.persona.findMany({ where: { empresa_id: usuarios[1].empresa } }));
       assert.equal(ajenas.length, 0);
       await assert.rejects(service.enEmpresa(tokenA, randomUUID(), usuarios[1].permiso, async () => null), e => e.status === 403);
-      const otro = await fetch(`${base}/session`, { headers: { Cookie: cookieB } }); assert.equal((await otro.json()).data.usuario.empresaId, usuarios[1].empresa);
+      const otro = await fetch(`${base}/session`, { headers: { Cookie: cookieB } });
+      const identidad = (await otro.json()).data.usuario;
+      assert.equal(identidad.empresaId, usuarios[1].empresa);
+      assert.equal(identidad.nombre, 'Persona Sur');
+      assert.equal(identidad.rol, 'Supervisión');
+      assert.equal(identidad.correo, `${usuarios[1].cuenta}@example.invalid`);
     });
     await t.test('administrador global sin acceso empresarial implícito', async () => {
       assert.equal((await login({ cuenta: global })).status, 401);
       const response = await login({ cuenta: global }, { ambito: 'global' }); assert.equal(response.status, 200);
-      assert.equal((await response.json()).data.usuario.empresaId, null);
+      const identidad = (await response.json()).data.usuario;
+      assert.equal(identidad.empresaId, null);
+      for (const campo of ['nombre', 'correo', 'rol', 'razonSocial']) assert.ok(!(campo in identidad));
       const token = response.headers.get('set-cookie').split(';')[0].split('=')[1];
       await assert.rejects(service.enEmpresa(token, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
       assert.equal((await login(usuarios[0], { ambito: 'global' })).status, 401);

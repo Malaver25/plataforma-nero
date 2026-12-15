@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
-import { gruposModulos, rutaSeccion, seccionesPrincipales } from "@/modulos/catalogo";
+import InicioEmpresa from "@/componentes/estructura/inicio-empresa";
+import { rutaSeccion } from "@/modulos/catalogo";
 import { PanelSeguimiento } from "@/componentes/modulos/seguimiento";
 
 export default function InicioGestionPage() {
@@ -17,9 +18,10 @@ export default function InicioGestionPage() {
     { titulo: "Personas", cantidad: equipo.length, url: "/gestion/personas/usuarios" },
   ];
   return (
-    <main>
-      <div className="nero-titulo"><div><p className="nero-sobretitulo">{empresa.nombreComercial || empresa.razonSocial}</p><h1>Hola, {usuario.nombre.split(" ")[0]}</h1><p>Empieza por la estructura y las personas de tu organización.</p></div><Link className="nero-boton" href="/gestion/organizacion">Ver estructura</Link></div>
-      <dl className="nero-resumen nero-resumen-cuatro">{resumen.map((item) => <div className="nero-tarjeta" key={item.titulo}><dt><Link className="nero-enlace" href={item.url}>{item.titulo}</Link></dt><dd>{item.cantidad}</dd></div>)}</dl>
+    <InicioEmpresa mostrarGuiaDemo empresa={empresa.nombreComercial || empresa.razonSocial} nombre={usuario.nombre}
+      descripcion="Empieza por la estructura y las personas de tu organización."
+      accion={<Link className="nero-boton" href="/gestion/organizacion">Ver estructura</Link>}
+      resumen={resumen} destino={modulo => rutaSeccion(modulo.id, modulo.secciones[0].id)}>
       <PanelSeguimiento />
       <div className="nero-columnas">
         <section className="nero-tarjeta">
@@ -39,7 +41,6 @@ export default function InicioGestionPage() {
           <section className="nero-tarjeta"><span className="nero-etiqueta">Explora el frontend</span><h2>Gestión documental</h2><p className="nero-texto-secundario">Prueba la biblioteca, registra documentos y revisa sus datos y adjuntos durante esta sesión.</p><Link className="nero-enlace" href="/gestion/documentos/controlados">Abrir biblioteca</Link></section>
         </div>
       </div>
-      {gruposModulos.map(grupo => <section key={grupo.titulo} className="nero-seccion-modulos"><h2>{grupo.titulo === "Gestión de contratistas" ? "Gestión de contratistas" : "Módulos del sistema"}</h2><p className="nero-texto-secundario">{grupo.titulo === "Gestión de contratistas" ? "Ocho módulos en fase de estructura y navegación. Funcionalidades pendientes de implementación." : "Explora las pestañas y sus flujos de demostración."}</p><div className="nero-modulos-grid">{grupo.modulos.map((modulo) => <Link className="nero-tarjeta nero-modulo-enlace" key={modulo.id} href={rutaSeccion(modulo.id, modulo.secciones[0].id)}><span className="nero-etiqueta">{seccionesPrincipales(modulo).length} apartados</span><h3>{modulo.titulo}</h3><p>{modulo.descripcion}</p></Link>)}</div></section>)}
-    </main>
+    </InicioEmpresa>
   );
 }

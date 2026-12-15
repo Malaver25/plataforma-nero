@@ -4,7 +4,17 @@ import Link from 'next/link';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, ErrorHttp, mensajeApi } from '@/api/cliente';
-import type { UsuarioApi } from '@/api/contratos';
+import type { UsuarioApi, UsuarioEmpresaApi } from '@/api/contratos';
+
+// Registrar únicamente rutas con API y permiso empresarial aprobados. Nunca inferirlos del catálogo demo.
+const integraciones: readonly { modulo: string; ruta: string; permisos: string[]; titulo: string }[] = [
+];
+export function apartadosEmpresariales(usuario: UsuarioEmpresaApi, modulo: string) {
+  return integraciones.filter(i => i.modulo === modulo && i.permisos.every(p => usuario.permisos.includes(p)));
+}
+export function rutaEmpresarial(usuario: UsuarioEmpresaApi, modulo: string) {
+  return apartadosEmpresariales(usuario, modulo)[0]?.ruta;
+}
 type Acceso = { activada: boolean; finalizarActivacion: () => void; usuario: UsuarioApi | null; iniciar: (correo: string, clave: string, ambito: UsuarioApi['ambito']) => Promise<void>; salir: () => Promise<void> };
 const Contexto = createContext<Acceso | null>(null);
 export const useAccesoApi = () => useContext(Contexto);
@@ -73,7 +83,9 @@ export function ProveedorApi({ children }: { children: ReactNode }) {
   const usuario = estado.usuario;
   const global = usuario.ambito === 'global';
   const inicio = global ? '/plataforma/empresas' : '/empresa';
-  const panel = ruta === '/empresa' && usuario.ambito === 'empresarial' && usuario.empresaId && usuario.membresiaId;
+  const panel = usuario.ambito === 'empresarial' && usuario.empresaId && usuario.membresiaId &&
+    usuario.razonSocial && usuario.nombre && usuario.correo && usuario.rol &&
+    (ruta === '/empresa' || integraciones.some(i => i.ruta === ruta && i.permisos.every(p => usuario.permisos.includes(p))));
   const autorizada = panel || (permitida && global && usuario.permisos.includes(permiso));
   if (ruta === '/login' || ruta === '/plataforma' || ruta === '/') return <ComprobandoSesion />;
   return (

@@ -2,9 +2,17 @@
 import Link from "next/link";
 import { useDemo } from "@/contexto/demostracion";
 import { modo } from '@/api/cliente';
-import { SalidaApi } from '@/contexto/acceso-api';
+import { SalidaApi, useAccesoApi } from '@/contexto/acceso-api';
 
 export default function Cabecera({ area }: { area: "plataforma" | "empresa" }) {
+  const usuario = useAccesoApi()?.usuario;
+  if (usuario?.ambito === 'empresarial' && area === 'empresa') return (
+    <header className="nero-cabecera">
+      <span className="nero-area">AYTANA · Sistema de gestión organizacional</span>
+      <span className="nero-cabecera-perfil [overflow-wrap:anywhere]">{usuario.razonSocial} · {usuario.nombre}</span>
+      <SalidaApi />
+    </header>
+  );
   if (modo === 'api') return <header className="nero-cabecera"><span className="nero-area">AYTANA · Administración de plataforma</span><span className="nero-cabecera-perfil">Sesión global · API</span><SalidaApi /></header>;
   return <CabeceraDemo area={area} />;
 }

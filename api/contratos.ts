@@ -1,5 +1,12 @@
 // DTO públicos de backend/openapi.json. Nunca incluyen secretos ni modelos Prisma.
-export type UsuarioApi = { cuentaId: string; ambito: 'global' | 'empresarial'; empresaId: string | null; razonSocial?: string; membresiaId: string | null; permisos: string[] };
+type IdentidadApi = { cuentaId: string; permisos: string[] };
+export type UsuarioEmpresaApi = IdentidadApi & {
+  ambito: 'empresarial'; empresaId: string; membresiaId: string; razonSocial: string;
+  nombre: string; correo: string; rol: string;
+};
+export type UsuarioApi = UsuarioEmpresaApi | (IdentidadApi & {
+  ambito: 'global'; empresaId: null; membresiaId: null;
+});
 export type OperacionInvitacion = 'emitir' | 'reemplazar' | 'revocar';
 export type AdministradorInicial = {
   nombre: string; correo: string; gestionable: boolean; expira: string | null;

@@ -105,6 +105,9 @@ test('invitaciones iniciales: HTTP, transacciones y privilegios reales en aytana
       assert.equal(usuario.empresaId, f.empresa);
       assert.equal(usuario.membresiaId, f.membresia);
       assert.equal(usuario.razonSocial, 'Fixture invitaciones');
+      assert.equal(usuario.nombre, 'Fixture');
+      assert.equal(usuario.rol, 'Inicial');
+      assert.equal(usuario.correo, `${f.cuenta}@example.invalid`);
       assert.deepEqual(usuario.permisos, []);
       assert.equal((await fetch(origen + '/administracion/empresas', { headers: propias })).status, 403);
       assert.equal((await post('inicial', { empresaId: f.empresa, operacion: 'emitir' }, propias)).status, 403);
