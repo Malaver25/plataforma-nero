@@ -178,6 +178,7 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       const token = response.headers.get('set-cookie').split(';')[0].split('=')[1];
       assert.equal((await fetch(base.replace(/auth$/, 'organizacion'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
       assert.equal((await fetch(base.replace(/auth$/, 'organizacion/sedes'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
+      assert.equal((await fetch(base.replace(/auth$/, 'organizacion/procesos'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
       await assert.rejects(service.enEmpresa(token, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
       assert.equal((await login(usuarios[0], { ambito: 'global' })).status, 401);
     });

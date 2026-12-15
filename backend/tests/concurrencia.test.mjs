@@ -53,7 +53,7 @@ test('concurrencia y aislamiento con conexiones independientes', { skip: !proces
       await admin.query("INSERT INTO sede(id,empresa_id,denominacion) VALUES ($1,$2,'Fixture')", [e.site, e.id]);
     }
     await context(admin, tenants[0].id);
-    for (const id of processes) await admin.query("INSERT INTO proceso(id,empresa_id,sede_id,nombre,tipo) VALUES ($1,$2,$3,'Fixture','operativo')", [id, tenants[0].id, tenants[0].site]);
+    for (const id of processes) await admin.query("INSERT INTO proceso(id,empresa_id,sede_id,nombre,tipo) VALUES ($1,$2,$3,$4,'operativo')", [id, tenants[0].id, tenants[0].site, 'Fixture '+id]);
     await admin.query("SELECT set_config('app.recuperacion_cuenta',$1,true)", [account]);
     await admin.query("INSERT INTO recuperacion_contrasena(id,cuenta_id,secreto_hash,expira_en) VALUES ($1,$2,$3,CURRENT_TIMESTAMP+interval '30 minutes')", [token, account, randomBytes(32)]);
     await admin.query('COMMIT'); initialized = true;

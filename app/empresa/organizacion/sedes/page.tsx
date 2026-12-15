@@ -22,6 +22,7 @@ export default function SedesPage() {
     Denominación: s => <><strong>{s.denominacion}</strong><small>{s.acronimo}</small></>,
     Dirección: s => s.direccion || "Sin dirección", Localidad: s => s.localidad || "Sin registrar",
   };
+  if (usuario.permisos.includes("procesos.consultar")) columnas.Procesos = s => s.totalProcesos ?? "—";
   return <DirectorioEstructura key={usuario.membresiaId} usuario={usuario} tipo="sedes"
     listar={listar} eliminar={api.eliminarSede} Editor={EditorSede} Detalle={DetalleSede}
     nombre={s => s.denominacion} columnas={columnas} />;
@@ -35,6 +36,7 @@ function DetalleSede({ id }: { id: string }) {
   const s = data.sede;
   const campos = Object.fromEntries(camposSede.map(([campo, titulo]) =>
     [titulo, campo === "nombre" ? s.denominacion : s[campo] ?? "Sin registrar"]));
+  if (s.totalProcesos !== undefined) campos.Procesos = String(s.totalProcesos);
   return <DetalleDatos datos={campos} />;
 }
 

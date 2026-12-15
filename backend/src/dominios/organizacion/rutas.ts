@@ -5,6 +5,8 @@ import { consultaDetalle, identificadorEmpresa as identificador } from '../empre
 import { ServicioSedes } from './sedes/servicio.js';
 import { altaSede, edicionSede } from './sedes/validaciones.js';
 import type { z } from 'zod';
+import { ServicioProcesos } from './procesos/servicio.js';
+import { altaProceso, edicionProceso } from './procesos/validaciones.js';
 import { bajaRegistro, consultaListado, edicionOrganizacion, type OperacionEstructura } from './validaciones.js';
 import type { Configuracion } from '../../config.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
@@ -57,5 +59,6 @@ export function rutasOrganizacion(db: PrismaClient, config: Configuracion) {
     }
   }
   registrar('/sedes', new ServicioSedes(auth), altaSede, edicionSede);
+  registrar('/procesos', new ServicioProcesos(auth), altaProceso, edicionProceso);
   return router;
 }

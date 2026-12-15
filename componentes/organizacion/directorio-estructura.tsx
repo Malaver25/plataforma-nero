@@ -15,6 +15,8 @@ export type PropsEditor<T> = { anterior?: T; membresiaId: string; cerrar: (mensa
 const textos = {
   sedes: { titulo: "Sedes", singular: "sede", alta: "Nueva sede", baja: "Sede archivada.",
     descripcion: "Registra los centros de trabajo de tu organización.", bloqueo: "No se puede eliminar una sede con procesos o puestos vinculados." },
+  procesos: { titulo: "Procesos", singular: "proceso", alta: "Nuevo proceso", baja: "Proceso archivado.",
+    descripcion: "Define las actividades y la sede donde se realizan.", bloqueo: "No se puede eliminar un proceso con subprocesos activos o puestos vinculados." },
 };
 
 export function DirectorioEstructura<T extends Registro>({ tipo, usuario, listar, eliminar, Editor, Detalle, nombre, columnas }: {

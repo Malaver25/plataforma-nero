@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { comprobarProcesos } from './procesos.mjs';
 
 // Reutiliza las sesiones y el servidor aislado de autenticacion.test.mjs.
 export async function comprobarSedes(t, { admin, service, usuarios, base, headers, cookieA, cookieB, tokenA }) {
@@ -103,4 +104,7 @@ export async function comprobarSedes(t, { admin, service, usuarios, base, header
       assert.equal((await data(await leer('/'+sede))).sede.conDependencias,true);
     }
   });
+  await t.test('Procesos sobre sedes de ambas empresas', t => comprobarProcesos(t, {
+    admin, service, tokenA, a, b, org, headers, cookieA, cookieB, contexto, conceder, data, sedes: leer, archivada: id,
+  }));
 }

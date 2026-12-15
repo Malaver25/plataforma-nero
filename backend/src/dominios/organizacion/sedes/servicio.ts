@@ -6,8 +6,8 @@ import type { OperacionSede } from './validaciones.js';
 import * as repo from './repositorio.js';
 
 const ausente = () => new ErrorApi(404, 'SEDE_NO_DISPONIBLE', 'Sede no disponible.');
-async function ficha(tx: Transaccion, empresaId: string, id: string) {
-  const sede = await repo.detalle(tx, empresaId, id);
+async function ficha(tx: Transaccion, empresaId: string, id: string, permisos: string[]) {
+  const sede = await repo.detalle(tx, empresaId, id, permisos.includes('procesos.consultar'));
   if (!sede) throw ausente();
   return { sede };
 }
@@ -15,11 +15,11 @@ export class ServicioSedes {
   constructor(private auth: ServicioAutenticacion) {}
 
   listar(sesion: string | undefined, correlacion: string, consulta: ConsultaListado) {
-    return this.auth.enEmpresa(sesion, correlacion, 'sedes.consultar', (tx, empresa) =>
-      repo.listar(tx, empresa, consulta));
+    return this.auth.enEmpresa(sesion, correlacion, 'sedes.consultar', (tx, empresa, usuario) =>
+      repo.listar(tx, empresa, consulta, usuario.permisos.includes('procesos.consultar')));
   }
   detalle(sesion: string | undefined, correlacion: string, id: string) {
-    return this.auth.enEmpresa(sesion, correlacion, 'sedes.consultar', (tx, empresa) => ficha(tx, empresa, id));
+    return this.auth.enEmpresa(sesion, correlacion, 'sedes.consultar', (tx, empresa, usuario) => ficha(tx, empresa, id, usuario.permisos));
   }
   guardar(sesion: string | undefined, correlacion: string, op: OperacionSede) {
     return this.auth.enEmpresa(sesion, correlacion, 'sedes.consultar', async (tx, empresa, usuario) => {
@@ -35,7 +35,7 @@ export class ServicioSedes {
         case 'invalido': throw new ErrorApi(400, 'ENTRADA_INVALIDA', 'Datos de sede no válidos.');
         case 'ok':
           if (!sede_id) throw denegado;
-          return op.accion === 'eliminar' ? null : ficha(tx, empresa, sede_id);
+          return op.accion === 'eliminar' ? null : ficha(tx, empresa, sede_id, usuario.permisos);
         default: throw denegado;
       }
     });

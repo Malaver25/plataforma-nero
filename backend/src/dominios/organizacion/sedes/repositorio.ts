@@ -8,17 +8,17 @@ const campos = {
   localidad: true, provincia: true, pais: true,
   _count: { select: { inversa_proceso_sede_empresa_id_sede_id: true, inversa_puesto_sede_empresa_id_sede_id: true } },
 } as const;
-function ficha({ _count, ...sede }: Prisma.sedeGetPayload<{ select: typeof campos }>) {
-  return { ...sede, conDependencias: Object.values(_count).some(n => n > 0) };
+function ficha({ _count, ...sede }: Prisma.sedeGetPayload<{ select: typeof campos }>, totalProcesos?: number) {
+  return { ...sede, conDependencias: Object.values(_count).some(n => n > 0), totalProcesos };
 }
 
-export async function detalle(tx: Transaccion, empresaId: string, id: string) {
+export async function detalle(tx: Transaccion, empresaId: string, id: string, verProcesos: boolean) {
   const sede = await tx.sede.findUnique({ where: { id, empresa_id: empresaId, archivado_en: null }, select: campos });
   if (!sede) return null;
-  return ficha(sede);
+  return ficha(sede, verProcesos ? await tx.proceso.count({ where: { empresa_id: empresaId, sede_id: id, archivado_en: null } }) : undefined);
 }
 
-export async function listar(tx: Transaccion, empresaId: string, { buscar, pagina, limite }: ConsultaListado) {
+export async function listar(tx: Transaccion, empresaId: string, { buscar, pagina, limite }: ConsultaListado, verProcesos: boolean) {
   const where: Prisma.sedeWhereInput = { empresa_id: empresaId, archivado_en: null };
   if (buscar) {
     const filtro = { contains: buscar.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
@@ -29,7 +29,11 @@ export async function listar(tx: Transaccion, empresaId: string, { buscar, pagin
   const actual = Math.min(pagina, Math.max(1, Math.ceil(total / limite)));
   const filas = await tx.sede.findMany({ where, select: campos, orderBy: [{ denominacion: 'asc' }, { id: 'asc' }],
     skip: (actual - 1) * limite, take: limite });
-  return { sedes: filas.map(ficha), total, pagina: actual, limite };
+  const grupos = verProcesos && filas.length ? await tx.proceso.groupBy({
+    by: ['sede_id'], where: { empresa_id: empresaId, archivado_en: null, sede_id: { in: filas.map(s => s.id) } }, _count: true,
+  }) : [];
+  const recuentos = new Map(grupos.map(g => [g.sede_id, g._count]));
+  return { sedes: filas.map(s => ficha(s, verProcesos ? recuentos.get(s.id) ?? 0 : undefined)), total, pagina: actual, limite };
 }
 
 export async function escribir(tx: Transaccion, sesion: string, op: OperacionSede, correlacion: string) {

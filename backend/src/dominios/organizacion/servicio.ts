@@ -9,7 +9,9 @@ async function ficha(tx: Transaccion, empresaId: string, usuario: Identidad) {
   if (!empresa) throw new ErrorApi(403, 'ACCESO_DENEGADO', 'Organización no disponible.');
   if (!usuario.permisos.includes('sedes.consultar')) return { organizacion: empresa };
   const totalSedes = await tx.sede.count({ where: { empresa_id: empresaId, archivado_en: null } });
-  return { organizacion: { ...empresa, totalSedes } };
+  const totalProcesos = usuario.permisos.includes('procesos.consultar')
+    ? await tx.proceso.count({ where: { empresa_id: empresaId, archivado_en: null } }) : undefined;
+  return { organizacion: { ...empresa, totalSedes, totalProcesos } };
 }
 
 export class ServicioOrganizacion {

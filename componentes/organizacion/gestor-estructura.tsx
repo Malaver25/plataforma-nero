@@ -1,6 +1,7 @@
 "use client";
 
 import { AccionesEntidad } from "@/componentes/modulos/acciones-registro";
+import { CamposProceso } from "./campos-proceso";
 import { CamposSede } from "./campos-sede";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -199,8 +200,8 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     ) : formulario ? <form className="nero-tarjeta nero-seccion" onSubmit={guardar}>
       <h2>{formulario.id ? texto.editar : texto.nuevo}</h2>
       <div className="nero-form-grid">
-        {tipo === "sedes" ? <CamposSede valores={formulario} cambiar={cambiar} /> :
-        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>}
+        {tipo === "sedes" ? <CamposSede valores={formulario} cambiar={cambiar} /> : tipo === "puestos" &&
+          <div className="nero-campo"><label htmlFor="nombre-registro">Nombre del puesto *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>}
         {organizacion && (
           <div className="nero-campo">
             <label htmlFor="organizacion-puesto">Organización</label>
@@ -209,12 +210,14 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
             </select>
           </div>
         )}
-          {tipo !== "sedes" && <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); if (tipo !== "procesos") cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
-        {tipo === "procesos" && <>
+        {tipo === "puestos" && <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
+        {tipo === "procesos" && <CamposProceso valores={formulario} sedes={sedesEmpresa}
+          tipos={tiposProceso.map(valor => ({ valor, etiqueta: valor }))} cambiar={cambio => {
+            setFormulario(actual => actual ? { ...actual, ...cambio, ...("sedeId" in cambio ? { procesoIds: [] } : {}) } : actual);
+            setError("");
+          }}>
           <div className="nero-campo"><label htmlFor="adjunto-proceso">Adjunto</label><input id="adjunto-proceso" type="file" onChange={e => { const archivo = e.target.files?.[0]; if (archivo && archivo.size > 10 * 1024 * 1024) { setError("El adjunto no puede superar 10 MB."); e.target.value = ""; return; } if (archivo) cambiar("adjunto", archivo); }} /><small>Archivo demo local, máximo 10 MB. Se conserva en este navegador.</small>{formulario.adjunto && <p>{formulario.adjunto.name} <button type="button" className="nero-enlace" onClick={() => cambiar("adjunto", undefined)}>Quitar adjunto</button></p>}</div>
-          <div className="nero-campo"><label htmlFor="tipo-proceso">Tipo de proceso *</label><select id="tipo-proceso" value={formulario.tipo} onChange={(event) => cambiar("tipo", event.target.value as Proceso["tipo"])}>{tiposProceso.map((item) => <option key={item}>{item}</option>)}</select></div>
-          <div className="nero-campo nero-ancho-completo"><label htmlFor="descripcion-proceso">Descripción</label><textarea id="descripcion-proceso" value={formulario.descripcion} onChange={(event) => cambiar("descripcion", event.target.value)} rows={3} maxLength={2000} /></div>
-        </>}
+        </CamposProceso>}
         {tipo === "puestos" && <>
           {camposBinariosPuesto.map(({ campo, etiqueta }) => (
             <fieldset className="nero-opciones" key={campo}>

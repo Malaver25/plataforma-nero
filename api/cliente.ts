@@ -1,5 +1,5 @@
 import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
-import type { DatosSede, PaginaSedes, SedeApi } from './contratos';
+import type { DatosProceso, DatosSede, PaginaProcesos, PaginaSedes, ProcesoApi, SedeApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -12,6 +12,9 @@ export class ErrorHttp extends Error { constructor(public status: number, mensaj
 export class SedeDuplicada extends ErrorHttp {
   constructor() { super(409, 'Ya existe una sede con esa denominación en tu empresa.'); }
 }
+export class ErrorCampoProceso extends ErrorHttp {
+  constructor(public campo: 'nombre' | 'sedeId', status: number, mensaje: string) { super(status, mensaje); }
+}
 export class ErrorAlta extends ErrorHttp {
   constructor(public campos: string[]) { super(400, 'Revisa los datos de la empresa.'); }
 }
@@ -20,7 +23,7 @@ export function mensajeApi(error: unknown): string {
 }
 const esperas = new Map<string, number>();
 function grupo(ruta: string, metodo?: string) {
-  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
+  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes|procesos)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
   if (ruta === '/invitaciones/consultar') return ruta;
   if (ruta.startsWith('/invitaciones/')) return 'invitaciones';
   return ruta.startsWith('/administracion/empresas') ? 'empresas:' + (metodo ?? 'GET') : ruta;
@@ -49,6 +52,16 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       throw limite(hasta);
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
+    if (ruta.startsWith('/organizacion/procesos')) {
+      if (respuesta.status === 404) throw new ErrorHttp(404, 'Proceso no disponible. Actualiza el listado.');
+      if (respuesta.status === 409 || respuesta.status === 400) {
+        const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
+        if (codigo === 'PROCESO_DUPLICADO') throw new ErrorCampoProceso('nombre', 409, 'Ya existe un proceso con ese nombre en la empresa.');
+        if (codigo === 'SEDE_INVALIDA') throw new ErrorCampoProceso('sedeId', 400, 'Selecciona una sede activa de tu empresa.');
+        if (codigo === 'PROCESO_VINCULADO') throw new ErrorCampoProceso('sedeId', 409, 'Los vínculos con otros procesos o puestos impiden esta operación.');
+        if (respuesta.status === 409) throw new ErrorHttp(409, 'El proceso cambió. Actualiza el listado antes de continuar.');
+      }
+    }
     if (ruta.startsWith('/organizacion/sedes')) {
       if (respuesta.status === 404) throw new ErrorHttp(404, 'Sede no disponible. Actualiza el listado.');
       if (respuesta.status === 409) {
@@ -123,6 +136,13 @@ export const api = {
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   organizacion: (signal?: AbortSignal) => solicitar<{ organizacion: OrganizacionApi }>('/organizacion', { signal }),
+  procesos: (query: string, signal: AbortSignal) => solicitar<PaginaProcesos>(`/organizacion/procesos?${query}`, { signal }),
+  proceso: (id: string, signal: AbortSignal) => solicitar<{ proceso: ProcesoApi }>(`/organizacion/procesos/${encodeURIComponent(id)}`, { signal }),
+  guardarProceso: (membresiaId: string, datos: DatosProceso, anterior?: ProcesoApi) =>
+    solicitar<{ proceso: ProcesoApi }>(anterior ? `/organizacion/procesos/${encodeURIComponent(anterior.id)}/editar` : '/organizacion/procesos',
+      { method: 'POST', body: JSON.stringify({ ...datos, membresiaId, version: anterior?.version }) }),
+  eliminarProceso: (membresiaId: string, proceso: ProcesoApi) => solicitar<void>(`/organizacion/procesos/${encodeURIComponent(proceso.id)}/eliminar`,
+    { method: 'POST', body: JSON.stringify({ membresiaId, version: proceso.version }) }),
   sedes: (query: string, signal: AbortSignal) => solicitar<PaginaSedes>(`/organizacion/sedes?${query}`, { signal }),
   sede: (id: string, signal: AbortSignal) => solicitar<{ sede: SedeApi }>(`/organizacion/sedes/${encodeURIComponent(id)}`, { signal }),
   guardarSede: (membresiaId: string, datos: DatosSede, anterior?: SedeApi) =>
