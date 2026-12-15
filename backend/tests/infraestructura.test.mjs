@@ -37,11 +37,13 @@ test('readiness devuelve 503 ante fallo de base sin exponer errores', async () =
     assert.equal(response.status, 503); assert.ok(!(await response.text()).includes('detalle-interno'));
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
-test('OpenAPI contiene quince rutas, dieciséis operaciones y referencias locales válidas', () => {
+test('OpenAPI contiene las rutas y operaciones autorizadas con referencias locales válidas', () => {
   const document = JSON.parse(readFileSync('openapi.json', 'utf8'));
-  assert.equal(document.openapi, '3.1.0'); assert.equal(Object.keys(document.paths).length, 15);
+  assert.equal(document.openapi, '3.1.0'); assert.equal(Object.keys(document.paths).length, 17);
+  assert.equal(document.paths['/organizacion'].get.operationId, 'consultarOrganizacion');
+  assert.equal(document.paths['/organizacion/editar'].post.operationId, 'editarOrganizacion');
   assert.equal(document.paths['/invitaciones/consultar'].post.operationId, 'consultarInvitacionInicial');
-  assert.equal(Object.values(document.paths).flatMap(path => Object.keys(path).filter(key => ['get','post','put','patch','delete'].includes(key))).length, 16);
+  assert.equal(Object.values(document.paths).flatMap(path => Object.keys(path).filter(key => ['get','post','put','patch','delete'].includes(key))).length, 18);
   function revisar(value) {
     if (!value || typeof value !== 'object') return;
     if (value.$ref) assert.ok(value.$ref.slice(2).split('/').reduce((node, key) => node?.[key], document), value.$ref);

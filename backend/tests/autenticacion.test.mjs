@@ -105,6 +105,69 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       assert.equal(identidad.rol, 'Supervisión');
       assert.equal(identidad.correo, `${usuarios[1].cuenta}@example.invalid`);
     });
+    await t.test('Organización propia: autorización por operación, persistencia y aislamiento', async () => {
+      const url = base.replace(/auth$/, 'organizacion');
+      const [a,b] = usuarios;
+      const leer = (Cookie, extra = '') => fetch(url + extra, { headers: { Cookie, 'X-Empresa-Id': b.empresa } });
+      const datos = { membresiaId: a.membresia, version: 1, nombreComercial: 'Nombre Norte', correoContacto: 'norte@example.invalid', telefono: '+51 000 000 000' };
+      const editar = (Cookie, cambios = {}, h = headers) => fetch(url + '/editar', {
+        method: 'POST', headers: { ...h, Cookie }, body: JSON.stringify({ ...datos, ...cambios }),
+      });
+      async function permiso(u, accion, habilitar = true) {
+        await admin.query('BEGIN');
+        await admin.query("SELECT set_config('app.empresa_id',$1,true)", [u.empresa]);
+        const sql = habilitar
+          ? 'INSERT INTO rol_empresarial_permiso(empresa_id,rol_empresarial_id,permiso_id) SELECT $1,$2,id FROM permiso WHERE codigo=$3'
+          : 'DELETE FROM rol_empresarial_permiso WHERE empresa_id=$1 AND rol_empresarial_id=$2 AND permiso_id=(SELECT id FROM permiso WHERE codigo=$3)';
+        assert.equal((await admin.query(sql,[u.empresa,u.rol,'organizacion.'+accion])).rowCount,1);
+        await admin.query('COMMIT');
+      }
+      assert.equal((await leer('')).status,401);
+      assert.equal((await editar('')).status,401);
+      assert.equal((await leer(cookieA)).status,403);
+      assert.equal((await editar(cookieA)).status,403);
+      await permiso(a,'consultar');
+      const inicial = (await (await leer(cookieA)).json()).data.organizacion;
+      assert.equal(inicial.id,a.empresa);
+      assert.equal((await leer(cookieA,'?empresaId='+b.empresa)).status,400);
+      assert.equal((await editar(cookieA)).status,403);
+      await permiso(a,'editar');
+      // También la función privilegiada debe validar la sesión y el contexto por sí misma.
+      await service.conSesion(tokenA, randomUUID(), async tx => {
+        const [privilegios] = await tx.$queryRaw`SELECT
+          has_column_privilege(current_user,'empresa','telefono','UPDATE') AS directo,
+          has_function_privilege(current_user,'public.permisos_organizacion_inicial(uuid,uuid)','EXECUTE') AS conceder`;
+        assert.deepEqual(privilegios,{directo:false,conceder:false});
+        await tx.$queryRaw`SELECT set_config('app.empresa_id',${b.empresa},true)`;
+        const [intento] = await tx.$queryRaw`SELECT public.editar_organizacion(${tokenA},1,NULL,NULL,NULL,gen_random_uuid()) AS resultado`;
+        assert.equal(intento.resultado,'denegado');
+      });
+      assert.equal((await editar(cookieA,{},{})).status,403);
+      assert.equal((await editar(cookieA,{ membresiaId:b.membresia })).status,403);
+      for (const extra of [{empresaId:b.empresa},{ruc:'00000000000'},{estado:'activa'},{razonSocial:'Otra'},
+        {direccion:'Otra'},{zonaHoraria:'UTC'},{monedaBase:'USD'},{correoContacto:'invalido'},{telefono:'abc'},{version:0}]) {
+        assert.equal((await editar(cookieA,extra)).status,400);
+      }
+      const carrera = await Promise.all([editar(cookieA),editar(cookieA)]);
+      assert.deepEqual(carrera.map(r=>r.status).sort(),[200,409]);
+      const guardada = (await (await leer(cookieA)).json()).data.organizacion;
+      assert.deepEqual(guardada, { ...inicial, nombreComercial: datos.nombreComercial, correoContacto: datos.correoContacto, telefono: datos.telefono, version: inicial.version+1 });
+      await permiso(b,'consultar');
+      const otra = (await (await leer(cookieB)).json()).data.organizacion;
+      assert.equal(otra.id,b.empresa);
+      assert.equal(otra.nombreComercial,null);
+      assert.equal((await editar(cookieB,{membresiaId:b.membresia})).status,403);
+      await admin.query('BEGIN');
+      await admin.query("SELECT set_config('app.empresa_id',$1,true)",[a.empresa]);
+      const eventos = await admin.query("SELECT detalle FROM evento_auditoria WHERE empresa_id=$1 AND actor_membresia_id=$2 AND accion='organizacion.editar'",[a.empresa,a.membresia]);
+      assert.deepEqual(eventos.rows,[{detalle:{}}]);
+      await admin.query('COMMIT');
+      await permiso(a,'consultar',false);
+      assert.equal((await editar(cookieA,{version:guardada.version})).status,403);
+      assert.equal((await leer(cookieA)).status,403);
+      await permiso(a,'editar',false);
+      await permiso(b,'consultar',false);
+    });
     await t.test('administrador global sin acceso empresarial implícito', async () => {
       assert.equal((await login({ cuenta: global })).status, 401);
       const response = await login({ cuenta: global }, { ambito: 'global' }); assert.equal(response.status, 200);
@@ -112,6 +175,7 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       assert.equal(identidad.empresaId, null);
       for (const campo of ['nombre', 'correo', 'rol', 'razonSocial']) assert.ok(!(campo in identidad));
       const token = response.headers.get('set-cookie').split(';')[0].split('=')[1];
+      assert.equal((await fetch(base.replace(/auth$/, 'organizacion'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
       await assert.rejects(service.enEmpresa(token, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
       assert.equal((await login(usuarios[0], { ambito: 'global' })).status, 401);
     });

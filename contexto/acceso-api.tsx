@@ -8,6 +8,7 @@ import type { UsuarioApi, UsuarioEmpresaApi } from '@/api/contratos';
 
 // Registrar únicamente rutas con API y permiso empresarial aprobados. Nunca inferirlos del catálogo demo.
 const integraciones: readonly { modulo: string; ruta: string; permisos: string[]; titulo: string }[] = [
+  { modulo: 'organizacion', ruta: '/empresa/organizacion', permisos: ['organizacion.consultar'], titulo: 'Organizaciones' },
 ];
 export function apartadosEmpresariales(usuario: UsuarioEmpresaApi, modulo: string) {
   return integraciones.filter(i => i.modulo === modulo && i.permisos.every(p => usuario.permisos.includes(p)));

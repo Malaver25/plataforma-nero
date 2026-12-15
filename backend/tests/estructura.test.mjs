@@ -39,7 +39,8 @@ test('estructura, migraciones, índices y políticas reales en aytana_test', { s
       assert.deepEqual(protectedTables.map(r => r.relname), rls);
       assert.ok(protectedTables.every(r => r.relforcerowsecurity));
       const policies = await q("SELECT tablename,policyname,qual,with_check,roles FROM pg_policies WHERE schemaname='public'");
-      assert.equal(policies.length, [...sql.matchAll(/CREATE POLICY /g)].length);
+      assert.equal(policies.length, [...sql.matchAll(/CREATE POLICY /g)].length - [...sql.matchAll(/DROP POLICY /g)].length);
+      assert.ok(!policies.some(p => p.policyname.startsWith('iniciales_')));
       assert.ok(policies.filter(r => r.policyname === 'empresa_aislada').every(r => r.qual.includes('app.empresa_id') && r.with_check.includes('app.empresa_id')));
       assert.equal(policies.filter(r => r.policyname === 'empresa_aislada').length, 12);
       for (const p of policies.filter(r => r.policyname !== 'empresa_aislada')) {

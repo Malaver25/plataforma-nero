@@ -62,11 +62,11 @@ export class ServicioAutenticacion {
   actual(secreto: string | undefined, correlacion: string) {
     return this.conSesion(secreto, correlacion, async (_tx, usuario) => usuario);
   }
-  enEmpresa<T>(secreto: string | undefined, correlacion: string, permiso: string, operacion: (tx: Transaccion, empresaId: string) => Promise<T>) {
+  enEmpresa<T>(secreto: string | undefined, correlacion: string, permiso: string, operacion: (tx: Transaccion, empresaId: string, usuario: Identidad) => Promise<T>) {
     return this.conSesion(secreto, correlacion, async (tx, usuario) => {
       if (!usuario.empresaId) throw new ErrorApi(403, 'ACCESO_DENEGADO', 'Acceso no permitido.');
       exigirPermiso(usuario, permiso);
-      return operacion(tx, usuario.empresaId);
+      return operacion(tx, usuario.empresaId, usuario);
     });
   }
   logout(secreto: string | undefined, correlacion: string) {

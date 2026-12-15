@@ -1,4 +1,4 @@
-import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, PaginaEmpresas, UsuarioApi } from './contratos';
+import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -16,6 +16,7 @@ export function mensajeApi(error: unknown): string {
 }
 const esperas = new Map<string, number>();
 function grupo(ruta: string, metodo?: string) {
+  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
   if (ruta === '/invitaciones/consultar') return ruta;
   if (ruta.startsWith('/invitaciones/')) return 'invitaciones';
   return ruta.startsWith('/administracion/empresas') ? 'empresas:' + (metodo ?? 'GET') : ruta;
@@ -54,6 +55,7 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       if (respuesta.status === 409) throw new ErrorHttp(409, 'La operación no es válida para el estado actual de la invitación. Si ya existe una, puedes reemplazarla.');
       if (respuesta.status === 400 && ruta !== '/invitaciones/inicial') throw new ErrorHttp(400, 'Enlace inválido, vencido, revocado o ya utilizado. Solicita una nueva invitación.');
     }
+    if (ruta === '/organizacion/editar' && respuesta.status === 409) throw new ErrorHttp(409, 'Otra edición modificó la organización. Recarga la ficha antes de volver a editar.');
     const mensajes: Record<number, string> = {
       400: 'Revisa los datos introducidos.', 401: ruta === '/auth/login' ? 'Credenciales o tipo de acceso no válidos.' : 'La sesión ha expirado o fue revocada. Inicia sesión nuevamente.',
       403: 'No tienes permiso para realizar esta operación.', 404: 'Empresa no disponible.',
@@ -106,6 +108,9 @@ export const api = {
   aceptarInvitacion: (token: string, contrasena: string, confirmacion: string) =>
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
+  organizacion: (signal?: AbortSignal) => solicitar<{ organizacion: OrganizacionApi }>('/organizacion', { signal }),
+  editarOrganizacion: (datos: Pick<OrganizacionApi, 'version' | 'nombreComercial' | 'correoContacto' | 'telefono'> & { membresiaId: string }) =>
+    solicitar<{ organizacion: OrganizacionApi }>('/organizacion/editar', { method: 'POST', body: JSON.stringify(datos) }),
   empresas: (query: string, signal?: AbortSignal) => solicitar<PaginaEmpresas>(`/administracion/empresas?${query}`, { signal }),
   empresa: (id: string, signal?: AbortSignal) => solicitar<{ empresa: EmpresaApi; administradorInicial: AdministradorInicial | null }>(`/administracion/empresas/${encodeURIComponent(id)}`, { signal }),
   crearEmpresa: (datos: AltaEmpresaApi) => solicitar<{ empresa: EmpresaApi }>('/administracion/empresas', { method: 'POST', body: JSON.stringify(datos) }),

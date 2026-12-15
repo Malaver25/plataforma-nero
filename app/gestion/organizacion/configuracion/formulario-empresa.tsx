@@ -3,11 +3,10 @@
 import Image from "next/image";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
+import { CampoOrganizacion } from "@/componentes/organizacion/ficha-organizacion";
 import type { Empresa, PerfilEmpresa } from "@/datos-demo/empresas";
 
 const camposContacto: { clave: keyof PerfilEmpresa; texto: string; tipo: string; ejemplo: string }[] = [
-  { clave: "correoContacto", texto: "Correo de la empresa", tipo: "email", ejemplo: "contacto@empresa.com" },
-  { clave: "telefono", texto: "Teléfono", tipo: "tel", ejemplo: "+51 900 000 000" },
   { clave: "direccion", texto: "Domicilio fiscal", tipo: "text", ejemplo: "Calle, número y referencia" },
   { clave: "region", texto: "Departamento o región", tipo: "text", ejemplo: "Lima" },
   { clave: "ciudad", texto: "Ciudad o distrito", tipo: "text", ejemplo: "Lima" },
@@ -69,7 +68,7 @@ export default function FormularioEmpresa({ empresa }: { empresa: Empresa }) {
         <legend>Identidad de la empresa</legend>
         <div className="nero-form-grid">
           <div className="nero-campo"><label htmlFor="razon">Razón social *</label><input id="razon" value={razonSocial} onChange={(e) => setRazonSocial(e.target.value)} required /></div>
-          <div className="nero-campo"><label htmlFor="comercial">Nombre comercial</label><input id="comercial" value={nombreComercial} onChange={(e) => setNombreComercial(e.target.value)} /></div>
+          <CampoOrganizacion campo="nombreComercial" valor={nombreComercial} cambiar={setNombreComercial} />
           <div className="nero-campo"><label htmlFor="ruc">RUC</label><input id="ruc" value={empresa.ruc} readOnly /><small>Asignado al crear la empresa.</small></div>
           <div className="nero-campo"><label htmlFor="pais">País</label><input id="pais" value="Perú" readOnly /></div>
           <div className="nero-campo">
@@ -92,6 +91,8 @@ export default function FormularioEmpresa({ empresa }: { empresa: Empresa }) {
       <fieldset className="nero-tarjeta">
         <legend>Contacto y ubicación</legend>
         <div className="nero-form-grid">
+          <CampoOrganizacion campo="correoContacto" valor={perfil.correoContacto} cambiar={v => cambiar("correoContacto", v)} />
+          <CampoOrganizacion campo="telefono" valor={perfil.telefono} cambiar={v => cambiar("telefono", v)} />
           {camposContacto.map((campo) => (
             <div className="nero-campo" key={campo.clave}>
               <label htmlFor={campo.clave}>{campo.texto}</label>
