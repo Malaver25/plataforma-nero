@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { ErrorApi } from '../../http/errores.js';
-import { consultaDetalle } from '../empresas/validaciones.js';
-import { edicionOrganizacion } from './validaciones.js';
+import { consultaDetalle, identificadorEmpresa as identificador } from '../empresas/validaciones.js';
+import { ServicioSedes } from './sedes/servicio.js';
+import { altaSede, edicionSede } from './sedes/validaciones.js';
+import type { z } from 'zod';
+import { bajaRegistro, consultaListado, edicionOrganizacion, type OperacionEstructura } from './validaciones.js';
 import type { Configuracion } from '../../config.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { protegerCsrf, tokenSesion } from '../../http/seguridad.js';
@@ -27,5 +30,32 @@ export function rutasOrganizacion(db: PrismaClient, config: Configuracion) {
     consultaDetalle.parse(req.query);
     res.json({ data: await servicio.editar(tokenSesion(req, config), res.locals.requestId, edicionOrganizacion.parse(req.body)) });
   });
+  function registrar<A, E>(raiz: string, recurso: {
+    listar: (...args: Parameters<ServicioSedes['listar']>) => Promise<unknown>;
+    detalle: (...args: Parameters<ServicioSedes['detalle']>) => Promise<unknown>;
+    guardar: (sesion: string | undefined, correlacion: string, op: OperacionEstructura<A, E>) => Promise<unknown>;
+  }, alta: z.ZodType<A>, edicion: z.ZodType<E>) {
+    router.get(raiz, porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
+      res.json({ data: await recurso.listar(tokenSesion(req, config), res.locals.requestId, consultaListado.parse(req.query)) });
+    });
+    router.get(raiz + '/:id', porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
+      consultaDetalle.parse(req.query);
+      const { id } = identificador.parse(req.params);
+      res.json({ data: await recurso.detalle(tokenSesion(req, config), res.locals.requestId, id) });
+    });
+    for (const accion of ['crear', 'editar', 'eliminar'] as const) {
+      const ruta = accion === 'crear' ? raiz : raiz + '/:id/' + accion;
+      router.post(ruta, porCuenta(config.COMPANY_CREATE_MAX), async (req, res) => {
+        consultaDetalle.parse(req.query);
+        const op: OperacionEstructura<A, E> = accion === 'crear' ? { accion, datos: alta.parse(req.body) }
+          : accion === 'editar' ? { accion, ...identificador.parse(req.params), datos: edicion.parse(req.body) }
+          : { accion, ...identificador.parse(req.params), datos: bajaRegistro.parse(req.body) };
+        const data = await recurso.guardar(tokenSesion(req, config), res.locals.requestId, op);
+        if (!data) { res.status(204).end(); return; }
+        res.status(accion === 'crear' ? 201 : 200).json({ data });
+      });
+    }
+  }
+  registrar('/sedes', new ServicioSedes(auth), altaSede, edicionSede);
   return router;
 }

@@ -15,6 +15,13 @@ export type AdministradorInicial = {
 export type EmpresaApi = { id: string; razonSocial: string; nombreComercial: string | null; ruc: string; estado: 'pendiente' | 'activa' | 'inactiva'; monedaBase: string; zonaHoraria: string; fechaCreacion: string };
 export type PaginaEmpresas = { empresas: EmpresaApi[]; total: number; pagina: number; limite: number };
 export type OrganizacionApi = Pick<EmpresaApi, 'id' | 'razonSocial' | 'nombreComercial' | 'ruc' | 'monedaBase' | 'zonaHoraria'> & {
+  totalSedes?: number;
   correoContacto: string | null; telefono: string | null; direccion: string | null; version: number;
 };
+export type DatosSede = {
+  denominacion: string; acronimo: string | null; direccion: string | null;
+  localidad: string | null; provincia: string | null; pais: string | null;
+};
+export type SedeApi = DatosSede & { id: string; version: number; conDependencias: boolean };
+export type PaginaSedes = { sedes: SedeApi[]; total: number; pagina: number; limite: number };
 export type AltaEmpresaApi = { razonSocial: string; nombreComercial: string | null; ruc: string; moneda: string; zonaHoraria: string; nombreAdministrador: string; correoAdministrador: string };

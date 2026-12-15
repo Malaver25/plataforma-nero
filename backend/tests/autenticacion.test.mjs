@@ -9,6 +9,7 @@ import { crearCliente } from '../dist/db.js';
 import { hashContrasena, hashSecreto, crearSecreto } from '../dist/dominios/autenticacion/criptografia.js';
 import { ServicioAutenticacion, exigirPermiso } from '../dist/dominios/autenticacion/servicio.js';
 import { cargarEntorno, validarBaseLocal } from '../scripts/local-url.mjs';
+import { comprobarSedes } from './sedes.mjs';
 cargarEntorno();
 test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
   const admin = new pg.Client({ connectionString: validarBaseLocal(process.env.TEST_DATABASE_URL, true) });
@@ -176,6 +177,7 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       for (const campo of ['nombre', 'correo', 'rol', 'razonSocial']) assert.ok(!(campo in identidad));
       const token = response.headers.get('set-cookie').split(';')[0].split('=')[1];
       assert.equal((await fetch(base.replace(/auth$/, 'organizacion'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
+      assert.equal((await fetch(base.replace(/auth$/, 'organizacion/sedes'), { headers: { Cookie: 'aytana_session='+token } })).status,403);
       await assert.rejects(service.enEmpresa(token, randomUUID(), usuarios[0].permiso, async () => null), e => e.status === 403);
       assert.equal((await login(usuarios[0], { ambito: 'global' })).status, 401);
     });
@@ -249,6 +251,7 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
         finally { await cambiar(restaurar); }
       }
     });
+    await t.test('Sedes propias con dos empresas', t => comprobarSedes(t, { admin, service, usuarios, base, headers, cookieA, cookieB, tokenA }));
     await t.test('logout revoca y limpia cookie', async () => {
       const response = await fetch(`${base}/logout`, { method: 'POST', headers: { ...headers, Cookie: cookieA }, body: '{}' });
       assert.equal(response.status, 204); assert.ok(response.headers.get('set-cookie').includes('Expires=Thu, 01 Jan 1970'));

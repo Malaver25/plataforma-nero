@@ -60,8 +60,8 @@ export function Paginacion({ total, pagina, cambiar, singular, plural, porPagina
   const actual = paginaVisible(pagina, total, porPagina);
   return <div className="nero-acciones mt-3">
     <span>{cantidad(total, singular, plural)} · Página {actual}</span>
-    <button className="nero-boton nero-secundario" disabled={actual === 1} onClick={() => cambiar(actual - 1)}>Anterior</button>
-    <button className="nero-boton nero-secundario" disabled={actual * porPagina >= total} onClick={() => cambiar(actual + 1)}>Siguiente</button>
+    <button type="button" className="nero-boton nero-secundario" disabled={actual === 1} onClick={() => cambiar(actual - 1)}>Anterior</button>
+    <button type="button" className="nero-boton nero-secundario" disabled={actual * porPagina >= total} onClick={() => cambiar(actual + 1)}>Siguiente</button>
   </div>;
 }
 

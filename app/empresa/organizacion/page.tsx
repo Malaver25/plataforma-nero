@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { api, ErrorHttp, mensajeApi } from "@/api/cliente";
 import { useConsultaApi } from "@/api/consultas";
 import type { OrganizacionApi, UsuarioEmpresaApi } from "@/api/contratos";
+import Link from "next/link";
 import { Carga } from "@/componentes/estructura/skeleton";
 import { ModalRegistro } from "@/componentes/modulos/acciones-registro";
 import { CampoOrganizacion, ListadoOrganizaciones } from "@/componentes/organizacion/ficha-organizacion";
@@ -33,9 +34,11 @@ function Organizaciones({ usuario }: { usuario: UsuarioEmpresaApi }) {
     <button className="nero-boton nero-secundario" onClick={reintentar}>Reintentar</button>
   </section>;
   const contacto = { RUC: empresa.ruc, "Correo de la empresa": empresa.correoContacto, "Teléfono": empresa.telefono };
+  const sedes = usuario.permisos.includes("sedes.consultar") && empresa.totalSedes !== undefined
+    ? { Sedes: <Link className="nero-enlace" href="/empresa/organizacion/sedes">{empresa.totalSedes} {empresa.totalSedes === 1 ? "sede" : "sedes"}</Link> } : {};
   return <>
     {mensaje && <p role="status" className="nero-tarjeta mb-4">{mensaje}</p>}
-    <ListadoOrganizaciones empresa={empresa} columnas={contacto}
+    <ListadoOrganizaciones empresa={empresa} columnas={{ ...contacto, ...sedes }}
       detalle={{ ...contacto, "Domicilio fiscal": empresa.direccion, "Moneda base": empresa.monedaBase, "Zona horaria": empresa.zonaHoraria }}
       editar={puedeEditar ? () => { setMensaje(""); setEditando(true); } : undefined} />
     {puedeEditar && editando && <EditarOrganizacion empresa={empresa} membresiaId={usuario.membresiaId}

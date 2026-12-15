@@ -1,4 +1,5 @@
 import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
+import type { DatosSede, PaginaSedes, SedeApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -8,6 +9,9 @@ export function configuracionApi() {
   return url.toString().replace(/\/$/, '');
 }
 export class ErrorHttp extends Error { constructor(public status: number, mensaje: string, public reintentarEn = 0) { super(mensaje); } }
+export class SedeDuplicada extends ErrorHttp {
+  constructor() { super(409, 'Ya existe una sede con esa denominación en tu empresa.'); }
+}
 export class ErrorAlta extends ErrorHttp {
   constructor(public campos: string[]) { super(400, 'Revisa los datos de la empresa.'); }
 }
@@ -45,6 +49,16 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       throw limite(hasta);
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
+    if (ruta.startsWith('/organizacion/sedes')) {
+      if (respuesta.status === 404) throw new ErrorHttp(404, 'Sede no disponible. Actualiza el listado.');
+      if (respuesta.status === 409) {
+        const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
+        if (codigo === 'SEDE_DUPLICADA') throw new SedeDuplicada();
+        throw new ErrorHttp(409, codigo === 'SEDE_VINCULADA'
+          ? 'No se puede eliminar una sede con procesos o puestos vinculados.'
+          : 'La sede cambió en otra sesión. Actualiza el listado antes de continuar.');
+      }
+    }
     if (ruta.startsWith('/invitaciones/')) {
       if (respuesta.status === 503) {
         const cuerpo = await respuesta.json().catch(() => null);
@@ -109,6 +123,13 @@ export const api = {
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   organizacion: (signal?: AbortSignal) => solicitar<{ organizacion: OrganizacionApi }>('/organizacion', { signal }),
+  sedes: (query: string, signal: AbortSignal) => solicitar<PaginaSedes>(`/organizacion/sedes?${query}`, { signal }),
+  sede: (id: string, signal: AbortSignal) => solicitar<{ sede: SedeApi }>(`/organizacion/sedes/${encodeURIComponent(id)}`, { signal }),
+  guardarSede: (membresiaId: string, datos: DatosSede, anterior?: SedeApi) =>
+    solicitar<{ sede: SedeApi }>(anterior ? `/organizacion/sedes/${encodeURIComponent(anterior.id)}/editar` : '/organizacion/sedes',
+      { method: 'POST', body: JSON.stringify({ ...datos, membresiaId, version: anterior?.version }) }),
+  eliminarSede: (membresiaId: string, sede: SedeApi) => solicitar<void>(`/organizacion/sedes/${encodeURIComponent(sede.id)}/eliminar`,
+    { method: 'POST', body: JSON.stringify({ membresiaId, version: sede.version }) }),
   editarOrganizacion: (datos: Pick<OrganizacionApi, 'version' | 'nombreComercial' | 'correoContacto' | 'telefono'> & { membresiaId: string }) =>
     solicitar<{ organizacion: OrganizacionApi }>('/organizacion/editar', { method: 'POST', body: JSON.stringify(datos) }),
   empresas: (query: string, signal?: AbortSignal) => solicitar<PaginaEmpresas>(`/administracion/empresas?${query}`, { signal }),

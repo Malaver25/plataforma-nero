@@ -1,6 +1,7 @@
 "use client";
 
 import { AccionesEntidad } from "@/componentes/modulos/acciones-registro";
+import { CamposSede } from "./campos-sede";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useDemo } from "@/contexto/demostracion";
@@ -198,7 +199,8 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
     ) : formulario ? <form className="nero-tarjeta nero-seccion" onSubmit={guardar}>
       <h2>{formulario.id ? texto.editar : texto.nuevo}</h2>
       <div className="nero-form-grid">
-        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : tipo === "sedes" ? "Denominación" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>
+        {tipo === "sedes" ? <CamposSede valores={formulario} cambiar={cambiar} /> :
+        <div className="nero-campo"><label htmlFor="nombre-registro">{tipo === "puestos" ? "Nombre del puesto" : "Nombre"} *</label><input id="nombre-registro" value={formulario.nombre} onChange={(event) => cambiar("nombre", event.target.value)} required maxLength={120} autoFocus /></div>}
         {organizacion && (
           <div className="nero-campo">
             <label htmlFor="organizacion-puesto">Organización</label>
@@ -207,9 +209,7 @@ function EditorEstructura({ tipo }: { tipo: Tipo }) {
             </select>
           </div>
         )}
-        {tipo === "sedes" ? <div className="nero-campo"><label htmlFor="direccion-sede">Dirección</label><input id="direccion-sede" value={formulario.direccion} onChange={(event) => cambiar("direccion", event.target.value)} maxLength={250} /></div>
-          : <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); if (tipo !== "procesos") cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
-        {tipo === "sedes" && ([['acronimo', 'Acrónimo'], ['localidad', 'Localidad'], ['provincia', 'Provincia'], ['pais', 'País']] as const).map(([campo, etiqueta]) => <div className="nero-campo" key={campo}><label htmlFor={"sede-" + campo}>{etiqueta}</label><input id={"sede-" + campo} maxLength={120} value={formulario[campo] || ""} onChange={e => cambiar(campo, e.target.value)} /></div>)}
+          {tipo !== "sedes" && <div className="nero-campo"><label htmlFor="sede-registro">Sede *</label><select id="sede-registro" value={formulario.sedeId} required onChange={(event) => { cambiar("sedeId", event.target.value); cambiar("procesoIds", []); if (tipo !== "procesos") cambiar("padreId", ""); }}><option value="">Selecciona una sede</option>{sedesEmpresa.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre}</option>)}</select></div>}
         {tipo === "procesos" && <>
           <div className="nero-campo"><label htmlFor="adjunto-proceso">Adjunto</label><input id="adjunto-proceso" type="file" onChange={e => { const archivo = e.target.files?.[0]; if (archivo && archivo.size > 10 * 1024 * 1024) { setError("El adjunto no puede superar 10 MB."); e.target.value = ""; return; } if (archivo) cambiar("adjunto", archivo); }} /><small>Archivo demo local, máximo 10 MB. Se conserva en este navegador.</small>{formulario.adjunto && <p>{formulario.adjunto.name} <button type="button" className="nero-enlace" onClick={() => cambiar("adjunto", undefined)}>Quitar adjunto</button></p>}</div>
           <div className="nero-campo"><label htmlFor="tipo-proceso">Tipo de proceso *</label><select id="tipo-proceso" value={formulario.tipo} onChange={(event) => cambiar("tipo", event.target.value as Proceso["tipo"])}>{tiposProceso.map((item) => <option key={item}>{item}</option>)}</select></div>
