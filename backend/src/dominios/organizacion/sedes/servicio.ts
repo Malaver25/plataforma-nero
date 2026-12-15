@@ -3,6 +3,7 @@ import { ErrorApi } from '../../../http/errores.js';
 import { exigirPermiso, type ServicioAutenticacion } from '../../autenticacion/servicio.js';
 import type { Transaccion } from '../../autenticacion/repositorio.js';
 import type { OperacionSede } from './validaciones.js';
+import { dependenciaDepartamento } from '../repositorio.js';
 import * as repo from './repositorio.js';
 
 const ausente = () => new ErrorApi(404, 'SEDE_NO_DISPONIBLE', 'Sede no disponible.');
@@ -26,7 +27,7 @@ export class ServicioSedes {
       exigirPermiso(usuario, 'sedes.' + op.accion);
       const denegado = new ErrorApi(403, 'ACCESO_DENEGADO', 'Acceso no permitido.');
       if (!sesion || usuario.membresiaId !== op.datos.membresiaId) throw denegado;
-      const { resultado, sede_id } = await repo.escribir(tx, sesion, op, correlacion);
+      const { resultado, sede_id } = await repo.escribir(tx, sesion, op, correlacion).catch(dependenciaDepartamento);
       switch (resultado) {
         case 'ausente': throw ausente();
         case 'duplicada': throw new ErrorApi(409, 'SEDE_DUPLICADA', 'Ya existe una sede con esa denominación.');

@@ -1,5 +1,5 @@
 import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
-import type { DatosProceso, DatosSede, PaginaProcesos, PaginaSedes, ProcesoApi, SedeApi } from './contratos';
+import type { DatosDepartamento, DepartamentoApi, PaginaDepartamentos, OpcionesDepartamento, DatosProceso, DatosSede, PaginaProcesos, PaginaSedes, ProcesoApi, SedeApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -12,6 +12,18 @@ export class ErrorHttp extends Error { constructor(public status: number, mensaj
 export class SedeDuplicada extends ErrorHttp {
   constructor() { super(409, 'Ya existe una sede con esa denominación en tu empresa.'); }
 }
+export class ErrorDepartamento extends ErrorHttp {
+  constructor(public campo: keyof DatosDepartamento, status: number, mensaje: string) { super(status, mensaje); }
+}
+const camposDepartamento: Record<string, [keyof DatosDepartamento, string]> = {
+  DEPARTAMENTO_DUPLICADO: ['nombre', 'Ya existe un departamento con ese nombre en esta sede.'],
+  DEPARTAMENTO_VINCULADO: ['sedeId', 'Reasigna los subdepartamentos antes de cambiar de sede o archivar.'],
+  SEDE_INVALIDA: ['sedeId', 'Selecciona una sede disponible.'],
+  PROCESO_INVALIDO: ['procesoId', 'Selecciona un proceso de esta sede.'],
+  RESPONSABLE_INVALIDO: ['responsableId', 'Selecciona un responsable activo.'],
+  SUPERIOR_INVALIDO: ['padreId', 'Selecciona un departamento superior de esta sede.'],
+  CICLO: ['padreId', 'La selección crearía una jerarquía circular.'],
+};
 export class ErrorCampoProceso extends ErrorHttp {
   constructor(public campo: 'nombre' | 'sedeId', status: number, mensaje: string) { super(status, mensaje); }
 }
@@ -23,7 +35,7 @@ export function mensajeApi(error: unknown): string {
 }
 const esperas = new Map<string, number>();
 function grupo(ruta: string, metodo?: string) {
-  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes|procesos)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
+  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes|procesos|departamentos)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
   if (ruta === '/invitaciones/consultar') return ruta;
   if (ruta.startsWith('/invitaciones/')) return 'invitaciones';
   return ruta.startsWith('/administracion/empresas') ? 'empresas:' + (metodo ?? 'GET') : ruta;
@@ -52,13 +64,22 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       throw limite(hasta);
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
+    if (ruta.startsWith('/organizacion/departamentos')) {
+      if (respuesta.status === 404) throw new ErrorHttp(404, 'Departamento no disponible. Actualiza el listado.');
+      if (respuesta.status === 409 || respuesta.status === 400) {
+        const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
+        const campo = camposDepartamento[codigo];
+        if (campo) throw new ErrorDepartamento(campo[0], respuesta.status, campo[1]);
+        if (respuesta.status === 409) throw new ErrorHttp(409, 'El departamento cambió. Actualiza el listado.');
+      }
+    }
     if (ruta.startsWith('/organizacion/procesos')) {
       if (respuesta.status === 404) throw new ErrorHttp(404, 'Proceso no disponible. Actualiza el listado.');
       if (respuesta.status === 409 || respuesta.status === 400) {
         const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
         if (codigo === 'PROCESO_DUPLICADO') throw new ErrorCampoProceso('nombre', 409, 'Ya existe un proceso con ese nombre en la empresa.');
         if (codigo === 'SEDE_INVALIDA') throw new ErrorCampoProceso('sedeId', 400, 'Selecciona una sede activa de tu empresa.');
-        if (codigo === 'PROCESO_VINCULADO') throw new ErrorCampoProceso('sedeId', 409, 'Los vínculos con otros procesos o puestos impiden esta operación.');
+        if (codigo === 'PROCESO_VINCULADO' || codigo === 'DEPARTAMENTOS_VINCULADOS') throw new ErrorCampoProceso('sedeId', 409, 'Los vínculos con otros procesos, departamentos o puestos impiden esta operación.');
         if (respuesta.status === 409) throw new ErrorHttp(409, 'El proceso cambió. Actualiza el listado antes de continuar.');
       }
     }
@@ -67,8 +88,8 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       if (respuesta.status === 409) {
         const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
         if (codigo === 'SEDE_DUPLICADA') throw new SedeDuplicada();
-        throw new ErrorHttp(409, codigo === 'SEDE_VINCULADA'
-          ? 'No se puede eliminar una sede con procesos o puestos vinculados.'
+        throw new ErrorHttp(409, codigo === 'SEDE_VINCULADA' || codigo === 'DEPARTAMENTOS_VINCULADOS'
+          ? 'No se puede eliminar una sede con procesos, departamentos o puestos vinculados.'
           : 'La sede cambió en otra sesión. Actualiza el listado antes de continuar.');
       }
     }
@@ -136,6 +157,14 @@ export const api = {
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   organizacion: (signal?: AbortSignal) => solicitar<{ organizacion: OrganizacionApi }>('/organizacion', { signal }),
+  opcionesDepartamento: (signal: AbortSignal) => solicitar<OpcionesDepartamento>('/organizacion/departamentos/opciones', { signal }),
+  departamentos: (query: string, signal: AbortSignal) => solicitar<PaginaDepartamentos>(`/organizacion/departamentos?${query}`, { signal }),
+  departamento: (id: string, signal: AbortSignal) => solicitar<{ departamento: DepartamentoApi }>(`/organizacion/departamentos/${encodeURIComponent(id)}`, { signal }),
+  guardarDepartamento: (membresiaId: string, datos: DatosDepartamento, anterior?: DepartamentoApi) =>
+    solicitar<{ departamento: DepartamentoApi }>(anterior ? `/organizacion/departamentos/${encodeURIComponent(anterior.id)}/editar` : '/organizacion/departamentos',
+      { method: 'POST', body: JSON.stringify({ ...datos, membresiaId, version: anterior?.version }) }),
+  eliminarDepartamento: (membresiaId: string, departamento: DepartamentoApi) => solicitar<void>(`/organizacion/departamentos/${encodeURIComponent(departamento.id)}/eliminar`,
+    { method: 'POST', body: JSON.stringify({ membresiaId, version: departamento.version }) }),
   procesos: (query: string, signal: AbortSignal) => solicitar<PaginaProcesos>(`/organizacion/procesos?${query}`, { signal }),
   proceso: (id: string, signal: AbortSignal) => solicitar<{ proceso: ProcesoApi }>(`/organizacion/procesos/${encodeURIComponent(id)}`, { signal }),
   guardarProceso: (membresiaId: string, datos: DatosProceso, anterior?: ProcesoApi) =>

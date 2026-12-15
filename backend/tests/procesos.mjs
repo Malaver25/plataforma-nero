@@ -1,3 +1,4 @@
+import { comprobarDepartamentos } from './departamentos.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
@@ -105,6 +106,9 @@ export async function comprobarProcesos(t, { admin, service, tokenA, a, b, org, 
     await admin.query('COMMIT');
     assert.equal((await baja(hijo,2)).status,409);
   });
+  await t.test('Departamentos', t => comprobarDepartamentos(t, {
+    admin,service,tokenA,a,b,org,headers,cookieA,cookieB,contexto,conceder,data,s1,s2,ajena,
+  }));
   await t.test('retirar consulta de sedes corta el acceso en una sesión existente',async()=>{
     await contexto(b);
     const revocada=await admin.query("DELETE FROM rol_empresarial_permiso WHERE empresa_id=$1 AND rol_empresarial_id=$2 AND permiso_id=(SELECT id FROM permiso WHERE codigo='sedes.consultar')",[b.empresa,b.rol]);

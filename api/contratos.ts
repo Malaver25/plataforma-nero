@@ -17,6 +17,7 @@ export type PaginaEmpresas = { empresas: EmpresaApi[]; total: number; pagina: nu
 export type OrganizacionApi = Pick<EmpresaApi, 'id' | 'razonSocial' | 'nombreComercial' | 'ruc' | 'monedaBase' | 'zonaHoraria'> & {
   totalSedes?: number;
   totalProcesos?: number;
+  totalDepartamentos?: number;
   correoContacto: string | null; telefono: string | null; direccion: string | null; version: number;
 };
 export type DatosSede = {
@@ -31,6 +32,21 @@ export type ProcesoApi = Omit<DatosProceso, 'sedeId'> & {
   id: string; version: number; conDependencias: boolean; conAdjunto: boolean;
   sede: Pick<SedeApi, 'id' | 'denominacion'>;
 };
+type Referencia = { id: string; nombre: string };
+export type DatosDepartamento = {
+  nombre: string; sedeId: string; procesoId: string | null; padreId: string | null; responsableId: string | null;
+  descripcion: string | null; estado: 'Activo' | 'Inactivo';
+};
+export type DepartamentoApi = Pick<DatosDepartamento, 'nombre' | 'estado' | 'descripcion'> & {
+  id: string; version: number; sede: ProcesoApi['sede']; responsable: Referencia | null; padre: Referencia | null;
+  proceso: Referencia | null; totalHijos: number; conDependencias: boolean;
+};
+export type OpcionesDepartamento = {
+  sedes: ProcesoApi['sede'][]; responsables: Referencia[];
+  procesos: (Referencia & { sedeId: string })[];
+  departamentos: (Referencia & { sedeId: string; padreId: string | null })[];
+};
+export type PaginaDepartamentos = { departamentos: DepartamentoApi[]; total: number; pagina: number; limite: number };
 export type PaginaProcesos = { procesos: ProcesoApi[]; total: number; pagina: number; limite: number };
 export type PaginaSedes = { sedes: SedeApi[]; total: number; pagina: number; limite: number };
 export type AltaEmpresaApi = { razonSocial: string; nombreComercial: string | null; ruc: string; moneda: string; zonaHoraria: string; nombreAdministrador: string; correoAdministrador: string };

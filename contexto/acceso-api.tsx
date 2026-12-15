@@ -11,6 +11,7 @@ const integraciones: readonly { modulo: string; ruta: string; permisos: string[]
   { modulo: 'organizacion', ruta: '/empresa/organizacion', permisos: ['organizacion.consultar'], titulo: 'Organizaciones' },
   { modulo: 'organizacion', ruta: '/empresa/organizacion/sedes', permisos: ['sedes.consultar'], titulo: 'Sedes' },
   { modulo: 'organizacion', ruta: '/empresa/organizacion/procesos', permisos: ['procesos.consultar','sedes.consultar'], titulo: 'Procesos' },
+  { modulo: 'organizacion', ruta: '/empresa/organizacion/departamentos', permisos: ['departamentos.consultar','procesos.consultar','sedes.consultar'], titulo: 'Departamentos' },
 ];
 export function apartadosEmpresariales(usuario: UsuarioEmpresaApi, modulo: string) {
   return integraciones.filter(i => i.modulo === modulo && i.permisos.every(p => usuario.permisos.includes(p)));

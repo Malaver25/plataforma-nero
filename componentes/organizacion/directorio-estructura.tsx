@@ -13,10 +13,12 @@ type Pagina<T> = { filas: T[]; total: number; pagina: number; limite: number };
 export type PropsEditor<T> = { anterior?: T; membresiaId: string; cerrar: (mensaje: string) => void };
 
 const textos = {
+  departamentos: { titulo: "Departamentos", singular: "departamento", alta: "Nuevo departamento", baja: "Departamento archivado.",
+    descripcion: "Organiza los departamentos de cada sede y sus responsables.", bloqueo: "Reasigna los subdepartamentos antes de eliminar este departamento." },
   sedes: { titulo: "Sedes", singular: "sede", alta: "Nueva sede", baja: "Sede archivada.",
-    descripcion: "Registra los centros de trabajo de tu organización.", bloqueo: "No se puede eliminar una sede con procesos o puestos vinculados." },
+    descripcion: "Registra los centros de trabajo de tu organización.", bloqueo: "No se puede eliminar una sede con procesos, departamentos o puestos vinculados." },
   procesos: { titulo: "Procesos", singular: "proceso", alta: "Nuevo proceso", baja: "Proceso archivado.",
-    descripcion: "Define las actividades y la sede donde se realizan.", bloqueo: "No se puede eliminar un proceso con subprocesos activos o puestos vinculados." },
+    descripcion: "Define las actividades y la sede donde se realizan.", bloqueo: "No se puede eliminar un proceso con subprocesos, departamentos o puestos vinculados." },
 };
 
 export function DirectorioEstructura<T extends Registro>({ tipo, usuario, listar, eliminar, Editor, Detalle, nombre, columnas }: {
@@ -77,7 +79,7 @@ export function DirectorioEstructura<T extends Registro>({ tipo, usuario, listar
         : error ? <p role="alert" className="nero-error">{error}</p>
         : !data?.total ? <EstadoVacio texto={busqueda ? "No hay " + tipo + " que coincidan con la búsqueda." : "Todavía no hay " + tipo + (tipo === "sedes" ? " registradas." : " registrados.")} />
         : <>
-          <TablaResponsiva anchoMinimo={640} soloEscritorio>
+          <TablaResponsiva anchoMinimo={tipo === "departamentos" ? 960 : 640} soloEscritorio>
             <thead><tr>{Object.keys(columnas).map(c => <th key={c}>{c}</th>)}<th>Acciones</th></tr></thead>
             <tbody>{data.filas.map(s => <tr key={s.id}>
               {Object.entries(columnas).map(([c, valor]) => <td key={c}>{valor(s)}</td>)}

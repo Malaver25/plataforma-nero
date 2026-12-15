@@ -39,7 +39,9 @@ test('readiness devuelve 503 ante fallo de base sin exponer errores', async () =
 });
 test('OpenAPI contiene las rutas y operaciones autorizadas con referencias locales válidas', () => {
   const document = JSON.parse(readFileSync('openapi.json', 'utf8'));
-  assert.equal(document.openapi, '3.1.0'); assert.equal(Object.keys(document.paths).length, 25);
+  assert.equal(document.openapi, '3.1.0'); assert.equal(Object.keys(document.paths).length, 30);
+  assert.equal(document.paths['/organizacion/departamentos/opciones'].get.operationId, 'opcionesDepartamento');
+  assert.equal(document.paths['/organizacion/departamentos/{id}/eliminar'].post.operationId, 'archivarDepartamento');
   assert.equal(document.paths['/organizacion/procesos'].post.operationId, 'crearProceso');
   assert.equal(document.paths['/organizacion/procesos/{id}/eliminar'].post.operationId, 'archivarProceso');
   assert.equal(document.paths['/organizacion/sedes'].post.operationId, 'crearSede');
@@ -47,7 +49,7 @@ test('OpenAPI contiene las rutas y operaciones autorizadas con referencias local
   assert.equal(document.paths['/organizacion'].get.operationId, 'consultarOrganizacion');
   assert.equal(document.paths['/organizacion/editar'].post.operationId, 'editarOrganizacion');
   assert.equal(document.paths['/invitaciones/consultar'].post.operationId, 'consultarInvitacionInicial');
-  assert.equal(Object.values(document.paths).flatMap(path => Object.keys(path).filter(key => ['get','post','put','patch','delete'].includes(key))).length, 28);
+  assert.equal(Object.values(document.paths).flatMap(path => Object.keys(path).filter(key => ['get','post','put','patch','delete'].includes(key))).length, 34);
   function revisar(value) {
     if (!value || typeof value !== 'object') return;
     if (value.$ref) assert.ok(value.$ref.slice(2).split('/').reduce((node, key) => node?.[key], document), value.$ref);

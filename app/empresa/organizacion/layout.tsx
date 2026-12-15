@@ -12,7 +12,7 @@ export default function EstructuraOrganizacion({ children }: { children: React.R
   const apartados = apartadosEmpresariales(usuario, "organizacion");
   return <EstructuraAplicacion area="empresa">
     <div className="nero-contenido"><main>
-      <nav className="nero-pestanas" aria-label="Estructura de organización">
+      <nav className="nero-pestanas flex-wrap" aria-label="Estructura de organización">
         {apartados.map(a =>
           <Link key={a.ruta} href={a.ruta} aria-current={ruta === a.ruta ? "page" : undefined}>{a.titulo}</Link>)}
       </nav>

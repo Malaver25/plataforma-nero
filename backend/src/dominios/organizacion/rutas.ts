@@ -5,6 +5,8 @@ import { consultaDetalle, identificadorEmpresa as identificador } from '../empre
 import { ServicioSedes } from './sedes/servicio.js';
 import { altaSede, edicionSede } from './sedes/validaciones.js';
 import type { z } from 'zod';
+import { ServicioDepartamentos } from './departamentos/servicio.js';
+import { altaDepartamento, edicionDepartamento } from './departamentos/validaciones.js';
 import { ServicioProcesos } from './procesos/servicio.js';
 import { altaProceso, edicionProceso } from './procesos/validaciones.js';
 import { bajaRegistro, consultaListado, edicionOrganizacion, type OperacionEstructura } from './validaciones.js';
@@ -60,5 +62,11 @@ export function rutasOrganizacion(db: PrismaClient, config: Configuracion) {
   }
   registrar('/sedes', new ServicioSedes(auth), altaSede, edicionSede);
   registrar('/procesos', new ServicioProcesos(auth), altaProceso, edicionProceso);
+  const departamentos = new ServicioDepartamentos(auth);
+  router.get('/departamentos/opciones', porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await departamentos.opciones(tokenSesion(req, config), res.locals.requestId) });
+  });
+  registrar('/departamentos', departamentos, altaDepartamento, edicionDepartamento);
   return router;
 }

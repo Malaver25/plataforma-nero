@@ -38,9 +38,11 @@ function Organizaciones({ usuario }: { usuario: UsuarioEmpresaApi }) {
     ? { Sedes: <Link className="nero-enlace" href="/empresa/organizacion/sedes">{empresa.totalSedes} {empresa.totalSedes === 1 ? "sede" : "sedes"}</Link> } : {};
   const procesos = usuario.permisos.includes("procesos.consultar") && usuario.permisos.includes("sedes.consultar") && empresa.totalProcesos !== undefined
     ? { Procesos: <Link className="nero-enlace" href="/empresa/organizacion/procesos">{empresa.totalProcesos} {empresa.totalProcesos === 1 ? "proceso" : "procesos"}</Link> } : {};
+  const departamentos = usuario.permisos.includes("departamentos.consultar") && empresa.totalDepartamentos !== undefined
+    ? { Departamentos: <Link className="nero-enlace" href="/empresa/organizacion/departamentos">{empresa.totalDepartamentos} {empresa.totalDepartamentos === 1 ? "departamento" : "departamentos"}</Link> } : {};
   return <>
     {mensaje && <p role="status" className="nero-tarjeta mb-4">{mensaje}</p>}
-    <ListadoOrganizaciones empresa={empresa} columnas={{ ...contacto, ...sedes, ...procesos }}
+    <ListadoOrganizaciones empresa={empresa} columnas={{ ...contacto, ...sedes, ...procesos, ...departamentos }}
       detalle={{ ...contacto, "Domicilio fiscal": empresa.direccion, "Moneda base": empresa.monedaBase, "Zona horaria": empresa.zonaHoraria }}
       editar={puedeEditar ? () => { setMensaje(""); setEditando(true); } : undefined} />
     {puedeEditar && editando && <EditarOrganizacion empresa={empresa} membresiaId={usuario.membresiaId}

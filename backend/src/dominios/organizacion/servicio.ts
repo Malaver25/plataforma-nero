@@ -11,7 +11,9 @@ async function ficha(tx: Transaccion, empresaId: string, usuario: Identidad) {
   const totalSedes = await tx.sede.count({ where: { empresa_id: empresaId, archivado_en: null } });
   const totalProcesos = usuario.permisos.includes('procesos.consultar')
     ? await tx.proceso.count({ where: { empresa_id: empresaId, archivado_en: null } }) : undefined;
-  return { organizacion: { ...empresa, totalSedes, totalProcesos } };
+  const totalDepartamentos = totalProcesos !== undefined && usuario.permisos.includes('departamentos.consultar')
+    ? await tx.departamento.count({ where: { empresa_id: empresaId, archivado_en: null } }) : undefined;
+  return { organizacion: { ...empresa, totalSedes, totalProcesos, totalDepartamentos } };
 }
 
 export class ServicioOrganizacion {

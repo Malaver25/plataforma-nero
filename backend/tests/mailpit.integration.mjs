@@ -130,7 +130,10 @@ test('alta, invitación SMTP, activación, sesión empresarial y recuperación l
   assert.equal(login.status, 200);
   const usuario = (await login.json()).data.usuario;
   assert.equal(usuario.empresaId, empresa.id);
-  assert.deepEqual(usuario.permisos.sort(), ['organizacion.consultar','organizacion.editar','procesos.consultar','procesos.crear','procesos.editar','procesos.eliminar','sedes.consultar','sedes.crear','sedes.editar','sedes.eliminar']);
+  assert.deepEqual(usuario.permisos.sort(), ['departamentos.consultar','departamentos.crear','departamentos.editar','departamentos.eliminar',
+    'organizacion.consultar','organizacion.editar',
+    'procesos.consultar','procesos.crear','procesos.editar','procesos.eliminar',
+    'sedes.consultar','sedes.crear','sedes.editar','sedes.eliminar']);
   const propia = login.headers.get('set-cookie').split(';')[0];
   assert.equal((await post('/auth/logout', {}, propia)).status, 204);
   assert.equal((await fetch(api + '/auth/session', { headers: { Cookie: propia } })).status, 401);

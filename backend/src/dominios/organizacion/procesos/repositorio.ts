@@ -6,6 +6,7 @@ import type { OperacionProceso } from './validaciones.js';
 const campos = {
   id: true, version: true, nombre: true, tipo: true, descripcion: true, adjunto_archivo_id: true,
   proceso_sede_empresa_id_sede_id: { select: { id: true, denominacion: true } },
+  departamentos: { where: { archivado_en: null }, select: { id: true }, take: 1 },
   // Solo interesa la existencia. El alias de _count para puesto_proceso supera el límite de PostgreSQL.
   inversa_proceso_proceso_empresa_id_padre_id: { where: { archivado_en: null }, select: { id: true }, take: 1 },
   inversa_puesto_proceso_proceso_empresa_id_proceso_id: { select: { proceso_id: true }, take: 1 },
@@ -13,7 +14,7 @@ const campos = {
 function ficha(p: Prisma.procesoGetPayload<{ select: typeof campos }>) {
   return { id: p.id, version: p.version, nombre: p.nombre, tipo: p.tipo, descripcion: p.descripcion,
     sede: p.proceso_sede_empresa_id_sede_id, conAdjunto: !!p.adjunto_archivo_id,
-    conDependencias: p.inversa_proceso_proceso_empresa_id_padre_id.length > 0 ||
+    conDependencias: p.departamentos.length > 0 || p.inversa_proceso_proceso_empresa_id_padre_id.length > 0 ||
       p.inversa_puesto_proceso_proceso_empresa_id_proceso_id.length > 0 };
 }
 export async function detalle(tx: Transaccion, empresaId: string, id: string) {

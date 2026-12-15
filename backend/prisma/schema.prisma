@@ -9,6 +9,7 @@ datasource db {
 }
 
 model empresa {
+  departamentos departamento[]
   id                                          String             @id @default(uuid()) @db.Uuid
   creado_en                                   DateTime           @default(now()) @db.Timestamptz(3)
   actualizado_en                              DateTime           @default(now()) @db.Timestamptz(3)
@@ -43,6 +44,7 @@ model empresa {
 }
 
 model sede {
+  departamentos departamento[]
   id                                      String    @id @default(uuid()) @db.Uuid
   creado_en                               DateTime  @default(now()) @db.Timestamptz(3)
   actualizado_en                          DateTime  @default(now()) @db.Timestamptz(3)
@@ -63,6 +65,7 @@ model sede {
 }
 
 model proceso {
+  departamentos departamento[]
   id                                                   String           @id @default(uuid()) @db.Uuid
   creado_en                                            DateTime         @default(now()) @db.Timestamptz(3)
   actualizado_en                                       DateTime         @default(now()) @db.Timestamptz(3)
@@ -85,6 +88,34 @@ model proceso {
   @@unique([empresa_id, id])
   @@index([empresa_id, sede_id])
   @@index([empresa_id, padre_id])
+}
+
+model departamento {
+  id             String    @id @default(uuid()) @db.Uuid
+  creado_en      DateTime  @default(now()) @db.Timestamptz(3)
+  actualizado_en DateTime  @default(now()) @db.Timestamptz(3)
+  version        Int       @default(1)
+  empresa_id     String    @db.Uuid
+  sede_id        String    @db.Uuid
+  proceso_id     String?   @db.Uuid
+  responsable_id String?   @db.Uuid
+  padre_id       String?   @db.Uuid
+  nombre         String
+  estado         String
+  descripcion    String?
+  archivado_en   DateTime? @db.Timestamptz(3)
+  empresa        empresa       @relation(fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sede           sede          @relation(fields: [empresa_id, sede_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  proceso        proceso?      @relation(fields: [empresa_id, proceso_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  responsable    persona?      @relation(fields: [empresa_id, responsable_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  padre          departamento? @relation("jerarquia", fields: [empresa_id, padre_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  hijos          departamento[] @relation("jerarquia")
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, sede_id])
+  @@index([empresa_id, padre_id])
+  @@index([empresa_id, proceso_id])
+  @@index([empresa_id, responsable_id])
 }
 
 model puesto {
@@ -147,6 +178,7 @@ model cuenta {
 }
 
 model persona {
+  departamentos departamento[]
   id                                               String       @id @default(uuid()) @db.Uuid
   creado_en                                        DateTime     @default(now()) @db.Timestamptz(3)
   actualizado_en                                   DateTime     @default(now()) @db.Timestamptz(3)
