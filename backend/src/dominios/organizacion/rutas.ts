@@ -2,14 +2,19 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { ErrorApi } from '../../http/errores.js';
 import { consultaDetalle, identificadorEmpresa as identificador } from '../empresas/validaciones.js';
+import { ServicioPersonalizacion } from './personalizacion/servicio.js';
+import { edicionInterfaz } from './personalizacion/validaciones.js';
+import { registrarNormas } from './normas/rutas.js';
 import { ServicioSedes } from './sedes/servicio.js';
 import { altaSede, edicionSede } from './sedes/validaciones.js';
 import type { z } from 'zod';
+import { ServicioActivos } from './activos/servicio.js';
+import { altaActivo, edicionActivo } from './activos/validaciones.js';
 import { ServicioDepartamentos } from './departamentos/servicio.js';
 import { altaDepartamento, edicionDepartamento } from './departamentos/validaciones.js';
 import { ServicioProcesos } from './procesos/servicio.js';
 import { altaProceso, edicionProceso } from './procesos/validaciones.js';
-import { bajaRegistro, consultaListado, edicionOrganizacion, type OperacionEstructura } from './validaciones.js';
+import { bajaRegistro, consultaListado, configuracionEmpresa, edicionOrganizacion, type OperacionEstructura } from './validaciones.js';
 import type { Configuracion } from '../../config.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { protegerCsrf, tokenSesion } from '../../http/seguridad.js';
@@ -33,6 +38,14 @@ export function rutasOrganizacion(db: PrismaClient, config: Configuracion) {
   router.post('/editar', porCuenta(config.COMPANY_CREATE_MAX), async (req, res) => {
     consultaDetalle.parse(req.query);
     res.json({ data: await servicio.editar(tokenSesion(req, config), res.locals.requestId, edicionOrganizacion.parse(req.body)) });
+  });
+  router.get('/configuracion', porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await servicio.configuracion(tokenSesion(req, config), res.locals.requestId) });
+  });
+  router.post('/configuracion/editar', porCuenta(config.COMPANY_CREATE_MAX), async (req, res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await servicio.editar(tokenSesion(req, config), res.locals.requestId, configuracionEmpresa.parse(req.body)) });
   });
   function registrar<A, E>(raiz: string, recurso: {
     listar: (...args: Parameters<ServicioSedes['listar']>) => Promise<unknown>;
@@ -60,13 +73,31 @@ export function rutasOrganizacion(db: PrismaClient, config: Configuracion) {
       });
     }
   }
+  const interfaz = new ServicioPersonalizacion(auth);
+  router.get('/personalizacion/inicio', porCuenta(config.COMPANY_READ_MAX), async (req,res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await interfaz.inicio(tokenSesion(req,config),res.locals.requestId) });
+  });
+  router.get('/personalizacion', porCuenta(config.COMPANY_READ_MAX), async (req,res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await interfaz.consultar(tokenSesion(req,config),res.locals.requestId) });
+  });
+  router.post('/personalizacion/editar', porCuenta(config.COMPANY_CREATE_MAX), async (req,res) => {
+    consultaDetalle.parse(req.query);
+    res.json({ data: await interfaz.editar(tokenSesion(req,config),res.locals.requestId,edicionInterfaz.parse(req.body)) });
+  });
+  registrarNormas(router, auth, config, porCuenta);
   registrar('/sedes', new ServicioSedes(auth), altaSede, edicionSede);
   registrar('/procesos', new ServicioProcesos(auth), altaProceso, edicionProceso);
   const departamentos = new ServicioDepartamentos(auth);
-  router.get('/departamentos/opciones', porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
-    consultaDetalle.parse(req.query);
-    res.json({ data: await departamentos.opciones(tokenSesion(req, config), res.locals.requestId) });
-  });
+  const activos = new ServicioActivos(auth);
+  for (const [ruta, servicio] of [['/departamentos', departamentos], ['/activos', activos]] as const) {
+    router.get(ruta + '/opciones', porCuenta(config.COMPANY_READ_MAX), async (req, res) => {
+      consultaDetalle.parse(req.query);
+      res.json({ data: await servicio.opciones(tokenSesion(req, config), res.locals.requestId) });
+    });
+  }
+  registrar('/activos', activos, altaActivo, edicionActivo);
   registrar('/departamentos', departamentos, altaDepartamento, edicionDepartamento);
   return router;
 }

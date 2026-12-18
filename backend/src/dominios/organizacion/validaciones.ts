@@ -21,3 +21,8 @@ export const edicionOrganizacion = z.strictObject({
   telefono: z.string().trim().max(32).regex(/^\+?[0-9() .-]*[0-9][0-9() .-]*$/).nullable(),
 });
 export type EdicionOrganizacion = z.infer<typeof edicionOrganizacion>;
+
+export const configuracionEmpresa = edicionOrganizacion.extend({
+  actividad: z.string().trim().regex(/^[^\p{Cc}]*$/u).nullable().transform(v => v || null),
+});
+export type ConfiguracionEmpresa = z.infer<typeof configuracionEmpresa>;

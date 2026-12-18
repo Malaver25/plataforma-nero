@@ -3,7 +3,7 @@ import { ErrorApi } from '../../../http/errores.js';
 import { exigirPermiso, type ServicioAutenticacion } from '../../autenticacion/servicio.js';
 import type { Identidad, Transaccion } from '../../autenticacion/repositorio.js';
 import type { OperacionProceso } from './validaciones.js';
-import { dependenciaDepartamento } from '../repositorio.js';
+import { dependenciaEstructura } from '../repositorio.js';
 import * as repo from './repositorio.js';
 
 const ausente = () => new ErrorApi(404, 'PROCESO_NO_DISPONIBLE', 'Proceso no disponible.');
@@ -32,7 +32,7 @@ export class ServicioProcesos {
       exigirPermiso(usuario, 'procesos.' + op.accion);
       const denegado = new ErrorApi(403, 'ACCESO_DENEGADO', 'Acceso no permitido.');
       if (!sesion || usuario.membresiaId !== op.datos.membresiaId) throw denegado;
-      const { resultado, proceso_id } = await repo.escribir(tx, sesion, op, correlacion).catch(dependenciaDepartamento);
+      const { resultado, proceso_id } = await repo.escribir(tx, sesion, op, correlacion).catch(dependenciaEstructura);
       switch (resultado) {
         case 'ausente': throw ausente();
         case 'duplicado': throw new ErrorApi(409, 'PROCESO_DUPLICADO', 'Ya existe un proceso con ese nombre.');

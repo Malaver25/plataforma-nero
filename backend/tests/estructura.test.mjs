@@ -7,7 +7,7 @@ import { cargarEntorno, validarBaseLocal } from '../scripts/local-url.mjs';
 cargarEntorno();
 test('estructura, migraciones, índices y políticas reales en aytana_test', { skip: !process.env.TEST_DATABASE_URL }, async t => {
   const models = [...readFileSync('prisma/schema.prisma', 'utf8').matchAll(/^model (\w+) {/gm)].map(m => m[1]).sort();
-  assert.equal(models.length, 21);
+  assert.equal(models.length, 24);
   const dirs = readdirSync('prisma/migrations').filter(n => /^\d/.test(n)).sort();
   const sql = dirs.map(d => readFileSync(`prisma/migrations/${d}/migration.sql`, 'utf8')).join('\n');
   const constraints = [...sql.matchAll(/(?:CONSTRAINT|ADD CONSTRAINT) "([^"]+)"/g)].map(m => m[1]);
@@ -42,7 +42,7 @@ test('estructura, migraciones, índices y políticas reales en aytana_test', { s
       assert.equal(policies.length, [...sql.matchAll(/CREATE POLICY /g)].length - [...sql.matchAll(/DROP POLICY /g)].length);
       assert.ok(!policies.some(p => p.policyname.startsWith('iniciales_')));
       assert.ok(policies.filter(r => r.policyname === 'empresa_aislada').every(r => r.qual.includes('app.empresa_id') && r.with_check.includes('app.empresa_id')));
-      assert.equal(policies.filter(r => r.policyname === 'empresa_aislada').length, 13);
+      assert.equal(policies.filter(r => r.policyname === 'empresa_aislada').length, 16);
       for (const p of policies.filter(r => r.policyname !== 'empresa_aislada')) {
         if (p.policyname === 'catalogo_administrativo') {
           assert.equal(String(p.roles), '{aytana_migrator}');
@@ -80,7 +80,7 @@ test('estructura, migraciones, índices y políticas reales en aytana_test', { s
       for (const match of sql.matchAll(/CREATE TRIGGER (\w+) BEFORE .*? ON "?(\w+)"? FOR EACH/g)) {
         assert.ok(triggers.some(r => r.relname === match[2] && r.tgname === match[1] && r.tgenabled === 'O'), `${match[2]}.${match[1]}`);
       }
-      t.diagnostic(`21 tablas; ${constraints.length} restricciones y ${indices.length} índices declarados; ${policies.length} políticas RLS.`);
+      t.diagnostic(`24 tablas; ${constraints.length} restricciones y ${indices.length} índices declarados; ${policies.length} políticas RLS.`);
     } finally { await client.end(); }
   });
 });

@@ -8,7 +8,36 @@ datasource db {
   provider = "postgresql"
 }
 
+model norma_objetivo {
+  id String @id @db.Uuid
+  empresa_id String @db.Uuid
+  nombre String
+  estado String
+  tipo String
+  descripcion String?
+  creado_en DateTime @default(now()) @db.Timestamptz(3)
+  actualizado_en DateTime @default(now()) @db.Timestamptz(3)
+  archivado_en DateTime? @db.Timestamptz(3)
+  version Int @default(1)
+  empresa empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([empresa_id,id])
+  @@index([empresa_id,creado_en,id])
+}
+
+model preferencia_interfaz_empresa {
+  empresa_id String @id @db.Uuid
+  mostrar_paneles Boolean @default(true)
+  mostrar_indicadores Boolean @default(true)
+  version Int @default(1)
+  actualizado_en DateTime @default(now()) @db.Timestamptz(3)
+  empresa empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+}
+
 model empresa {
+  preferenciasInterfaz preferencia_interfaz_empresa?
+  normas norma_objetivo[]
+  activos activo[]
   departamentos departamento[]
   id                                          String             @id @default(uuid()) @db.Uuid
   creado_en                                   DateTime           @default(now()) @db.Timestamptz(3)
@@ -44,6 +73,7 @@ model empresa {
 }
 
 model sede {
+  activos activo[]
   departamentos departamento[]
   id                                      String    @id @default(uuid()) @db.Uuid
   creado_en                               DateTime  @default(now()) @db.Timestamptz(3)
@@ -118,7 +148,36 @@ model departamento {
   @@index([empresa_id, responsable_id])
 }
 
+model activo {
+  id                    String    @id @default(uuid()) @db.Uuid
+  creado_en             DateTime  @default(now()) @db.Timestamptz(3)
+  actualizado_en        DateTime  @default(now()) @db.Timestamptz(3)
+  version               Int       @default(1)
+  empresa_id            String    @db.Uuid
+  sede_id               String?   @db.Uuid
+  puesto_propietario_id String?   @db.Uuid
+  responsable_id        String?   @db.Uuid
+  nombre                String
+  codigo                String?
+  tipo                  String?
+  clasificacion         String?
+  configuracion_activo  String?
+  estado                String
+  descripcion           String?
+  archivado_en          DateTime? @db.Timestamptz(3)
+  empresa               empresa  @relation(fields: [empresa_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sede                  sede?    @relation(fields: [empresa_id, sede_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  puestoPropietario     puesto?  @relation(fields: [empresa_id, puesto_propietario_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+  responsable           persona? @relation(fields: [empresa_id, responsable_id], references: [empresa_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([empresa_id, id])
+  @@index([empresa_id, sede_id])
+  @@index([empresa_id, puesto_propietario_id])
+  @@index([empresa_id, responsable_id])
+}
+
 model puesto {
+  activos activo[]
   id                                                 String           @id @default(uuid()) @db.Uuid
   creado_en                                          DateTime         @default(now()) @db.Timestamptz(3)
   actualizado_en                                     DateTime         @default(now()) @db.Timestamptz(3)
@@ -178,6 +237,7 @@ model cuenta {
 }
 
 model persona {
+  activos activo[]
   departamentos departamento[]
   id                                               String       @id @default(uuid()) @db.Uuid
   creado_en                                        DateTime     @default(now()) @db.Timestamptz(3)

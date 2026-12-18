@@ -1,3 +1,66 @@
+## Organización — Configuración empresarial — 16 de diciembre de 2026
+
+Fase 2 en /empresa/organizacion/configuracion. GET /api/v1/organizacion/configuracion y POST /api/v1/organizacion/configuracion/editar comparten empresa y su versión con Organizaciones. Se reutilizan los campos de la demo y se separan las fuentes de datos. Descartar restaura la última ficha confirmada. Zod estricto, contexto de sesión, RLS, permiso organizacion.configurar junto con organizacion.consultar y administrador inicial verificado. Se audita la escritura y un conflicto de versión devuelve 409. organizacion.editar conserva sus tres campos. Ubicación y campos reservados bloqueados. El logotipo en API sigue deshabilitado hasta disponer de almacenamiento privado.
+
+024 validada primero en aytana_test. Backend compilado y 57 resultados satisfactorios en autenticación, estructura, infraestructura y activación con Mailpit. Tras reforzar la verificación del rol en consulta, las 51 comprobaciones de autenticación y Mailpit y el contrato OpenAPI volvieron a pasar. Incluyen denegación a rol ordinario aun con permiso aislado, membresía ajena, campos reservados, concurrencia, persistencia entre vistas y auditoría. Builds API y demo con TypeScript, comprobación de Organización y ESLint sin errores (dos avisos previos en detalle-operativo y seguimiento). Chromium verificó Guardar, Descartar, recarga, campos bloqueados, ancho móvil y sincronización en API con empresa de prueba. En demo verificó persistencia sin llamadas API. Graphify actualizado sobre 131 archivos rastreados, consulta CampoOrganizacion verificada. Fuentes nuevas sin seguimiento y backend fuera de su alcance.
+
+17 de diciembre de 2026. Con autorización se aplicó la 024 en aytana_dev. Se verificaron 24 migraciones completadas y sus sumas de comprobación. Se excluyó un intento previo revertido. La comparación antes y después de 15 tablas visibles de Rodris Corp no detectó cambios. Se conservaron los 26 permisos y se añadió únicamente organizacion.configurar al rol inicial. Express estaba detenido y se inició actualizado. Health, readiness y Next.js en modo API respondieron HTTP 200. Sin repetir las suites. Siguiente paso: validación manual de campos, permisos, guardado, descarte, sincronización y conflicto de versión en desarrollo.
+
+## Organización — Personalización de interfaz — 16 de diciembre de 2026
+
+Fase 1 implementada en /empresa/organizacion/personalizacion y /empresa. La 023 está aplicada en aytana_test y aytana_dev. La tabla preferencia_interfaz_empresa tiene una fila por empresa desde el primer guardado. Sin fila se devuelven ambos bloques visibles y versión 0. La inserción concurrente y la actualización con versión obsoleta devuelven 409 al segundo escritor. Se audita cada escritura confirmada. FORCE RLS, empresa de sesión y sin escritura directa para aytana_app.
+
+El dashboard recibe solo dos booleanos. Las secciones visibles muestran un aviso de disponibilidad hasta integrar sus fuentes. No hay cifras simuladas ni cambios de permisos por ocultar o mostrar bloques. La demo comparte campos y conserva IndexedDB. Configuración empresarial, archivos, paletas y visibilidad de módulos quedan fuera.
+
+Pruebas en aytana_test con PostgreSQL y Express, estructura de 24 tablas, OpenAPI, activación con Mailpit, edición exclusiva del administrador inicial, concurrencia, aislamiento, auditoría y CSRF. Chromium comprobó Guardar, Descartar, recarga y visibilidad de bloques en escritorio y móvil con una empresa de prueba. En demo comprobó valores iniciales y persistencia sin llamadas API. Pasaron Prisma, TypeScript y builds de ambos modos. ESLint sin errores y con avisos previos en detalle-operativo y seguimiento. Graphify actualizado, 131 archivos coincidentes y consulta PanelSeguimiento correcta. El backend y las fuentes sin seguimiento permanecen fuera del índice. Aviso previo de loading.tsx sin símbolos.
+
+Se aplicó la 023 con autorización en aytana_dev y se verificaron las 23 migraciones y sus sumas de comprobación. La comparación de 14 tablas de Rodris Corp no mostró diferencias. Se conservaron los permisos previos y se añadieron los dos de personalización al rol inicial. Tras reiniciar Express, health y readiness respondieron HTTP 200. Next.js y Mailpit quedaron disponibles. Sin repetir pruebas automatizadas. El usuario confirmó que las pruebas manuales de Personalización de interfaz fueron satisfactorias en desarrollo. La comprobación de ambos paneles visibles por defecto sin registro previo (versión 0) corresponde a la prueba automatizada en aytana_test.
+
+## Normas y objetivos — 16 de diciembre de 2026
+
+Integración en /empresa/organizacion/normas con nombre o título, tipo, estado y descripción. El listado filtra por estado y archivo, busca en nombre, tipo y descripción, ordena y pagina. Incluye historial de acciones y fechas, alta, edición, archivado reversible y CSV de todos los resultados filtrados. Una norma inactiva sigue ocupando su nombre hasta archivarse. Al restaurar se comprueba de nuevo la unicidad. No hay borrado definitivo. El módulo Objetivos sigue independiente.
+
+Las migraciones 021 y 022 están aplicadas en aytana_test y aytana_dev. La 021 crea norma_objetivo con FORCE RLS y sin escritura directa del rol de aplicación. La 022 reconoce los seis permisos de la matriz, añade la unicidad por empresa y tipo ignorando mayúsculas y espacios repetidos y amplía las operaciones SQL con autorización por sesión, versión y auditoría. No se importan datos demo.
+
+Validación en pruebas con PostgreSQL, Express y Chromium. Pasaron aislamiento entre empresas y roles, rechazo de contexto SQL manipulado, CSRF, edición y archivado concurrentes, duplicados, restauración con conflicto, filtros, CSV, auditoría y activación por Mailpit. Chromium con empresa ficticia verificó alta, detalle con historial, edición, descarga, archivo, restauración en móvil, recarga y adjuntos deshabilitados. Pasaron Prisma, estructura, OpenAPI, TypeScript, compilaciones de Express y Next.js en modo API, lint sin errores y diff. Avisos previos en detalle-operativo y seguimiento. Graphify actualizado sobre 131 archivos permitidos, con aviso previo de loading.tsx.
+
+Con autorización se aplicaron 021 y 022 en desarrollo. Se verificaron las 22 migraciones finalizadas y sus sumas de comprobación. La comparación de 13 tablas de Rodris Corp no mostró diferencias. Se conservaron los permisos previos y se añadieron los seis autorizados. Tras reiniciar Express, health y readiness devolvieron HTTP 200. Next.js y Mailpit quedaron disponibles. No se repitieron pruebas automatizadas.
+
+El usuario confirmó que las 11 pruebas manuales de Normas y objetivos en aytana_dev fueron satisfactorias. Después se ajustó el contador inferior para mostrar «registro» o «registros» según el total de normas y objetivos.
+
+Mantener pendientes los archivos privados y las referencias desde otros módulos. El CSV se genera en memoria, sin validación de carga para grandes volúmenes.
+
+## Validación manual — 16 de diciembre de 2026
+
+El usuario confirmó que las pruebas manuales de Activos y de la migración 020 en desarrollo fueron satisfactorias. Esta confirmación es independiente de las pruebas automatizadas anteriores.
+
+## Integridad de sedes y puestos con activos — 15 de diciembre de 2026
+
+La revisión de Rodris Corp en una transacción de solo lectura con contexto empresarial encontró dos sedes, una archivada sin activos y otra sin archivar con un activo inactivo sin archivar. Cero vínculos vigentes con sedes o puestos archivados. No se modificaron los registros. No se acreditó que el incidente manual correspondiera a la carrera reproducida.
+
+En aytana_test, dos pruebas reprodujeron que una transacción REPEATABLE READ anterior al vínculo podía archivar la sede o el puesto. La migración 020 complementa los triggers de la 019 con claves foráneas sobre columnas técnicas generadas en SQL. Mantiene referencias históricas y exige disponibilidad para los activos sin archivar independientemente del estado. El backend comprueba el vínculo antes de archivar y el cliente distingue el bloqueo por activos de un conflicto de versión.
+
+Ambas restricciones validadas en aytana_test. Quince resultados focalizados aprobados, incluidos contenedores, y una prueba del mensaje HTTP 409 aprobada. Compilación backend, TypeScript frontend, ESLint focalizado y diff correctos. Graphify actualizado sobre 131 archivos. Advertencias de pg sobre consultas simultáneas y de Graphify sobre loading.tsx. Sin regresiones generales. La gestión de puestos aún no tiene endpoint de archivado y se comprobó directamente en PostgreSQL.
+
+Con autorización se aplicó la 020 en aytana_dev y se reinició Express. Health y readiness devolvieron HTTP 200. La comparación de solo lectura antes y después confirmó que los datos funcionales de empresa, sedes, puestos y activos de Rodris Corp permanecieron intactos. No se repitieron las regresiones. Siguiente comprobación manual opcional, revisar el aviso de bloqueo de la sede vinculada sin confirmar cambios.
+
+## Organización empresarial — Activos — 15 de diciembre de 2026
+
+En `/empresa/organizacion/activos` se integraron listado, búsqueda, paginación, alta, detalle, edición y archivado. Organizaciones enlaza el recuento sin archivados. La API real utiliza las seis operaciones de `/api/v1/organizacion/activos` documentadas en OpenAPI y los cuatro permisos definidos en la matriz. Se reutilizaron el directorio de estructura y las opciones de sede y responsable. El formulario comparte los campos del catálogo y los controles de la demo sin cargar sus contextos en modo API.
+
+La 019 añade `activo` con FORCE RLS, referencias compuestas y escritura transaccional autorizada con auditoría y versión. El acrónimo opcional es único por empresa entre registros sin archivar, ignorando mayúsculas y espacios repetidos. Se conserva la configuración multilínea. Sede, puesto propietario y responsable son independientes y opcionales. No se puede archivar una sede o un puesto con activos vinculados sin archivar. La aplicación no tiene escritura directa en la tabla.
+
+Tras la validación en `aytana_test` y con autorización, se aplicó únicamente la 019 en `aytana_dev`. Las sumas de comprobación de las 19 migraciones coinciden con los archivos en ambas bases. Se verificaron FORCE RLS en `activo`, los cuatro permisos y la ausencia de escritura directa para `aytana_app`. Se conservaron los registros de Rodris Corp. Los contadores de inserciones, actualizaciones y eliminaciones de las ocho tablas de identidad y estructura revisadas permanecieron sin cambios durante la migración.
+
+Comprobación local posterior a la 019, sin repetir la regresión previa. Express estaba detenido y se inició con la versión actualizada. Health y readiness devolvieron HTTP 200. El listado de activos y sus opciones devolvieron HTTP 401 sin sesión. Next.js sirvió la ruta de Activos con la URL de la API local. No se dispuso de una sesión empresarial para verificar las respuestas autorizadas en desarrollo.
+
+- Prisma validado y cliente generado. Express compilado, TypeScript correcto en ambos proyectos, builds Next.js API y demo correctos. ESLint sin errores, con dos advertencias anteriores en detalle-operativo y seguimiento. Diff sin errores.
+- Backend con 115 resultados aprobados, incluidos contenedores, cero fallos u omisiones. Mailpit 1/1 adicional. El aprovisionamiento inicial ya consumido comprobó el rechazo de repetición. Se probaron RLS y privilegios, dos empresas, referencias, control de versión y concurrencia de altas, edición y archivado de sede. Cliente API 9/9 y regresiones demo de Organización y persistencia aprobadas.
+- Chromium contra Express aislado en aytana_test confirmó permisos, búsqueda, selección independiente, duplicados, detalle, cancelación, edición, recarga, bloqueo por dependencias, recuentos y archivo en escritorio y móvil, sin IndexedDB. Chromium demo recuperó la configuración en Detalles después de recargar, sin tráfico API.
+- Graphify actualizado y comprobado sobre 131 archivos permitidos. La página nueva, los campos compartidos nuevos y el backend quedan fuera del índice actual. Aviso previo de archivo sin símbolos en app/gestion/loading.tsx.
+
+**Pendientes** — Validar manualmente en `aytana_dev` el listado y los selectores con una sesión empresarial autorizada, sin guardar cambios. Agrupación sigue deshabilitada por falta de catálogo. Puesto propietario solo ofrece puestos reales no archivados de la empresa, sin alta de puestos desde Activos. No hay aún relaciones entrantes hacia activos. Al integrar la primera, definir y probar su bloqueo de archivado. No se incorporaron exportación, restauración ni almacenamiento de archivos a la API. Se mantienen los pendientes transversales del cierre anterior.
+
 ## Cierre del 14 de diciembre de 2026 — retomar en Activos
 
 Rama `nero`. El punto de partida es el panel empresarial real y los cuatro apartados conectados de Organización, con las migraciones 015 a 018 ya aplicadas en desarrollo y pruebas. No volver a aplicarlas ni importar datos de la demo. Se mantienen independientes las sesiones empresariales y la persistencia de demostración.

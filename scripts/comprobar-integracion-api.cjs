@@ -8,14 +8,14 @@ const { randomBytes } = require('node:crypto');
 const codigo = ts.transpileModule(readFileSync('api/cliente.ts', 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-function cliente({ modo = 'api', url = 'http://localhost:4000/api/v1', status = 200, fallo = false } = {}) {
+function cliente({ modo = 'api', url = 'http://localhost:4000/api/v1', status = 200, fallo = false, codigoError } = {}) {
   const llamadas = [], eventos = [];
   const contexto = { exports: {}, URL, Event, AbortController, process: { env: { NEXT_PUBLIC_AYTANA_MODE: modo, NEXT_PUBLIC_AYTANA_API_URL: url } },
     window: { location: { hostname: 'localhost', protocol: 'http:' }, dispatchEvent: e => eventos.push(e.type) },
     fetch: async (ruta, opciones) => {
       llamadas.push({ ruta, opciones });
       if (fallo) throw new TypeError('Fallo de red');
-      return { headers: new Headers({ 'Retry-After': '1' }), ok: status < 400, status, json: async () => ({ data: { usuario: { ambito: 'global' } } }) };
+      return { headers: new Headers({ 'Retry-After': '1' }), ok: status < 400, status, json: async () => codigoError ? { error: { codigo: codigoError } } : ({ data: { usuario: { ambito: 'global' } } }) };
     },
   };
   if (modo === null) delete contexto.process.env.NEXT_PUBLIC_AYTANA_MODE;
@@ -57,6 +57,14 @@ test('gestión de invitaciones informa falta de entrega y conflictos sin afirmar
     await assert.rejects(c.api.invitacionInicial('empresa', 'emitir'),
       e => e.status === status && /invitaci/.test(e.message) && !e.message.includes('RUC'));
     assert.deepEqual(JSON.parse(c.llamadas[0].opciones.body), { empresaId: 'empresa', operacion: 'emitir' });
+  }
+});
+test('archivar sede distingue activos vinculados de un cambio de versión', async () => {
+  for (const codigoError of ['ACTIVOS_VINCULADOS', 'VERSION_DESACTUALIZADA']) {
+    const c = cliente({ status: 409, codigoError });
+    const motivo = codigoError === 'ACTIVOS_VINCULADOS' ? /activos sin archivar/ : /otra sesión/;
+    await assert.rejects(c.api.eliminarSede('m', { id: 's', version: 1 }),
+      e => e.status === 409 && motivo.test(c.mensajeApi(e)));
   }
 });
 test('login global usa cookies, CSRF y JSON sin persistencia', async () => {

@@ -32,14 +32,8 @@ import { useFormatoFechas } from "./formato-fechas";
 import { resumenDenuncias, moduloVerificado, puedeGestionar } from "@/modulos/gestion-verificada";
 import { etiquetaCatalogo } from "@/modulos/personas-pendientes";
 
-export function descargar(archivo: Blob, nombre: string) {
-  const url = URL.createObjectURL(archivo);
-  const enlace = document.createElement("a");
-  enlace.href = url;
-  enlace.download = nombre;
-  enlace.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+export { descargar } from "./descargar";
+import { descargar } from "./descargar";
 function fechaVisible(valor: string) {
   return new Intl.DateTimeFormat("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" }).format(new Date(valor));
 }
@@ -232,7 +226,10 @@ export function ApartadosConfiguracion({ moduloId }: { moduloId: string }) {
 function Configuracion({ clave, seccion, integrado = false }: { clave: string; seccion: Seccion; integrado?: boolean }) {
   const { empresaActual } = useDemo();
   const { configuraciones, configurar } = useModulosDemo();
-  const guardados = configuraciones[empresaActual + ":" + clave] || {};
+  const guardados: Valores = {
+    ...(clave === "organizacion/personalizacion" ? { paneles: "si", indicadores: "si" } : {}),
+    ...configuraciones[empresaActual + ":" + clave],
+  };
   const [valores, setValores] = useState<Valores>({ ...guardados });
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");

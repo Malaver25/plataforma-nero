@@ -1,5 +1,6 @@
 "use client";
 
+import { SeguimientoEmpresa } from "@/componentes/organizacion/seguimiento-empresa";
 import Link from "next/link";
 import EstructuraAplicacion from "@/componentes/estructura/estructura-aplicacion";
 import InicioEmpresa from "@/componentes/estructura/inicio-empresa";
@@ -20,7 +21,9 @@ export default function PanelEmpresa() {
             { titulo: "Rol empresarial", valor: usuario.rol },
           ]}
           destino={modulo => rutaEmpresarial(usuario, modulo.id)}
-        />
+        >
+          <SeguimientoEmpresa key={usuario.membresiaId} usuario={usuario} />
+        </InicioEmpresa>
       </div>
     </EstructuraAplicacion>
   );

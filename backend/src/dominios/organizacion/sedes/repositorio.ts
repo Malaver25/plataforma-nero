@@ -6,10 +6,10 @@ import type { OperacionSede } from './validaciones.js';
 const campos = {
   id: true, version: true, denominacion: true, acronimo: true, direccion: true,
   localidad: true, provincia: true, pais: true,
-  _count: { select: { departamentos: { where: { archivado_en: null } }, inversa_proceso_sede_empresa_id_sede_id: true, inversa_puesto_sede_empresa_id_sede_id: true } },
+  _count: { select: { activos: { where: { archivado_en: null } }, departamentos: { where: { archivado_en: null } }, inversa_proceso_sede_empresa_id_sede_id: true, inversa_puesto_sede_empresa_id_sede_id: true } },
 } as const;
 function ficha({ _count, ...sede }: Prisma.sedeGetPayload<{ select: typeof campos }>, totalProcesos?: number) {
-  return { ...sede, conDependencias: Object.values(_count).some(n => n > 0), totalProcesos };
+  return { ...sede, conActivos: _count.activos > 0, conDependencias: Object.values(_count).some(n => n > 0), totalProcesos };
 }
 
 export async function detalle(tx: Transaccion, empresaId: string, id: string, verProcesos: boolean) {

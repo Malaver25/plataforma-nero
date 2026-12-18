@@ -3,33 +3,24 @@ import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Transaccion } from '../../autenticacion/repositorio.js';
 import type { OperacionDepartamento } from './validaciones.js';
 
-const nombre = { id: true, nombre: true } as const;
-const persona = { ...nombre, apellidos: true } as const;
+import { nombre, persona, mostrar, opcionesSedeResponsable } from '../opciones.js';
+
 const campos = {
   ...nombre, version: true, estado: true, descripcion: true,
   sede: { select: { id: true, denominacion: true } },
   proceso: { select: nombre }, padre: { select: nombre }, responsable: { select: persona },
   _count: { select: { hijos: { where: { archivado_en: null } } } },
 } as const;
-function mostrar({ id, nombre, apellidos }: { id: string; nombre: string; apellidos: string | null }) {
-  return { id, nombre: [nombre, apellidos].filter(Boolean).join(' ') };
-}
 function ficha({ responsable, _count, ...d }: Prisma.departamentoGetPayload<{ select: typeof campos }>) {
   return { ...d, responsable: responsable && mostrar(responsable), totalHijos: _count.hijos, conDependencias: _count.hijos > 0 };
 }
 export async function opciones(tx: Transaccion, empresa_id: string) {
   const where = { empresa_id, archivado_en: null };
-  const sedes = await tx.sede.findMany({ where, select: campos.sede.select, orderBy: { denominacion: 'asc' } });
   const procesos = await tx.proceso.findMany({ where, select: { ...nombre, sede_id: true }, orderBy: { nombre: 'asc' } });
   const departamentos = await tx.departamento.findMany({
     where, select: { ...nombre, sede_id: true, padre_id: true }, orderBy: { nombre: 'asc' },
   });
-  const personas = await tx.persona.findMany({
-    where: { ...where, estado: 'activa', inversa_membresia_persona_empresa_id_persona_id: {
-      empresa_id, estado: 'activa', membresia_cuenta_cuenta_id: { estado: 'activa' },
-    } }, select: persona, orderBy: { nombre: 'asc' },
-  });
-  return { sedes, responsables: personas.map(mostrar),
+  return { ...await opcionesSedeResponsable(tx, empresa_id),
     procesos: procesos.map(({ sede_id, ...p }) => ({ ...p, sedeId: sede_id })),
     departamentos: departamentos.map(({ sede_id, padre_id, ...d }) => ({ ...d, sedeId: sede_id, padreId: padre_id })) };
 }

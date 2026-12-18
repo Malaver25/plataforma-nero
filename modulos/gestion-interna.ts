@@ -1,3 +1,4 @@
+import { camposActivo } from "./campos-activo";
 import { type Modulo, listado, configuracion, informacion, texto, area, fecha, numero, opciones, referencia, casilla, responsable, sede, proceso, norma, descripcion, frecuencia, fechas, documento, tarea, evaluacion, auditoriaLog, medicion, estadisticas, configuracionSeguimiento, consulta } from "./definiciones";
 
 export const gestionInterna: Modulo[] = [
@@ -7,7 +8,7 @@ export const gestionInterna: Modulo[] = [
     { id: "procesos", titulo: "Procesos", propia: true },
     listado("departamentos", "Departamentos", "departamento", [sede, proceso, responsable, descripcion], [], ["Activo", "Inactivo"]),
     listado("normas", "Normas y objetivos", "norma u objetivo", [opciones("tipo", "Tipo", ["Norma", "Objetivo"], true), descripcion], ["Sistema de calidad · ejemplo", "Política ambiental · ejemplo"], ["Activa", "Inactiva"]),
-    listado("activos", "Activos", "activo", [sede, texto("codigo", "Código"), opciones("tipo", "Tipo", ["Información", "Tecnología", "Instalación", "Otro"]), responsable, opciones("clasificacion", "Clasificación", ["Pública", "Interna", "Confidencial"]), descripcion], ["Repositorio documental · ejemplo"], ["Activo", "Inactivo"]),
+    listado("activos", "Activos", "activo", camposActivo, ["Repositorio documental · ejemplo"], ["Activo", "Inactivo"]),
     { ...configuracion([opciones("color", "Paleta visual de referencia", ["Azul", "Rojo", "Verde", "Gris"]), casilla("paneles", "Mostrar los paneles de inicio"), casilla("indicadores", "Mostrar indicadores de inicio"), casilla("menu", "Mostrar módulos disponibles")], "Preferencias de la maqueta. La paleta y la visibilidad no modifican todavía la interfaz real."), id: "personalizacion", titulo: "Personalización de interfaz" },
     { id: "configuracion", titulo: "Configuración", propia: true },
   ] },

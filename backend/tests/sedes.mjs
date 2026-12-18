@@ -1,3 +1,5 @@
+import { comprobarNormas } from './normas.mjs';
+import { comprobarActivos } from './activos.mjs';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { comprobarProcesos } from './procesos.mjs';
@@ -104,6 +106,32 @@ export async function comprobarSedes(t, { admin, service, usuarios, base, header
       assert.equal((await data(await leer('/'+sede))).sede.conDependencias,true);
     }
   });
+  await t.test('Personalización de inicio aislada y edición reservada al administrador inicial', async()=>{
+    const ruta=org+'/personalizacion';
+    const inicio=(Cookie)=>fetch(ruta+'/inicio',{headers:{Cookie}});
+    assert.equal((await fetch(ruta+'/inicio')).status,401);
+    assert.equal((await fetch(ruta,{headers:{Cookie:cookieA}})).status,403);
+    await contexto(a);
+    await admin.query('INSERT INTO preferencia_interfaz_empresa(empresa_id,mostrar_paneles) VALUES($1,false)',[a.empresa]);
+    await admin.query('COMMIT');
+    assert.deepEqual(await data(await inicio(cookieA)),{paneles:false,indicadores:true});
+    assert.deepEqual(await data(await inicio(cookieB)),{paneles:true,indicadores:true});
+    assert.equal((await fetch(ruta+'/inicio?empresaId='+a.empresa,{headers:{Cookie:cookieB}})).status,400);
+    await conceder(a,'personalizacion.consultar','personalizacion.editar');
+    const body=JSON.stringify({membresiaId:a.membresia,paneles:true,indicadores:true,version:1});
+    for(const h of [{},headers]) assert.equal((await fetch(ruta+'/editar',{method:'POST',headers:{...h,Cookie:cookieA},body})).status,403);
+    await service.conSesion(tokenA,randomUUID(),async tx=>{
+      assert.equal(await tx.preferencia_interfaz_empresa.count({where:{empresa_id:b.empresa}}),0);
+      const [p]=await tx.$queryRaw`SELECT has_table_privilege(current_user,'preferencia_interfaz_empresa','INSERT,UPDATE,DELETE') AS escribe`;
+      assert.equal(p.escribe,false);
+    });
+  });
+  await t.test('Normas y objetivos de la empresa', t => comprobarNormas(t, {
+    admin, service, tokenA, a, b, org, headers, cookieA, cookieB, contexto, conceder, data,
+  }));
+  await t.test('Activos de la empresa', t => comprobarActivos(t, {
+    admin, service, tokenA, a, b, org, headers, cookieA, cookieB, contexto, conceder, data, sedes: leer, archivada: id,
+  }));
   await t.test('Procesos sobre sedes de ambas empresas', t => comprobarProcesos(t, {
     admin, service, tokenA, a, b, org, headers, cookieA, cookieB, contexto, conceder, data, sedes: leer, archivada: id,
   }));

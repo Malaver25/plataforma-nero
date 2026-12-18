@@ -19,6 +19,10 @@ export const numero = (id: string, etiqueta: string, minimo = 0, maximo?: number
 export const opciones = (id: string, etiqueta: string, valores: string[], requerido = false): Campo => ({ id, etiqueta, tipo: "seleccion", opciones: valores, requerido });
 export const referencia = (id: string, etiqueta: string, origen: string, requerido = false): Campo => ({ id, etiqueta, referencia: origen, tipo: "seleccion", requerido });
 export const casilla = (id: string, etiqueta: string): Campo => ({ id, etiqueta, tipo: "casilla" });
+export const camposInterfaz = [
+  casilla("paneles", "Mostrar paneles de pendientes"),
+  casilla("indicadores", "Mostrar indicadores de seguimiento"),
+];
 export const responsable = referencia("responsable", "Responsable", "usuarios");
 export const sede = referencia("sede", "Sede", "sedes");
 export const proceso = referencia("proceso", "Proceso", "procesos");

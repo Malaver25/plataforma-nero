@@ -1,5 +1,19 @@
 # Administración de empresas, identidad y permisos
 
+## Activos — alcance aprobado el 15 de diciembre de 2026
+
+La migración 019 concede los cuatro permisos de Activos únicamente al rol activo `administrador_empresarial_inicial` de empresas activas con administrador inicial activo y al activarse los futuros. No modifica concesiones de otros roles. Todas las rutas bajo `/api/v1/organizacion/activos` requieren sesión empresarial, `activos.consultar` y `sedes.consultar`. Las escrituras validan además la membresía contra la sesión, la protección CSRF y el permiso específico.
+
+| Operación | Permiso adicional | Alcance |
+|---|---|---|
+| GET / y GET /{id} | Ninguno | Búsqueda paginada y ficha de activos sin archivar de la empresa de la sesión. |
+| GET /opciones | `activos.crear` o `activos.editar` | Sedes propias sin archivar. Solo identificador y nombre de puestos propios sin archivar y responsables con persona, cuenta y membresía activas. |
+| POST / | `activos.crear` | Acrónimo opcional, único por empresa si se informa, ignorando mayúsculas y espacios repetidos entre registros sin archivar. |
+| POST /{id}/editar | `activos.editar` | Versión vigente y referencias propias. Se permiten sedes, puestos y responsables independientes, todos opcionales. |
+| POST /{id}/eliminar | `activos.eliminar` | Versión vigente y archivado lógico sin cascadas. |
+
+El recuento en Organizaciones exige también `organizacion.consultar`. Los activos sin archivar, incluso inactivos, bloquean el archivado de sus sedes y puestos propietarios. No hay entidades persistidas que referencien todavía un activo. Al incorporar una, revisar sus bloqueos antes de habilitarla. No se otorgan permisos de gestión de puestos, personas, archivos o agrupaciones de sedes.
+
 ## Departamentos — alcance aprobado el 14 de diciembre de 2026
 
 La 018 concede `departamentos.consultar`, `departamentos.crear`, `departamentos.editar` y `departamentos.eliminar` al rol activo `administrador_empresarial_inicial` de empresas activas con administrador inicial activo y en activaciones futuras. No se amplían otros roles. Todas las rutas bajo `/api/v1/organizacion/departamentos` exigen sesión empresarial y los permisos `departamentos.consultar`, `sedes.consultar` y `procesos.consultar`. El servidor deriva la empresa de la sesión. La membresía enviada en escrituras solo sirve de comprobación contra la sesión.
@@ -144,3 +158,40 @@ Cada incremento requiere OpenAPI, Zod, autorización por acción, RLS real con r
 - `git diff --check` correcto; Git avisa de normalización LF/CRLF en archivos locales. Archivos de esta tarea: este informe, `ESTADO-PROYECTO.md`, migración `202612090009_identidad_rls/migration.sql`, autenticación `repositorio.ts` y `servicio.ts`, pruebas `autenticacion.test.mjs` y `estructura.test.mjs`. Las demás diferencias locales pertenecen a trabajos anteriores y se conservaron.
 - Graphify: comprobación previa detectó 31 diferencias sobre 108 fuentes indexables. Se usaron búsquedas focalizadas; no se confió en el grafo obsoleto ni se regeneró. Backend no pertenece a sus raíces autorizadas.
 - Siguiente tarea: aprobar las capacidades/proyección del catálogo administrativo global e implementar únicamente sus endpoints de lectura y pruebas, antes del alta empresarial general.
+
+## Normas y objetivos · 021 y 022
+
+Ámbito empresarial. La 022 concede los seis permisos solo al rol activo administrador_empresarial_inicial de las empresas activas actuales y futuras mediante el flujo de membresía inicial. El administrador global no hereda acceso. Las operaciones se restringen a la empresa de la sesión.
+
+| Operación | Permisos |
+| --- | --- |
+| Listado, detalle e historial de acciones y fechas | normas.consultar |
+| Alta | normas.consultar y normas.crear |
+| Edición con versión | normas.consultar y normas.editar |
+| Archivado con versión | normas.consultar y normas.archivar |
+| Restauración con versión | normas.consultar y normas.restaurar |
+| CSV de la vista filtrada completa | normas.consultar y normas.exportar |
+
+Sin borrado definitivo, carga de archivos ni permisos sobre otros módulos. Los nombres sin archivar son únicos por empresa y tipo, incluidos los de registros inactivos.
+
+## Personalización de interfaz · 023
+
+Las rutas tienen el prefijo /api/v1/organizacion/personalizacion. Las preferencias se comparten entre miembros de una misma empresa.
+
+| Operación | Requisito |
+| --- | --- |
+| GET /inicio | Sesión empresarial válida con acceso al dashboard. Solo paneles e indicadores. |
+| GET en la raíz | personalizacion.consultar. Incluye la versión. |
+| POST /editar | personalizacion.consultar y personalizacion.editar, membresía inicial y rol administrador_empresarial_inicial activos, CSRF y versión. |
+
+Se conceden ambos permisos al rol empresarial inicial de empresas activas actuales y futuras. El dashboard no requiere concederlos a otros roles. La visibilidad no concede acceso a módulos ni a sus datos.
+
+## Organización — Configuración empresarial (024)
+
+| Operación bajo /api/v1/organizacion | Autorización y alcance |
+|---|---|
+| GET /configuracion | Membresía activa de administrador inicial con rol administrador_empresarial_inicial, organizacion.consultar y organizacion.configurar. Empresa de la sesión. |
+| POST /configuracion/editar | Mismos requisitos, CSRF y versión vigente. Solo nombre comercial, correo de contacto, teléfono y actividad. Evento organizacion.configurar. |
+| POST /editar | Se conservan organizacion.consultar y organizacion.editar. Solo los tres campos de contacto e identidad comercial previos, sin actividad. |
+
+La 024 concede únicamente organizacion.configurar al rol inicial de empresas activas existentes y al activarse nuevas empresas. Ambos formularios utilizan empresa.version. Un conflicto devuelve 409 y exige recargar. Sin permisos globales ni escritura directa de aytana_app. País fijo de la interfaz peruana, sin nueva columna. Ubicación, identidad fiscal, forma jurídica, tipo de contribuyente, moneda y zona horaria no se modifican. Logotipo pendiente de almacenamiento privado.

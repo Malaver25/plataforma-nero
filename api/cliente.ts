@@ -1,5 +1,5 @@
-import type { AdministradorInicial, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
-import type { DatosDepartamento, DepartamentoApi, PaginaDepartamentos, OpcionesDepartamento, DatosProceso, DatosSede, PaginaProcesos, PaginaSedes, ProcesoApi, SedeApi } from './contratos';
+import type { AdministradorInicial, ConfiguracionEmpresaApi, AltaEmpresaApi, EmpresaApi, OperacionInvitacion, OrganizacionApi, PaginaEmpresas, UsuarioApi } from './contratos';
+import type { PreferenciasInterfaz, VisibilidadInicio, DatosNorma, NormaApi, PaginaNormas, ActivoApi, DatosActivo, OpcionesActivo, PaginaActivos, DatosDepartamento, DepartamentoApi, PaginaDepartamentos, OpcionesDepartamento, DatosProceso, DatosSede, PaginaProcesos, PaginaSedes, ProcesoApi, SedeApi } from './contratos';
 export const modo = process.env.NEXT_PUBLIC_AYTANA_MODE ?? 'demo';
 export function configuracionApi() {
   if (modo !== 'api') throw new Error('Modo API no configurado.');
@@ -9,9 +9,21 @@ export function configuracionApi() {
   return url.toString().replace(/\/$/, '');
 }
 export class ErrorHttp extends Error { constructor(public status: number, mensaje: string, public reintentarEn = 0) { super(mensaje); } }
+export class NormaDuplicada extends ErrorHttp {
+  constructor() { super(409, 'Ya existe un registro sin archivar con este nombre y tipo. Cambia el nombre o el tipo antes de continuar.'); }
+}
 export class SedeDuplicada extends ErrorHttp {
   constructor() { super(409, 'Ya existe una sede con esa denominación en tu empresa.'); }
 }
+export class ErrorActivo extends ErrorHttp {
+  constructor(public campo: keyof DatosActivo, status: number, mensaje: string) { super(status, mensaje); }
+}
+const camposActivo: Record<string, [keyof DatosActivo, string]> = {
+  ACTIVO_DUPLICADO: ['codigo', 'Ya existe un activo con ese acrónimo o ID en la empresa.'],
+  PUESTO_INVALIDO: ['puestoPropietarioId', 'Selecciona un puesto disponible de tu empresa.'],
+  SEDE_INVALIDA: ['sedeId', 'Selecciona una sede disponible.'],
+  RESPONSABLE_INVALIDO: ['responsableId', 'Selecciona un responsable activo.'],
+};
 export class ErrorDepartamento extends ErrorHttp {
   constructor(public campo: keyof DatosDepartamento, status: number, mensaje: string) { super(status, mensaje); }
 }
@@ -30,12 +42,14 @@ export class ErrorCampoProceso extends ErrorHttp {
 export class ErrorAlta extends ErrorHttp {
   constructor(public campos: string[]) { super(400, 'Revisa los datos de la empresa.'); }
 }
+export const bloqueoSedeActivos = 'No se puede archivar esta sede porque tiene activos sin archivar, aunque estén inactivos. Reasígnalos, desvincúlalos o archívalos primero.';
+
 export function mensajeApi(error: unknown): string {
   return error instanceof ErrorHttp ? error.message : 'No se pudo contactar con la API. Comprueba la configuración y el servidor; no se utilizarán datos demo.';
 }
 const esperas = new Map<string, number>();
 function grupo(ruta: string, metodo?: string) {
-  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes|procesos|departamentos)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
+  if (ruta.startsWith('/organizacion/')) return ruta.split('?')[0].replace(/\/(sedes|procesos|departamentos|activos|normas)\/[^/]+/, '/$1/:id') + (metodo ?? 'GET');
   if (ruta === '/invitaciones/consultar') return ruta;
   if (ruta.startsWith('/invitaciones/')) return 'invitaciones';
   return ruta.startsWith('/administracion/empresas') ? 'empresas:' + (metodo ?? 'GET') : ruta;
@@ -64,6 +78,25 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       throw limite(hasta);
     }
     if (respuesta.status === 401 && ruta !== '/auth/login') window.dispatchEvent(new Event('aytana:sesion-expirada'));
+    if (ruta === '/organizacion/personalizacion/editar' && respuesta.status === 409)
+      throw new ErrorHttp(409, 'Las preferencias cambiaron en otra sesión. Recarga los valores antes de guardar.');
+    if (ruta.startsWith('/organizacion/normas')) {
+      if (respuesta.status === 404) throw new ErrorHttp(404, 'Registro no disponible. Actualiza el listado.');
+      if (respuesta.status === 409) {
+        if ((await respuesta.json().catch(() => null))?.error?.codigo === 'NORMA_DUPLICADA') throw new NormaDuplicada();
+        throw new ErrorHttp(409, 'El registro cambió. Actualiza el listado antes de continuar.');
+      }
+      if (respuesta.status === 400) throw new ErrorHttp(400, 'Revisa los campos de la norma u objetivo.');
+    }
+    if (ruta.startsWith('/organizacion/activos')) {
+      if (respuesta.status === 404) throw new ErrorHttp(404, 'Activo no disponible. Actualiza el listado.');
+      if (respuesta.status === 409 || respuesta.status === 400) {
+        const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
+        const campo = camposActivo[codigo];
+        if (campo) throw new ErrorActivo(campo[0], respuesta.status, campo[1]);
+        if (respuesta.status === 409) throw new ErrorHttp(409, 'El activo cambió. Actualiza el listado.');
+      }
+    }
     if (ruta.startsWith('/organizacion/departamentos')) {
       if (respuesta.status === 404) throw new ErrorHttp(404, 'Departamento no disponible. Actualiza el listado.');
       if (respuesta.status === 409 || respuesta.status === 400) {
@@ -88,8 +121,9 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       if (respuesta.status === 409) {
         const codigo = (await respuesta.json().catch(() => null))?.error?.codigo;
         if (codigo === 'SEDE_DUPLICADA') throw new SedeDuplicada();
+        if (codigo === 'ACTIVOS_VINCULADOS') throw new ErrorHttp(409, bloqueoSedeActivos);
         throw new ErrorHttp(409, codigo === 'SEDE_VINCULADA' || codigo === 'DEPARTAMENTOS_VINCULADOS'
-          ? 'No se puede eliminar una sede con procesos, departamentos o puestos vinculados.'
+          ? 'No se puede eliminar una sede con activos, procesos, departamentos o puestos vinculados.'
           : 'La sede cambió en otra sesión. Actualiza el listado antes de continuar.');
       }
     }
@@ -103,7 +137,7 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
       if (respuesta.status === 409) throw new ErrorHttp(409, 'La operación no es válida para el estado actual de la invitación. Si ya existe una, puedes reemplazarla.');
       if (respuesta.status === 400 && ruta !== '/invitaciones/inicial') throw new ErrorHttp(400, 'Enlace inválido, vencido, revocado o ya utilizado. Solicita una nueva invitación.');
     }
-    if (ruta === '/organizacion/editar' && respuesta.status === 409) throw new ErrorHttp(409, 'Otra edición modificó la organización. Recarga la ficha antes de volver a editar.');
+    if ((ruta === '/organizacion/editar' || ruta === '/organizacion/configuracion/editar') && respuesta.status === 409) throw new ErrorHttp(409, 'Otra edición modificó la organización. Recarga la ficha antes de volver a editar.');
     const mensajes: Record<number, string> = {
       400: 'Revisa los datos introducidos.', 401: ruta === '/auth/login' ? 'Credenciales o tipo de acceso no válidos.' : 'La sesión ha expirado o fue revocada. Inicia sesión nuevamente.',
       403: 'No tienes permiso para realizar esta operación.', 404: 'Empresa no disponible.',
@@ -112,6 +146,7 @@ async function ejecutar<T>(ruta: string, opciones: RequestInit): Promise<T> {
     };
     throw new ErrorHttp(respuesta.status, mensajes[respuesta.status] ?? 'El servidor no pudo completar la solicitud.');
   }
+  if (ruta.startsWith('/organizacion/normas/exportar?')) return await respuesta.blob() as T;
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()).data as T;
 }
@@ -146,6 +181,25 @@ function solicitar<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   });
 }
 export const api = {
+  configuracionEmpresa: (signal: AbortSignal) =>
+    solicitar<{ organizacion: ConfiguracionEmpresaApi }>('/organizacion/configuracion', { signal }),
+  configurarEmpresa: (datos: Pick<ConfiguracionEmpresaApi, 'version' | 'nombreComercial' | 'correoContacto' | 'telefono' | 'actividad'> & { membresiaId: string }) =>
+    solicitar<{ organizacion: ConfiguracionEmpresaApi }>('/organizacion/configuracion/editar',
+      { method: 'POST', body: JSON.stringify(datos) }),
+  visibilidadInicio: (signal: AbortSignal) => solicitar<VisibilidadInicio>('/organizacion/personalizacion/inicio', { signal }),
+  personalizacion: (signal: AbortSignal) => solicitar<PreferenciasInterfaz>('/organizacion/personalizacion', { signal }),
+  guardarPersonalizacion: (membresiaId: string, datos: PreferenciasInterfaz) =>
+    solicitar<PreferenciasInterfaz>('/organizacion/personalizacion/editar',
+      { method: 'POST', body: JSON.stringify({ membresiaId, ...datos }) }),
+  exportarNormas: (query: string) => solicitar<Blob>('/organizacion/normas/exportar?' + query),
+  cambiarArchivoNorma: (membresiaId: string, norma: NormaApi) => solicitar<{ norma: NormaApi }>(
+    '/organizacion/normas/' + encodeURIComponent(norma.id) + (norma.archivado ? '/restaurar' : '/archivar'),
+    { method: 'POST', body: JSON.stringify({ membresiaId, version: norma.version }) }),
+  normas: (query: string, signal: AbortSignal) => solicitar<PaginaNormas>('/organizacion/normas?' + query, { signal }),
+  norma: (id: string, signal: AbortSignal) => solicitar<{ norma: NormaApi; historial: { fecha: string; accion: string }[] }>('/organizacion/normas/' + encodeURIComponent(id), { signal }),
+  guardarNorma: (membresiaId: string, datos: DatosNorma, anterior?: NormaApi) =>
+    solicitar<{ norma: NormaApi }>('/organizacion/normas' + (anterior ? '/' + encodeURIComponent(anterior.id) + '/editar' : ''),
+      { method: 'POST', body: JSON.stringify({ ...datos, membresiaId, version: anterior?.version }) }),
   sesion: (signal?: AbortSignal) => solicitar<{ usuario: UsuarioApi }>('/auth/session', { signal }),
   login: (correo: string, contrasena: string, ambito: UsuarioApi['ambito'] = 'global') =>
     solicitar<{ usuario: UsuarioApi; expira: string }>('/auth/login', { method: 'POST', body: JSON.stringify({ correo, contrasena, ambito }) }),
@@ -157,6 +211,14 @@ export const api = {
     solicitar<void>('/invitaciones/aceptar', { method: 'POST', body: JSON.stringify({ token, contrasena, confirmacion }), redirect: 'error' }),
   logout: () => solicitar<void>('/auth/logout', { method: 'POST', body: '{}' }),
   organizacion: (signal?: AbortSignal) => solicitar<{ organizacion: OrganizacionApi }>('/organizacion', { signal }),
+  opcionesActivo: (signal: AbortSignal) => solicitar<OpcionesActivo>('/organizacion/activos/opciones', { signal }),
+  activos: (query: string, signal: AbortSignal) => solicitar<PaginaActivos>(`/organizacion/activos?${query}`, { signal }),
+  activo: (id: string, signal: AbortSignal) => solicitar<{ activo: ActivoApi }>(`/organizacion/activos/${encodeURIComponent(id)}`, { signal }),
+  guardarActivo: (membresiaId: string, datos: DatosActivo, anterior?: ActivoApi) =>
+    solicitar<{ activo: ActivoApi }>(anterior ? `/organizacion/activos/${encodeURIComponent(anterior.id)}/editar` : '/organizacion/activos',
+      { method: 'POST', body: JSON.stringify({ ...datos, membresiaId, version: anterior?.version }) }),
+  eliminarActivo: (membresiaId: string, activo: ActivoApi) => solicitar<void>(`/organizacion/activos/${encodeURIComponent(activo.id)}/eliminar`,
+    { method: 'POST', body: JSON.stringify({ membresiaId, version: activo.version }) }),
   opcionesDepartamento: (signal: AbortSignal) => solicitar<OpcionesDepartamento>('/organizacion/departamentos/opciones', { signal }),
   departamentos: (query: string, signal: AbortSignal) => solicitar<PaginaDepartamentos>(`/organizacion/departamentos?${query}`, { signal }),
   departamento: (id: string, signal: AbortSignal) => solicitar<{ departamento: DepartamentoApi }>(`/organizacion/departamentos/${encodeURIComponent(id)}`, { signal }),

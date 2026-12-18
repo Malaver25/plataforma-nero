@@ -18,13 +18,29 @@ export type OrganizacionApi = Pick<EmpresaApi, 'id' | 'razonSocial' | 'nombreCom
   totalSedes?: number;
   totalProcesos?: number;
   totalDepartamentos?: number;
+  totalActivos?: number;
   correoContacto: string | null; telefono: string | null; direccion: string | null; version: number;
+};
+export type ConfiguracionEmpresaApi = OrganizacionApi & {
+  tipoPersona: string | null; formaJuridica: string | null; actividad: string | null;
+  region: string | null; ciudad: string | null; codigoPostal: string | null;
 };
 export type DatosSede = {
   denominacion: string; acronimo: string | null; direccion: string | null;
   localidad: string | null; provincia: string | null; pais: string | null;
 };
-export type SedeApi = DatosSede & { id: string; version: number; conDependencias: boolean; totalProcesos?: number };
+export type VisibilidadInicio = { paneles: boolean; indicadores: boolean };
+export type PreferenciasInterfaz = VisibilidadInicio & { version: number };
+export type DatosNorma = {
+  nombre: string;
+  estado: 'Activa' | 'Inactiva';
+  tipo: 'Norma' | 'Objetivo';
+  descripcion: string | null;
+};
+export type NormaApi = DatosNorma & { id: string; version: number; archivado: boolean };
+export type PaginaNormas = { normas: NormaApi[]; total: number; pagina: number; limite: number };
+
+export type SedeApi = DatosSede & { id: string; version: number; conDependencias: boolean; conActivos: boolean; totalProcesos?: number };
 export type DatosProceso = {
   nombre: string; sedeId: string; tipo: 'estrategico' | 'operativo' | 'apoyo'; descripcion: string | null;
 };
@@ -33,6 +49,16 @@ export type ProcesoApi = Omit<DatosProceso, 'sedeId'> & {
   sede: Pick<SedeApi, 'id' | 'denominacion'>;
 };
 type Referencia = { id: string; nombre: string };
+export type DatosActivo = {
+  nombre: string; estado: 'Activo' | 'Inactivo'; codigo: string | null; sedeId: string | null;
+  responsableId: string | null; puestoPropietarioId: string | null; tipo: string | null;
+  clasificacion: string | null; descripcion: string | null; configuracionActivo: string | null;
+};
+export type ActivoApi = Omit<DatosActivo, 'sedeId' | 'responsableId' | 'puestoPropietarioId'> & {
+  id: string; version: number; sede: ProcesoApi['sede'] | null; responsable: Referencia | null; puestoPropietario: Referencia | null;
+};
+export type OpcionesActivo = { sedes: ProcesoApi['sede'][]; responsables: Referencia[]; puestos: Referencia[] };
+export type PaginaActivos = { activos: ActivoApi[]; total: number; pagina: number; limite: number };
 export type DatosDepartamento = {
   nombre: string; sedeId: string; procesoId: string | null; padreId: string | null; responsableId: string | null;
   descripcion: string | null; estado: 'Activo' | 'Inactivo';

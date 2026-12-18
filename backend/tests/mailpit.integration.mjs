@@ -130,11 +130,76 @@ test('alta, invitación SMTP, activación, sesión empresarial y recuperación l
   assert.equal(login.status, 200);
   const usuario = (await login.json()).data.usuario;
   assert.equal(usuario.empresaId, empresa.id);
-  assert.deepEqual(usuario.permisos.sort(), ['departamentos.consultar','departamentos.crear','departamentos.editar','departamentos.eliminar',
-    'organizacion.consultar','organizacion.editar',
+  assert.deepEqual(usuario.permisos.sort(), ['activos.consultar','activos.crear','activos.editar','activos.eliminar',
+    'departamentos.consultar','departamentos.crear','departamentos.editar','departamentos.eliminar',
+    'normas.archivar','normas.consultar','normas.crear','normas.editar','normas.exportar','normas.restaurar',
+      'organizacion.configurar','organizacion.consultar','organizacion.editar',
+    'personalizacion.consultar','personalizacion.editar',
     'procesos.consultar','procesos.crear','procesos.editar','procesos.eliminar',
     'sedes.consultar','sedes.crear','sedes.editar','sedes.eliminar']);
   const propia = login.headers.get('set-cookie').split(';')[0];
+  await t.test('Personalización inicial, concurrencia, persistencia y auditoría',async()=>{
+    const ruta='/organizacion/personalizacion';
+    const leer=(sufijo='',Cookie=propia)=>fetch(api+ruta+sufijo,{headers:{Cookie}});
+    assert.equal((await leer('',cookie)).status,403);
+    assert.equal((await leer('/inicio',cookie)).status,403);
+    const inicial={paneles:true,indicadores:true,version:0};
+    assert.deepEqual((await (await leer()).json()).data,inicial);
+    const datos={...inicial,paneles:false,membresiaId:usuario.membresiaId};
+    const escribir=d=>post(ruta+'/editar',d,propia);
+    for(const extra of [{empresaId:empresa.id},{paneles:1},{color:'Azul'},{menu:true},{version:-1}])
+      assert.equal((await escribir({...datos,...extra})).status,400);
+    assert.equal((await escribir({...datos,membresiaId:randomUUID()})).status,403);
+    const carrera=await Promise.all([escribir(datos),escribir(datos)]);
+    assert.deepEqual(carrera.map(r=>r.status).sort(),[200,409]);
+    assert.deepEqual((await (await leer('/inicio')).json()).data,{paneles:false,indicadores:true});
+    const cambio={...datos,version:1,paneles:true,indicadores:false};
+    assert.equal((await escribir(cambio)).status,200);
+    assert.equal((await escribir(cambio)).status,409);
+    assert.deepEqual((await (await leer()).json()).data,{paneles:true,indicadores:false,version:2});
+    await admin.query('BEGIN READ ONLY');
+    try {
+      await admin.query("SELECT set_config('app.empresa_id',$1,true)",[empresa.id]);
+      assert.equal((await admin.query("SELECT 1 FROM evento_auditoria WHERE empresa_id=$1 AND accion='personalizacion.editar'",[empresa.id])).rowCount,2);
+    } finally { await admin.query('ROLLBACK'); }
+  });
+  await t.test('Configuración compartida, campos reservados, concurrencia y auditoría', async () => {
+    const ruta = '/organizacion/configuracion';
+    const leer = (path = ruta, Cookie = propia) => fetch(api + path, { headers: { Cookie } });
+    const ficha = async path => (await (await leer(path)).json()).data.organizacion;
+    assert.equal((await leer(ruta, cookie)).status, 403);
+    assert.equal((await leer(ruta + '?empresaId=' + randomUUID())).status, 400);
+    const inicial = await ficha();
+    assert.equal(inicial.id, empresa.id);
+    const datos = { membresiaId: usuario.membresiaId, version: inicial.version,
+      nombreComercial: 'Prueba', telefono: '+51 123456', correoContacto: 'prueba@example.test' };
+    const guardar = extra => post(ruta + '/editar', { ...datos, actividad: 'Servicios', ...extra }, propia);
+    for (const campo of ['empresaId','razonSocial','ruc','direccion','region','ciudad','codigoPostal','pais',
+      'tipoPersona','formaJuridica','monedaBase','zonaHoraria','logo','logoArchivoId'])
+      assert.equal((await guardar({ [campo]: 'Reservado' })).status, 400);
+    assert.equal((await guardar({ membresiaId: randomUUID() })).status, 403);
+    assert.equal((await guardar({ actividad: 1 })).status, 400);
+    assert.equal((await post('/organizacion/editar', { ...datos, actividad: 'Otra' }, propia)).status, 400);
+    const resultados = await Promise.all([guardar(), guardar()]);
+    assert.deepEqual(resultados.map(r => r.status).sort(), [200,409]);
+    const actual = await ficha('/organizacion');
+    assert.equal(actual.nombreComercial, datos.nombreComercial);
+    assert.equal(actual.telefono, datos.telefono);
+    assert.equal(actual.correoContacto, datos.correoContacto);
+    assert.ok(!('actividad' in actual));
+    assert.equal((await post('/organizacion/editar', datos, propia)).status, 409);
+    assert.equal((await post('/organizacion/editar', { ...datos, version: actual.version, telefono: null }, propia)).status, 200);
+    assert.equal((await guardar({ version: actual.version })).status, 409);
+    const final = await ficha();
+    assert.equal(final.actividad, 'Servicios');
+    assert.equal(final.telefono, null);
+    assert.equal(final.version, inicial.version + 2);
+    await admin.query('BEGIN READ ONLY');
+    try {
+      await admin.query("SELECT set_config('app.empresa_id',$1,true)", [empresa.id]);
+      assert.equal((await admin.query("SELECT 1 FROM evento_auditoria WHERE empresa_id=$1 AND accion='organizacion.configurar'", [empresa.id])).rowCount, 1);
+    } finally { await admin.query('ROLLBACK'); }
+  });
   assert.equal((await post('/auth/logout', {}, propia)).status, 204);
   assert.equal((await fetch(api + '/auth/session', { headers: { Cookie: propia } })).status, 401);
   assert.equal((await post('/recuperacion/solicitar', { correo })).status, 202);

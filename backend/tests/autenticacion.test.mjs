@@ -133,6 +133,18 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
       assert.equal((await leer(cookieA,'?empresaId='+b.empresa)).status,400);
       assert.equal((await editar(cookieA)).status,403);
       await permiso(a,'editar');
+      assert.equal((await leer(cookieA,'/configuracion')).status,403);
+      const configurar = (h, membresiaId = a.membresia) => fetch(url + '/configuracion/editar', {
+        method: 'POST', headers: { ...h, Cookie: cookieA },
+        body: JSON.stringify({ ...datos, membresiaId, actividad: 'Servicios' }),
+      });
+      assert.equal((await configurar({})).status, 403);
+      assert.equal((await configurar(headers)).status, 403);
+      await permiso(a, 'configurar');
+      assert.equal((await leer(cookieA, '/configuracion')).status, 403);
+      assert.equal((await configurar(headers, b.membresia)).status, 403);
+      assert.equal((await configurar(headers)).status, 403); // Un permiso aislado no convierte un rol ordinario en inicial.
+      await permiso(a, 'configurar', false);
       // También la función privilegiada debe validar la sesión y el contexto por sí misma.
       await service.conSesion(tokenA, randomUUID(), async tx => {
         const [privilegios] = await tx.$queryRaw`SELECT
@@ -142,6 +154,8 @@ test('autenticación HTTP real, sesiones y contexto empresarial', async t => {
         await tx.$queryRaw`SELECT set_config('app.empresa_id',${b.empresa},true)`;
         const [intento] = await tx.$queryRaw`SELECT public.editar_organizacion(${tokenA},1,NULL,NULL,NULL,gen_random_uuid()) AS resultado`;
         assert.equal(intento.resultado,'denegado');
+        const [config] = await tx.$queryRaw`SELECT public.configurar_organizacion(${tokenA},1,NULL,NULL,NULL,NULL,gen_random_uuid()) AS resultado`;
+        assert.equal(config.resultado,'denegado');
       });
       assert.equal((await editar(cookieA,{},{})).status,403);
       assert.equal((await editar(cookieA,{ membresiaId:b.membresia })).status,403);
